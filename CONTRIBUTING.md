@@ -46,5 +46,5 @@ To add a language, copy `pt-BR.json`, translate the values and add the language 
 
 ## Publishing a version
 
-1. Update `CHANGELOG.md` and the version in `Directory.Build.props`.
+1. Add a section for the version to `CHANGELOG.md` (it becomes the release notes) and the version in `Directory.Build.props`.
 2. Push a tag such as `v5.1.0`. GitHub Actions builds, tests and publishes the release.

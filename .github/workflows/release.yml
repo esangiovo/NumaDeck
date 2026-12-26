@@ -26,6 +26,15 @@ jobs:
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           dotnet test NumaDeck.sln -c Release --no-build
           exit $LASTEXITCODE
+      - name: Open the program
+        run: build/smoke-test.ps1 src/NumaDeck/bin/Release/net48/NumaDeck.exe
+      - name: Notes from the changelog
+        run: |
+          $version = "${{ github.ref_name }}".TrimStart("v")
+          $text = Get-Content CHANGELOG.md -Raw
+          $match = [regex]::Match($text, "(?ms)^## " + [regex]::Escape($version) + "\s*$(.*?)(?=^## |\z)")
+          if (-not $match.Success) { throw "CHANGELOG.md has no section for $version" }
+          Set-Content notes.md $match.Groups[1].Value.Trim()
       - name: Checksum
         run: |
           Copy-Item src/NumaDeck/bin/Release/net48/NumaDeck.exe .
@@ -34,4 +43,4 @@ jobs:
       - name: Publish
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "${{ github.ref_name }}" NumaDeck.exe NumaDeck.exe.sha256 --title "NumaDeck ${{ github.ref_name }}" --generate-notes --verify-tag
+        run: gh release create "${{ github.ref_name }}" NumaDeck.exe NumaDeck.exe.sha256 --title "NumaDeck ${{ github.ref_name }}" --notes-file notes.md --verify-tag
