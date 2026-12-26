@@ -1,4 +1,5 @@
-# Pushing a tag such as v5.1.0 publishes a release. The program finds it on its next start.
+# A new tag such as v5.1.0, pushed or created with a release on the GitHub page, builds the program and publishes it there.
+# Installed copies find it on their next start.
 name: Release
 
 on:
@@ -43,4 +44,16 @@ jobs:
       - name: Publish
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "${{ github.ref_name }}" NumaDeck.exe NumaDeck.exe.sha256 --title "NumaDeck ${{ github.ref_name }}" --notes-file notes.md --verify-tag
+        # A release made on the GitHub page already exists here and only lacks the files.
+        run: |
+          $tag = "${{ github.ref_name }}"
+          $title = "NumaDeck " + $tag.TrimStart("v")
+          gh release view $tag *> $null
+          if ($LASTEXITCODE) {
+            gh release create $tag NumaDeck.exe NumaDeck.exe.sha256 --title $title --notes-file notes.md --verify-tag
+          } else {
+            gh release upload $tag NumaDeck.exe NumaDeck.exe.sha256 --clobber
+            if ($LASTEXITCODE) { exit $LASTEXITCODE }
+            gh release edit $tag --title $title --notes-file notes.md
+          }
+          exit $LASTEXITCODE
