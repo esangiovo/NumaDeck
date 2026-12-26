@@ -55,7 +55,13 @@ $names = "map", "processes", "memory", "disk", "rules", "log", "settings"
 for ($i = 0; $i -lt $names.Count; $i++) { OpenPage $i $names[$i] }
 OpenPage 3 "disk"
 ClickButton "Analyze C:"
-Start-Sleep 60
+$watch = [Diagnostics.Stopwatch]::StartNew()
+$done = New-Object Windows.Automation.PropertyCondition ([Windows.Automation.AutomationElement]::NameProperty), "Show C:"
+while (-not $window.FindFirst([Windows.Automation.TreeScope]::Descendants, $done)) {
+    if ($watch.Elapsed.TotalMinutes -gt 8) { Save "disk-timeout"; throw "Reading the drive did not finish" }
+    Start-Sleep 5
+}
+Write-Host "Drive read in $([int]$watch.Elapsed.TotalSeconds) s, $([math]::Round((Get-Process -Id $App.Id).WorkingSet64 / 1MB)) MB in use"
 Save "disk-folders"
 foreach ($tab in "Programs", "Largest files", "Cleanup") {
     ClickButton $tab
