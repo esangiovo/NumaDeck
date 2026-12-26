@@ -18,7 +18,8 @@ namespace NumaDeck
             Raised = Color.FromArgb(34, 52, 58), Hover = Color.FromArgb(46, 68, 76), Line = Color.FromArgb(44, 66, 73),
             Text = Color.FromArgb(234, 242, 242), Muted = Color.FromArgb(152, 176, 180), Metal = Color.FromArgb(150, 128, 78),
             GameColor = Color.FromArgb(105, 219, 142), AppColor = Color.FromArgb(104, 178, 255),
-            VideoColor = Color.FromArgb(255, 138, 112), Amber = Color.FromArgb(246, 200, 88), Red = Color.FromArgb(248, 112, 112),
+            VideoColor = Color.FromArgb(255, 138, 112), DiskColor = Color.FromArgb(188, 164, 240),
+            Amber = Color.FromArgb(246, 200, 88), Red = Color.FromArgb(248, 112, 112),
             Bar = Color.FromArgb(38, 84, 98); // Behind the text of a table cell.
         public static float Scale = 1;
 

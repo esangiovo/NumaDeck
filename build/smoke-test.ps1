@@ -23,6 +23,9 @@ foreach ($arguments in @("/open"), @("/tray")) {
     $app.WaitForExit()
 }
 
+# What the program read from the hardware of this machine.
+Get-Content (Join-Path $folder "report.txt") -ErrorAction Ignore | Select-String "^(MEMORY|PCI EXPRESS|DISKS)|^  "
+
 $log = Get-ChildItem (Join-Path $folder "logs") -Filter *.log | Get-Content
 $log
 if (Test-Path (Join-Path $folder "crashes")) {

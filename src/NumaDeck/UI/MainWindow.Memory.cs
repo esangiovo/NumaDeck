@@ -42,6 +42,16 @@ namespace NumaDeck
             BeginInvoke((Action)(() => memoryPage.Show(apps, ram, hardware.Last, engine.Gpus)));
         }
 
+        /// <summary>For the map. The space of a drive changes slowly, so it is not read on every cycle.</summary>
+        private void ReadDriveSpace()
+        {
+            const int IntervalSeconds = 30;
+            if ((DateTime.Now - driveSpaceReadAt).TotalSeconds < IntervalSeconds)
+                return;
+            driveSpaceReadAt = DateTime.Now;
+            driveSpace = StorageDrive.FindLocal().ConvertAll(x => new KeyValuePair<int, StorageDrive>(PhysicalDisk.NumberOf(x.Path), x));
+        }
+
         private void ShowAppDetails(AppMemory app)
         {
             GoToPage((int)Page.Processes);

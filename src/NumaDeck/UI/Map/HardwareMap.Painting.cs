@@ -167,6 +167,7 @@ namespace NumaDeck
         private int PaintRamText(Graphics g, Rectangle r, NodeMemory v, RamView view)
         {
             bool isShared = v.Cpu < 0 && scene.Cpus.Count > 1;
+            r.Width += Px(6); // The frame leaves some room on the right.
             string used = v.Used.ToString("0");
             DrawLabel(g, v.Cpu < 0 || scene.Cpus.Count < 2 ? "RAM" : T("{0} RAM", scene.Cpus[v.Cpu].Name), Theme.MediumFont, r.X, r.Y,
                 r.Width, Px(26), Theme.Text, false);

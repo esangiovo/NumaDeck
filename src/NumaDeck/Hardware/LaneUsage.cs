@@ -9,5 +9,8 @@ namespace NumaDeck
         public string Name;
         public int Lanes, SlotLanes, Generation, Cpu = -1;
         public bool IsChipset;
+
+        /// <summary>The root port, where the link starts.</summary>
+        public uint NodeId;
     }
 }

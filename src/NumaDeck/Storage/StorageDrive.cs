@@ -20,14 +20,16 @@ namespace NumaDeck
         public string Name => Path.TrimEnd('\\');
 
         public static List<StorageDrive> FindAll()
+            => FindAll(type => type != DriveType.CDRom && type != DriveType.Unknown && type != DriveType.NoRootDirectory);
+
+        private static List<StorageDrive> FindAll(Predicate<DriveType> accepts)
         {
             var drives = new List<StorageDrive>();
             foreach (var d in DriveInfo.GetDrives())
             {
                 try
                 {
-                    if (d.DriveType == DriveType.CDRom || d.DriveType == DriveType.Unknown || d.DriveType == DriveType.NoRootDirectory
-                        || !d.IsReady)
+                    if (!accepts(d.DriveType) || !d.IsReady)
                         continue;
                     drives.Add(new StorageDrive
                     {
@@ -46,6 +48,9 @@ namespace NumaDeck
 
             return drives;
         }
+
+        /// <summary>Without network drives, which may take long to answer.</summary>
+        public static List<StorageDrive> FindLocal() => FindAll(type => type == DriveType.Fixed || type == DriveType.Removable);
 
         private static string KindOf(DriveType type)
             => type == DriveType.Removable ? T("Removable") : type == DriveType.Network ? T("Network drive") : T("Local disk");

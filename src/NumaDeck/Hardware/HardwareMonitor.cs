@@ -24,7 +24,7 @@ namespace NumaDeck
         private readonly Dictionary<int, uint> openAdapters = new Dictionary<int, uint>(); // Bus -> open card.
         private Dictionary<string, long[]> previousTicks = new Dictionary<string, long[]>();
         private PdhQuery query;
-        private IntPtr totalCounter, freeCounter, engineCounter, processVramCounter, gpuMemCounter;
+        private IntPtr totalCounter, freeCounter, engineCounter, processVramCounter, gpuMemCounter, diskCounter;
         private DateTime openedAt;
         private readonly bool numa;
         private readonly int cpus;
@@ -58,6 +58,7 @@ namespace NumaDeck
             engineCounter = query.Add("\\GPU Engine(*)\\Utilization Percentage");
             processVramCounter = query.Add("\\GPU Adapter Memory(*)\\Dedicated Usage");
             gpuMemCounter = query.Add("\\GPU Process Memory(*)\\Dedicated Usage");
+            diskCounter = query.Add("\\PhysicalDisk(*)\\Disk Bytes/sec");
             previousTicks.Clear();
             if (luids == null)
                 luids = RefreshLuids();
@@ -69,7 +70,7 @@ namespace NumaDeck
             if (query != null)
                 query.Dispose();
             query = null;
-            totalCounter = freeCounter = engineCounter = processVramCounter = gpuMemCounter = IntPtr.Zero;
+            totalCounter = freeCounter = engineCounter = processVramCounter = gpuMemCounter = diskCounter = IntPtr.Zero;
         }
 
         // Working time of each engine of the card: compares two raw readings instead of relying on Windows' own figure.
@@ -233,6 +234,7 @@ namespace NumaDeck
                     else
                         query.Collect();
                     ReadMemory(r);
+                    ReadDisks(r);
 
                     // A card has several engines (3D, video, copy). The busiest one counts, as in Task Manager.
                     var engines = new Dictionary<string, double>();
@@ -305,6 +307,17 @@ namespace NumaDeck
             }
 
             Last = r;
+        }
+
+        /// <summary>The instances are named "0 C: D:", with the number of the disk first.</summary>
+        private void ReadDisks(HardwareSnapshot r)
+        {
+            foreach (var x in PdhQuery.Read(diskCounter))
+            {
+                int number;
+                if (int.TryParse(x.Key.Split(' ')[0], out number))
+                    r.DiskBytesPerSecond[number] = x.Value;
+            }
         }
 
         private void ReadMemory(HardwareSnapshot r)

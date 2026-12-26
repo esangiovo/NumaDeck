@@ -38,6 +38,7 @@ namespace NumaDeck
             tipZones.Clear();
             cells.Clear();
             hotspots.Clear();
+            storage.Clear();
             area = Rectangle.Empty;
             int n = scene.Cpus.Count;
             if (n == 0)
@@ -45,7 +46,7 @@ namespace NumaDeck
             int w = Width, h = Height;
             double k = Math.Max(0, Math.Min(1, (w / Theme.Scale - 820) / 1300.0));
             Func<double, double, int> e = (a, b) => Px(a + (b - a) * k);
-            int wr = e(112, 250), g1 = e(22, 76), wc = e(178, 400), g2 = e(24, 100), wg = scene.Gpus.Count == 0 ? 0 : e(128, 300),
+            int wr = e(112, 250), g1 = e(22, 76), wc = e(178, 400), g2 = e(24, 100), wg = scene.Gpus.Count + scene.Storage.Count == 0 ? 0 : e(128, 300),
                 g3 = e(44, 210), wp = w - wr - g1 - wc - g2 - wg - g3, lh = h / n;
             if (wp > Px(760))
             {
@@ -70,6 +71,7 @@ namespace NumaDeck
             AddMemoryLinks(g, n, h, wr, chip, xc);
 
             AddGpuLinks(g, chip, gpus);
+            AddStorageLinks(g, chip);
 
             // Measured ribbons.
             var ends = new Dictionary<ProgramCard, float>();
@@ -119,13 +121,26 @@ namespace NumaDeck
                 int m = Px(n > 1 ? 15 : 8), height = Math.Min(lh - m * 2, Px(600));
                 chip[i] = new Rectangle(xc, i * lh + (lh - height) / 2, wc, height);
                 var here = scene.Gpus.FindAll(p => p.Cpu == i || p.Cpu < 0 && i == 0);
-                int middle = here.Count > 0 ? chip[i].Y + (int)(height * 0.44) : chip[i].Bottom - Px(12);
+                // The ribbons leave from the upper part of the processor; cards and disks take the lower one.
+                int highest = chip[i].Y + (int)(height * 0.44) + Px(14), room = chip[i].Bottom - highest;
+                int cardHeight = here.Count == 0 ? 0 : here.Count == 1 ? Math.Min(room, Px(210)) : room;
+                int smallest = Math.Min(cardHeight, Px(108) * here.Count);
+                int disks = PlaceStorage(i, xg, wg, chip[i].Bottom - (here.Count == 0 ? -Px(StorageGap) : 0), room - smallest + (here.Count == 0 ? Px(StorageGap) : 0));
+                // Known only now: the card takes what the disks left.
+                if (here.Count > 0 && disks > 0)
+                {
+                    cardHeight = Math.Min(cardHeight, room - disks);
+                    MoveStorage(i, -cardHeight);
+                }
+
+                int used = here.Count == 0 && disks == 0 ? 0 : here.Count == 0 ? disks - Px(StorageGap) : cardHeight + disks;
+                int middle = used == 0 ? chip[i].Bottom - Px(12) : chip[i].Bottom - used - Px(14);
                 channel[i] = new Rectangle(chip[i].Right, chip[i].Y + Px(12), 0, middle - chip[i].Y - Px(12));
-                int header = middle + Px(14),
+                int header = chip[i].Bottom - cardHeight,
                     each = here.Count == 0 ? 0 : (chip[i].Bottom - header - (here.Count - 1) * Px(10)) / here.Count;
                 for (int q = 0; q < here.Count; q++)
                 {
-                    int ah = Math.Min(each, Px(210));
+                    int ah = here.Count == 1 ? cardHeight : Math.Min(each, Px(210));
                     gpus[here[q]] = new Rectangle(xg, here.Count == 1 ? chip[i].Bottom - ah : header + q * (each + Px(10)), wg, ah);
                 }
             }
@@ -169,8 +184,16 @@ namespace NumaDeck
                     DrawTraces(g, new PointF(b.Right, y), new PointF(xc, y), 6, Mix(Theme.Line, ColorOfCpu(0), 0.45), false);
                 }
 
-                PaintRam(g, b, r);
+                PaintFrame(g, b, r.Cpu < 0 ? Theme.Line : Mix(Theme.Line, ColorOfCpu(r.Cpu), 0.4));
+                PaintRam(g, Rectangle.FromLTRB(b.X + Px(8), b.Y + Px(6), b.Right - Px(8), b.Bottom - Px(8)), r);
             }
+        }
+
+        private static void PaintFrame(Graphics g, Rectangle r, Color color)
+        {
+            using (var path = Theme.RoundedPath(new Rectangle(r.X, r.Y, r.Width - 1, r.Height - 1), Px(16)))
+            using (var pen = new Pen(color, Theme.Scale * 1.4f))
+                g.DrawPath(pen, path);
         }
 
         /// <summary>
@@ -189,9 +212,7 @@ namespace NumaDeck
             }
 
             var frame = Rectangle.FromLTRB(0, groups[0].Y - margin, width, groups[groups.Length - 1].Bottom + margin);
-            using (var path = Theme.RoundedPath(frame, Px(16)))
-            using (var pen = new Pen(Theme.Line, Theme.Scale * 1.4f))
-                g.DrawPath(pen, path);
+            PaintFrame(g, frame, Theme.Line);
             for (int i = 0; i < chip.Length; i++)
             {
                 float y = groups[i].Y + groups[i].Height / 2f;
@@ -311,6 +332,8 @@ namespace NumaDeck
                 PaintCpu(g, chip[i], scene.Cpus[i], i);
             foreach (var p in gpus)
                 PaintGpu(g, p.Value, p.Key);
+            foreach (var p in storage)
+                PaintStorage(g, p.Key, p.Value);
             foreach (var f in rows)
                 PaintRow(g, f);
         }

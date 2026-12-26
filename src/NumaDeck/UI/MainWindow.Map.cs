@@ -26,6 +26,13 @@ namespace NumaDeck
             };
             map.PartClicked += p =>
             {
+                if (p.StartsWith("disk"))
+                {
+                    GoToPage((int)Page.Storage);
+                    storagePage.SelectDrive(p.Substring(4));
+                    return;
+                }
+
                 ShowView(new DrawerView { Part = p,
                     Name = p.StartsWith("ram") ? T("Memory") : p.StartsWith("cpu") ? "CPU" + p.Substring(3) : T("Graphics card") },
                     false);
@@ -241,6 +248,7 @@ namespace NumaDeck
             }
 
             AddCards(n, le, c);
+            AddStorage(le, c);
 
             // Programs: each one appears once, with the share of its work that ran on each CPU.
             var all = new Dictionary<string, ProgramCard>(StringComparer.OrdinalIgnoreCase);
@@ -251,6 +259,67 @@ namespace NumaDeck
             c.SelectedCore = CurrentView != null && CurrentView.Threads != null ? CurrentView.Threads[0] : -1;
             map.SetScene(c);
             UpdateStatusBand(r, le);
+        }
+
+        private void AddStorage(HardwareSnapshot hardwareNow, Scene c)
+        {
+            var volumes = driveSpace;
+            foreach (var group in machine.Storage)
+            {
+                bool isAlone = group.Controller == null && !group.IsChipset;
+                string link = group.IsChipset ? "DMI"
+                    : (group.Generation > 0 ? MachineInfo.FormatGeneration(group.Generation) + " " : "") + (group.Lanes > 0 ? "x" + group.Lanes : "");
+                var card = new StorageCard
+                {
+                    Title = isAlone ? null : group.IsChipset ? "Chipset" + (machine.Chipset == null ? "" : " " + machine.Chipset.Replace("Intel ", ""))
+                        : group.Controller,
+                    Cpu = Math.Min(group.Cpu, c.Cpus.Count - 1),
+                    Lanes = group.Lanes,
+                    LinkText = link
+                };
+                var tip = new StringBuilder(group.IsChipset
+                    ? T("The chipset is attached to CPU0 by a link of its own (DMI). The SATA and USB disks reach the processors through it.")
+                    : c.Cpus.Count > 1 ? T("Attached directly to CPU{0}{1}.", card.Cpu, link == "" ? "" : ", " + link.Trim())
+                    : T("Attached directly to the CPU{0}.", link == "" ? "" : ", " + link.Trim()));
+                foreach (var disk in group.Disks)
+                {
+                    var row = DescribeDisk(disk, volumes, hardwareNow);
+                    card.Disks.Add(row);
+                    tip.Append("\n\n").Append(disk.Model).Append(", ").Append(disk.Kind).Append(", ").Append(SizeFormat.Format(disk.Size));
+                    foreach (var v in volumes)
+                    {
+                        if (v.Key == disk.Number)
+                            tip.Append("\n").Append(v.Value.Name).Append(' ').Append(T("{0} free of {1}", SizeFormat.Format(v.Value.Free),
+                                SizeFormat.Format(v.Value.Total)));
+                    }
+                }
+
+                tip.Append("\n\n").Append(T("Click a disk to see what takes up its space."));
+                card.Tip = tip.ToString();
+                c.Storage.Add(card);
+            }
+        }
+
+        private static DiskRow DescribeDisk(PhysicalDisk disk, List<KeyValuePair<int, StorageDrive>> volumes, HardwareSnapshot hardwareNow)
+        {
+            const double LeastActivity = 100 * 1024;
+            var own = volumes.FindAll(x => x.Key == disk.Number).ConvertAll(x => x.Value);
+            long used = 0, total = 0;
+            own.ForEach(x => used += x.Used);
+            own.ForEach(x => total += x.Total);
+            double bytes;
+            hardwareNow.DiskBytesPerSecond.TryGetValue(disk.Number, out bytes);
+            double percent = total > 0 ? used * 100.0 / total : -1;
+            return new DiskRow
+            {
+                Name = disk.Model,
+                Drive = own.Count > 0 ? own[0].Path : null,
+                UsedPercent = percent,
+                Detail = own.Count == 0 ? disk.Kind + ", " + SizeFormat.Format(disk.Size)
+                    : T("{0} {1} used of {2}", string.Join(" ", own.ConvertAll(x => x.Name)), SizeFormat.Percent(percent),
+                        SizeFormat.Format(total)),
+                Activity = bytes >= LeastActivity ? SizeFormat.Format((long)bytes) + "/s" : null
+            };
         }
 
         private void AddProcessors(EngineSummary r, int n, Scene c, Dictionary<int, int> order, double[] interrupts)

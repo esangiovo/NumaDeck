@@ -56,11 +56,15 @@ namespace NumaDeck
         }
 
         /// <summary>Number of the disk that holds a drive such as "C:\"; -1 for network drives and for volumes on several disks.</summary>
-        public static int NumberOf(string drive)
+        public static int NumberOf(string drive) => drive.Length < 2 || drive[1] != ':' ? -1 : NumberOfPath(@"\\.\" + drive.Substring(0, 2));
+
+        /// <summary>Number of the disk of a device; -1 if it has none. Its path is the ID with "#" and the class of disk interfaces.</summary>
+        public static int NumberOfDevice(string deviceId)
+            => NumberOfPath(@"\\?\" + deviceId.Replace('\\', '#') + "#{53f56307-b6bf-11d0-94f2-00a0c91efb8b}");
+
+        private static int NumberOfPath(string path)
         {
-            if (drive.Length < 2 || drive[1] != ':')
-                return -1;
-            using (var volume = Open(@"\\.\" + drive.Substring(0, 2)))
+            using (var volume = Open(path))
             {
                 // STORAGE_DEVICE_NUMBER: kind of device, number and partition.
                 var number = volume.IsInvalid ? null : Query(volume, GetDeviceNumber, null, 12);

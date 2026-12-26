@@ -28,6 +28,10 @@ namespace NumaDeck
         /// <summary>Read once: it only changes with a restart.</summary>
         private volatile WindowsState windowsState;
 
+        /// <summary>Number of the disk and drive on it. Replaced as a whole by the background reading.</summary>
+        private volatile List<KeyValuePair<int, StorageDrive>> driveSpace = new List<KeyValuePair<int, StorageDrive>>();
+        private DateTime driveSpaceReadAt = DateTime.MinValue;
+
         private readonly HardwareMonitor hardware;
         private readonly string cpuName = HardwareMonitor.CpuName();
         private readonly MachineInfo machine;
@@ -435,6 +439,7 @@ namespace NumaDeck
                         Suppressed.Note(ignored);
                     }
 
+                    ReadDriveSpace();
                     if (windowsState == null)
                         windowsState = WindowsState.Read();
                     var r = engine.Summarize();

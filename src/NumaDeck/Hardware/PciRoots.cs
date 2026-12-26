@@ -12,12 +12,14 @@ namespace NumaDeck
         /// <summary>On dual Xeon boards the buses are usually split in the middle: 0 to 127 and 128 to 255.</summary>
         private const int UsualStart = 128;
 
-        public static int ReadStartOfSecondCpu()
+        public static int ReadStartOfSecondCpu() => FindStartOfSecondCpu(DriverDetails.ReadAllDevices());
+
+        public static int FindStartOfSecondCpu(List<Device> devices)
         {
             try
             {
                 var roots = new HashSet<int>();
-                foreach (var device in DriverDetails.ReadAllDevices())
+                foreach (var device in devices)
                 {
                     // PNP0A08 is a PCI Express root and PNP0A03 a PCI one.
                     if (!device.Id.StartsWith(@"ACPI\PNP0A08", StringComparison.OrdinalIgnoreCase)

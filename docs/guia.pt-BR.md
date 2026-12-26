@@ -31,12 +31,14 @@ esta tela.
 
 ![Mapa](images/map.png)
 
-Da esquerda para a direita: a RAM de cada processador, os processadores com seus núcleos, as placas de vídeo e os programas.
+Da esquerda para a direita: a RAM de cada processador, os processadores com seus núcleos, os discos e placas de vídeo, e os programas.
 
 - **Cada quadro** de um processador é um núcleo físico, dividido nas suas duas threads. O preenchimento é o uso agora.
 - **Cada faixa** liga um processador aos programas que rodaram nele. A largura é o trabalho medido, então um programa que usa os dois
   processadores aparece com duas faixas.
-- **As linhas** entre um processador e uma placa são as lanes PCI Express em uso.
+- **As linhas** entre um processador e uma placa ou SSD NVMe são as lanes PCI Express em uso.
+- **Chipset:** os discos SATA e USB não falam direto com um processador. Eles passam pelo chipset, que é ligado à CPU0. Em uma janela pequena
+  ele mostra só quantos discos tem. Clique em um disco para ver o que ocupa o espaço dele.
 - **A barra do topo** resume NUMA, as proteções do Windows (TPM, Secure Boot e HVCI, em verde quando ativos), placa, núcleos, velocidade,
   plano de energia, regras e início com o Windows. Clique em um item para mudar. Em uma janela estreita, os últimos somem.
 

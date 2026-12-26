@@ -10,6 +10,7 @@ namespace NumaDeck
         public List<CpuView> Cpus = new List<CpuView>();
         public List<NodeMemory> Ram = new List<NodeMemory>();
         public List<GpuView> Gpus = new List<GpuView>();
+        public List<StorageCard> Storage = new List<StorageCard>();
         public List<ProgramCard> Programs = new List<ProgramCard>();
         public Dictionary<int, RamView> Modules = new Dictionary<int, RamView>();
         public string Notice;

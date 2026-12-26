@@ -44,6 +44,7 @@ namespace NumaDeck
         public List<MemoryModule> Modules = new List<MemoryModule>();
         public Dictionary<int, PcieLink> GpuLinks = new Dictionary<int, PcieLink>();
         public List<LaneUsage> Lanes = new List<LaneUsage>();
+        public List<StorageGroup> Storage = new List<StorageGroup>();
         public int LanesPerCpu, CpuPcieGeneration;
 
         /// <summary>Such as "C610 series/X99"; null while it was not read or if no device names it.</summary>
@@ -131,6 +132,14 @@ namespace NumaDeck
             foreach (var x in Lanes)
                 s.Append(T("  CPU{0}{1}: x{2} of x{3} gen {4}, {5}\r\n", x.Cpu, x.IsChipset ? " (chipset)" : "", x.Lanes, x.SlotLanes,
                     x.Generation, x.Name));
+            s.Append(T("DISKS:\r\n"));
+            foreach (var group in Storage)
+            {
+                foreach (var disk in group.Disks)
+                    s.Append(T("  {0} | {1}, {2} | {3} x{4} gen {5} | {6}\r\n", disk.Number, disk.Model, disk.Kind,
+                        group.IsChipset ? "chipset" : "CPU" + group.Cpu, group.Lanes, group.Generation, group.Controller ?? "-"));
+            }
+
             return s.ToString();
         }
     }

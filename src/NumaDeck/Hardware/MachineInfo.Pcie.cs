@@ -162,6 +162,7 @@ namespace NumaDeck
             var l = new List<LaneUsage>();
             var all = DriverDetails.ReadAllDevices();
             Chipset = Motherboard.FindChipset(all.ConvertAll(x => x.Name));
+            int secondCpu = cpus > 1 ? PciRoots.FindStartOfSecondCpu(all) : int.MaxValue;
             var ids = new HashSet<uint>();
             foreach (var a in all)
             {
@@ -206,16 +207,33 @@ namespace NumaDeck
                     ? pr.Children[0].Name
                     : pr.Name;
                 int node = ReadNumber(a.NodeId, NumaGuid, 3), bus = ReadNumber(a.Children[0].NodeId, DeviceGuid, 23),
-                    cpu = g != null ? g.Cpu : node >= 0 && node < cpus && cpus > 1 ? node : cpus == 1 ? 0 : bus >= 0 ? (bus >= 128 ? 1 : 0)
+                    cpu = g != null ? g.Cpu : node >= 0 && node < cpus && cpus > 1 ? node : cpus == 1 ? 0 : bus >= 0 ? (bus >= secondCpu ? 1 : 0)
                         : -1;
-                l.Add(new LaneUsage { Name = name, Lanes = uses, SlotLanes = slot, Generation = generation, Cpu = cpu,
-                    IsChipset = a.Name.IndexOf("chipset", StringComparison.OrdinalIgnoreCase) >= 0
-                        || a.Name.IndexOf("C610", StringComparison.OrdinalIgnoreCase) >= 0
-                        || a.Name.IndexOf("PCH", StringComparison.Ordinal) >= 0 });
+                l.Add(new LaneUsage { Name = name, Lanes = uses, SlotLanes = slot, Generation = generation, Cpu = cpu, NodeId = a.NodeId,
+                    IsChipset = IsChipsetPort(a.Name, a.Id, BusOf(a.NodeId), ReadNumber(a.NodeId, DeviceGuid, 30)) });
             }
 
             l.Sort((a, b) => b.Lanes.CompareTo(a.Lanes));
             Lanes = l;
+            var disks = PhysicalDisk.FindAll();
+            Storage = StorageMap.Build(all, l, device => disks.Find(x => x.Number == PhysicalDisk.NumberOfDevice(device.Id)));
+        }
+
+        /// <summary>
+        /// Some names tell. For the others: Intel puts the root ports of the chipset on bus 0, from device 26 on, and those of the
+        /// processor below that or on other buses.
+        /// </summary>
+        /// <param name="address">Device number in the upper 16 bits and function in the lower ones.</param>
+        internal static bool IsChipsetPort(string name, string id, int bus, int address)
+        {
+            const int FirstDeviceOfChipset = 26;
+            foreach (var word in new[] { "chipset", "C610", "PCH" })
+            {
+                if (name.IndexOf(word, StringComparison.OrdinalIgnoreCase) >= 0)
+                    return true;
+            }
+
+            return id.IndexOf("VEN_8086", StringComparison.OrdinalIgnoreCase) >= 0 && bus == 0 && address >> 16 >= FirstDeviceOfChipset;
         }
 
         public void Step(List<GpuDevice> gpus)

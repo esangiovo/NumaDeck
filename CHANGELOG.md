@@ -1,5 +1,28 @@
 # Changelog
 
+## 5.7.0
+
+### New
+
+- **Disks on the map.** Each NVMe SSD appears next to its processor, linked by the lanes it uses. The SATA and USB disks appear inside the
+  chipset, which hangs from the first processor by a link of its own. Disks on a controller card stay together in it. Each one shows its
+  drives, the space in use and how much it is reading and writing now. Click one to see what takes up its space.
+- **RAM in frames,** one for each processor, or a single one when NUMA is off.
+- The disks and where they are attached are also in the report.
+
+### Em português
+
+- **Discos no mapa.** Cada SSD NVMe aparece ao lado do seu processador, ligado pelas lanes que usa. Os discos SATA e USB ficam dentro do chipset,
+  que é ligado ao primeiro processador por um caminho próprio. Os discos de uma placa controladora ficam juntos nela. Cada um mostra as
+  unidades, o espaço usado e quanto está lendo e gravando agora. Clique em um para ver o que ocupa o espaço dele.
+- **RAM em molduras,** uma para cada processador, ou uma só quando o NUMA está desligado.
+- Os discos e onde estão ligados também entram no relatório.
+
+### Which file to download
+
+`NumaDeck-Setup.exe` is the installer, the best choice for most people. `NumaDeck.exe` is the portable program. Neither is digitally signed
+yet, so Windows may show a warning.
+
 ## 5.6.0
 
 NumaDeck now recognizes **more kinds of PC** without depending on the names each maker chose.

@@ -79,6 +79,14 @@ namespace NumaDeck
             views[current].Open();
         }
 
+        /// <param name="path">Such as "C:\"; ignored if there is no such drive.</param>
+        public void SelectDrive(string path)
+        {
+            int index = drives.FindIndex(x => x.Path.Equals(path, StringComparison.OrdinalIgnoreCase));
+            if (index >= 0)
+                driveCards.SelectedIndex = index;
+        }
+
         private void ShowView(int index)
         {
             current = index;

@@ -90,7 +90,7 @@ namespace NumaDeck
             {
                 if (!m.IsPopulated)
                     continue;
-                string name = SizeFormat.Format((long)m.Megabytes << 20) + " " + m.Kind + (m.RatedSpeed > 0 ? "-" + m.RatedSpeed : "")
+                string name = (SizeFormat.Format((long)m.Megabytes << 20) + " " + m.Kind).Trim() + (m.RatedSpeed > 0 ? "-" + m.RatedSpeed : "")
                     + (m.HasEcc ? " ECC" : "") + (m.IsRegistered ? " RDIMM" : "") + (m.Brand == null ? "" : ", " + m.Brand);
                 int before;
                 counts.TryGetValue(name, out before);
