@@ -18,13 +18,14 @@ foreach ($arguments in @("/open"), @("/tray")) {
     $app.Refresh()
     if ($app.HasExited) { throw "The program closed by itself with $($app.ExitCode)" }
     Write-Host "Window: '$($app.MainWindowTitle)', $([math]::Round($app.WorkingSet64 / 1MB)) MB, $([math]::Round($app.TotalProcessorTime.TotalSeconds, 1)) s of CPU"
-    if ($arguments -eq "/open") { & (Join-Path $PSScriptRoot "page-tour.ps1") $app }
+    if ($arguments -eq "/open") {
+        & (Join-Path $PSScriptRoot "page-tour.ps1") $app
+        # What the program read from the hardware of this machine.
+        Get-Content (Join-Path $folder "report.txt") | Where-Object { $_ -match "^(MEMORY|PCI EXPRESS|DISKS)|^  \S" }
+    }
     Stop-Process $app
     $app.WaitForExit()
 }
-
-# What the program read from the hardware of this machine.
-Get-Content (Join-Path $folder "report.txt") -ErrorAction Ignore | Select-String "^(MEMORY|PCI EXPRESS|DISKS)|^  "
 
 $log = Get-ChildItem (Join-Path $folder "logs") -Filter *.log | Get-Content
 $log
