@@ -18,7 +18,13 @@ jobs:
           dotnet-version: 8.0.x
       - run: dotnet build NumaDeck.sln -c Release
       - run: dotnet test NumaDeck.sln -c Release --no-build
+      - name: Open the program
+        shell: pwsh
+        run: build/smoke-test.ps1 src/NumaDeck/bin/Release/net48/NumaDeck.exe
       - uses: actions/upload-artifact@v7
+        if: always()
         with:
           name: NumaDeck
-          path: src/NumaDeck/bin/Release/net48/NumaDeck.exe
+          path: |
+            src/NumaDeck/bin/Release/net48/NumaDeck.exe
+            screen.png
