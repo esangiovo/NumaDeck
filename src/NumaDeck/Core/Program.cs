@@ -67,6 +67,9 @@ namespace NumaDeck
             Func<StartupSequence, MainWindow> createWindow = s =>
             {
                 var window = new MainWindow(s.Engine, folder, trayOnly) { PendingCrash = crashes.TakePending() };
+                // The user may have answered "Not now" when it opened: the menu keeps showing that there is a new version.
+                if (s.Update != null && s.Update.Version.ToString() != config.SkippedVersion)
+                    window.SetUpdate(s.Update);
                 wait = ThreadPool.RegisterWaitForSingleObject(show, (state, timedOut) => window.BringUpFromAnyThread(), null, -1, false);
                 return window;
             };

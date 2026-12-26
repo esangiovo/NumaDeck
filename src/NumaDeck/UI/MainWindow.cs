@@ -113,6 +113,7 @@ namespace NumaDeck
             BuildBanner();
             BuildHeader();
             BuildNavigation(names);
+            SetUpdate(null);
             Controls.Add(pageHost);
             Controls.Add(banner);
             Controls.Add(header);
@@ -143,9 +144,9 @@ namespace NumaDeck
                 Padding = new Padding(Px(20), Px(6), Px(20), Px(20))
             };
             // In the order of the Page enumeration.
-            string[] names = { T("Map"), T("Processes"), T("Memory"), T("Disk"), T("Rules"), T("Log"), T("Settings") };
+            string[] names = { T("Map"), T("Processes"), T("Memory"), T("Disk"), T("Rules"), T("Log"), T("Settings"), T("About") };
             Action<Panel>[] build = { BuildMapPage, BuildProcessesPage, BuildMemoryPage, BuildStoragePage, BuildRulesPage, BuildLogPage,
-                BuildSettingsPage };
+                BuildSettingsPage, BuildAboutPage };
             for (int i = 0; i < build.Length; i++)
             {
                 var t = new Panel
@@ -231,6 +232,7 @@ namespace NumaDeck
                 Logo = Icon.ToBitmap()
             };
             sideNav.PageSelected += GoToPage;
+            sideNav.VersionClicked += () => GoToPage((int)Page.About);
             header.Resize += (s, e) => LayoutHeader();
         }
 
@@ -284,6 +286,8 @@ namespace NumaDeck
                 storagePage.Open();
             else if (page == Page.Settings)
                 ShowSettings();
+            else if (page == Page.About)
+                aboutPage.ShowPc(DescribePc());
             else if (page == Page.Log)
                 logVersion = -1;
             RefreshView();
@@ -599,17 +603,23 @@ namespace NumaDeck
 
         internal static Icon DrawAppIcon()
         {
-            using (var b = new Bitmap(32, 32))
-            {
-                using (var g = Graphics.FromImage(b))
-                {
-                    Theme.FillRounded(g, new Rectangle(0, 0, 32, 32), 6, Theme.Panel);
-                    Theme.FillRounded(g, new Rectangle(5, 7, 10, 18), 2, Theme.AppColor);
-                    Theme.FillRounded(g, new Rectangle(18, 7, 10, 18), 2, Theme.GameColor);
-                }
-
+            using (var b = DrawLogo(32, Theme.Panel))
                 return Icon.FromHandle(b.GetHicon());
+        }
+
+        /// <summary>The logo in any size: one bar for each processor.</summary>
+        internal static Bitmap DrawLogo(int size, Color background)
+        {
+            var b = new Bitmap(size, size);
+            Func<int, int> scale = v => v * size / 32;
+            using (var g = Graphics.FromImage(b))
+            {
+                Theme.FillRounded(g, new Rectangle(0, 0, size, size), scale(6), background);
+                Theme.FillRounded(g, new Rectangle(scale(5), scale(7), scale(10), scale(18)), scale(2), Theme.AppColor);
+                Theme.FillRounded(g, new Rectangle(scale(18), scale(7), scale(10), scale(18)), scale(2), Theme.GameColor);
             }
+
+            return b;
         }
     }
 }

@@ -11,10 +11,23 @@ namespace NumaDeck
     internal class SideNav : Control
     {
         public readonly string[] Names;
+        private const int ItemsTop = 78, ItemStep = 70, VersionHeight = 34;
+
+        /// <summary>Value of "hover" when the mouse is over the version.</summary>
+        private const int OverVersion = -2;
+
         private int current, hover = -1;
+        private string version = "";
+        private bool hasUpdate;
         public event Action<int> PageSelected = delegate
         {
         };
+
+        /// <summary>The version at the bottom was clicked.</summary>
+        public event Action VersionClicked = delegate
+        {
+        };
+
         public Image Logo;
 
         public int Current
@@ -39,8 +52,22 @@ namespace NumaDeck
                 true);
         }
 
+        /// <summary>Text at the bottom of the menu, highlighted when there is something new.</summary>
+        public void SetVersion(string text, bool highlight)
+        {
+            version = text;
+            hasUpdate = highlight;
+            Invalidate();
+        }
+
+        /// <summary>In a low window the items come closer together, so all of them fit.</summary>
         private Rectangle ItemBounds(int i)
-            => new Rectangle(Theme.Px(8), Theme.Px(78) + i * Theme.Px(70), Width - Theme.Px(16), Theme.Px(62));
+        {
+            int top = Theme.Px(ItemsTop), step = Math.Min(Theme.Px(ItemStep), (Height - top - Theme.Px(VersionHeight)) / Names.Length);
+            return new Rectangle(Theme.Px(8), top + i * step, Width - Theme.Px(16), Math.Min(Theme.Px(62), step));
+        }
+
+        private Rectangle VersionBounds => new Rectangle(0, Height - Theme.Px(VersionHeight), Width, Theme.Px(VersionHeight));
 
         protected override bool IsInputKey(Keys k) => k == Keys.Up || k == Keys.Down || base.IsInputKey(k);
 
@@ -55,7 +82,7 @@ namespace NumaDeck
 
         protected override void OnMouseMove(MouseEventArgs e)
         {
-            int q = -1;
+            int q = VersionBounds.Contains(e.Location) ? OverVersion : -1;
             for (int i = 0; i < Names.Length; i++)
             {
                 if (ItemBounds(i).Contains(e.Location))
@@ -65,7 +92,7 @@ namespace NumaDeck
             if (q != hover)
             {
                 hover = q;
-                Cursor = q < 0 ? Cursors.Default : Cursors.Hand;
+                Cursor = q == -1 ? Cursors.Default : Cursors.Hand;
                 Invalidate();
             }
 
@@ -84,6 +111,8 @@ namespace NumaDeck
             Focus();
             if (hover >= 0)
                 PageSelected(hover);
+            else if (hover == OverVersion)
+                VersionClicked();
             base.OnMouseDown(e);
         }
 
@@ -129,6 +158,9 @@ namespace NumaDeck
                 Theme.DrawText(g, Names[i], Theme.SmallFont, new Rectangle(r.X, r.Y + Theme.Px(38), r.Width, Theme.Px(18)), c,
                     Theme.CenterAlign | TextFormatFlags.NoPadding);
             }
+
+            Theme.DrawText(g, version, Theme.SmallFont, VersionBounds, hasUpdate ? Theme.GameColor : hover == OverVersion ? Theme.Text : Theme.Muted,
+                Theme.CenterAlign | TextFormatFlags.NoPadding);
         }
 
         private static void DrawGlyph(Graphics g, Page page, float x, float y, Color c)
@@ -192,6 +224,12 @@ namespace NumaDeck
                 {
                     g.DrawEllipse(p, x - 9 * u, y - 9 * u, 18 * u, 18 * u);
                     g.DrawLines(p, new[] { new PointF(x, y - 5 * u), new PointF(x, y), new PointF(x + 4 * u, y + 3 * u) });
+                }
+                else if (page == Page.About)
+                {
+                    g.DrawEllipse(p, x - 9 * u, y - 9 * u, 18 * u, 18 * u);
+                    g.FillEllipse(b, x - 1.5f * u, y - 5.5f * u, 3 * u, 3 * u);
+                    g.DrawLine(p, x, y - 0.5f * u, x, y + 5 * u);
                 }
                 else
                 {

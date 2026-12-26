@@ -11,6 +11,7 @@ namespace NumaDeck
         Storage,
         Rules,
         Log,
-        Settings
+        Settings,
+        About
     }
 }

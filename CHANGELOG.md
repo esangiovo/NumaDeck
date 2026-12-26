@@ -1,5 +1,26 @@
 # Changelog
 
+## 5.3.0
+
+### New
+
+- **About page:** the version, updates, help and license, and a summary of your PC that you can copy into a problem report.
+- **The version is always in sight,** at the bottom of the menu. When there is a new one, the text turns green and says so. Click it to open
+  the About page.
+
+If you answer *Not now* to an update, NumaDeck keeps the notice in the menu instead of forgetting it until the next start.
+
+### Em português
+
+- **Página Sobre:** versão, atualizações, ajuda e licença, e um resumo do seu PC que dá para copiar em um relato de problema.
+- **A versão fica sempre visível,** no rodapé do menu. Quando sai uma nova, o texto fica verde e avisa. Clique nele para abrir a página Sobre.
+- Se você responder *Agora não* a uma atualização, o aviso continua no menu.
+
+### Which file to download
+
+`NumaDeck-Setup.exe` is the installer, the best choice for most people. `NumaDeck.exe` is the portable program. Neither is digitally signed
+yet, so Windows may show a warning.
+
 ## 5.2.0
 
 NumaDeck now also shows **where the memory and the disk space go**, and comes with an **installer**.

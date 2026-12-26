@@ -11,6 +11,7 @@
 - [Regras](#regras)
 - [Registro](#registro)
 - [Ajustes](#ajustes)
+- [Sobre](#sobre)
 - [Pausar, bandeja e sair](#pausar-bandeja-e-sair)
 - [Atualizações](#atualizações)
 - [Quando algo dá errado](#quando-algo-dá-errado)
@@ -181,6 +182,13 @@ configurações dele, traz os jogos para a sua lista e apaga só as regras de CP
 
 **Idioma:** igual ao Windows, português ou inglês. Muda na próxima vez que o programa abrir.
 
+## Sobre
+
+A versão, se é o programa instalado ou o portátil, atualizações, ajuda, licença e um resumo do seu PC. **Copiar** põe o resumo na área de
+transferência, pronto para um relato de problema, sem o seu nome de usuário nem o nome do PC.
+
+A versão também fica no rodapé do menu, em todas as páginas. Quando sai uma nova, esse texto fica verde; clique nele para abrir esta página.
+
 ## Pausar, bandeja e sair
 
 - **Fechar a janela:** o NumaDeck continua funcionando ao lado do relógio.
@@ -193,7 +201,8 @@ Depois de reiniciar o PC nada volta sozinho, a não ser que *Iniciar com o Windo
 ## Atualizações
 
 Quando abre, o NumaDeck pergunta ao GitHub qual é a versão mais nova. Se houver uma, você vê o que mudou e escolhe *Atualizar agora*, *Agora não* ou *Pular
-esta versão*. Aberto junto com o Windows, ele só mostra um aviso.
+esta versão*. Aberto junto com o Windows, ele só mostra um aviso. Depois de *Agora não*, o aviso fica no menu; *Ver e
+atualizar*, na página Sobre, abre de novo. *Procurar agora* procura a qualquer momento.
 
 O arquivo só é aceito se vier do GitHub e se o SHA-256 conferir com o da versão publicada. O anterior fica guardado até a próxima abertura. Se algo
 falhar, nada muda.

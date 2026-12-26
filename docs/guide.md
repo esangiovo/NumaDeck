@@ -11,6 +11,7 @@
 - [Rules](#rules)
 - [Log](#log)
 - [Settings](#settings)
+- [About](#about)
 - [Pause, tray and exit](#pause-tray-and-exit)
 - [Updates](#updates)
 - [When something goes wrong](#when-something-goes-wrong)
@@ -177,6 +178,13 @@ backup, brings the games to your list and removes only the CPU rules. *Restore t
 
 **Language:** same as Windows, Portuguese or English. It changes the next time the program opens.
 
+## About
+
+The version, whether it is the installed or the portable program, updates, help, license and a summary of your PC. **Copy** puts the summary
+in the clipboard, ready for a problem report, without your user name or PC name.
+
+The version is also at the bottom of the menu, on every page. When there is a new one, that text turns green; click it to open this page.
+
 ## Pause, tray and exit
 
 - **Close the window:** NumaDeck keeps working next to the clock.
@@ -188,7 +196,8 @@ After a restart nothing comes back by itself, unless *Start with Windows* is on.
 ## Updates
 
 When it opens, NumaDeck asks GitHub for the latest version. If there is one, you see what changed and choose *Update now*, *Not now* or *Skip this
-version*. Started in the tray, it only shows a notice.
+version*. Started in the tray, it only shows a notice. After *Not now*, the notice stays in the menu; *See and update*, on the
+About page, opens it again. *Check now* looks at any time.
 
 The download is accepted only from GitHub and only if its SHA-256 matches the one in the release. The previous file is kept until the next
 start. If anything fails, nothing changes.

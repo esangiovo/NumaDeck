@@ -50,7 +50,7 @@ namespace NumaDeck
             BuildGamesSection(left, L, title, subtitle);
             BuildBehaviorSection(left, title);
             BuildLassoSection(left);
-            AddAboutSection(left, title, subtitle, L);
+            AddLanguageSection(left, title, subtitle, L);
             BuildGameLists(right, title);
             t.Resize += (s, e) =>
             {

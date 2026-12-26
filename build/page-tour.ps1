@@ -43,7 +43,9 @@ function ClickButton($name) {
 
 function OpenPage($page, $name) {
     $origin = $script:menu
-    Click ($origin.X + $origin.Width / 2) ($origin.Y + 78 + 70 * $page + 31)
+    # The same arithmetic as SideNav.ItemBounds.
+    $step = [math]::Min(70, [math]::Floor(($origin.Height - 78 - 34) / $names.Count))
+    Click ($origin.X + $origin.Width / 2) ($origin.Y + 78 + $step * $page + $step / 2)
     Start-Sleep 5
     Save $name
 }
@@ -53,7 +55,7 @@ $all = $window.FindAll([Windows.Automation.TreeScope]::Children, [Windows.Automa
 $script:menu = ($all | ForEach-Object { $_.Current.BoundingRectangle } | Where-Object { $_.Width -lt 150 -and $_.Height -gt 400 } | Select-Object -First 1)
 if (-not $script:menu.Height) { throw "Menu not found" }
 
-$names = "map", "processes", "memory", "disk", "rules", "log", "settings"
+$names = "map", "processes", "memory", "disk", "rules", "log", "settings", "about"
 for ($i = 0; $i -lt $names.Count; $i++) { OpenPage $i $names[$i] }
 OpenPage 3 "disk"
 ClickButton "Analyze C:"
