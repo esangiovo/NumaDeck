@@ -27,16 +27,18 @@ function Save($name) {
     Write-Host "[$name] $(($texts | Select-Object -First 90) -join " | ")"
 }
 
-function ClickButton($name) {
+function FindButton($name) {
     $condition = New-Object Windows.Automation.PropertyCondition ([Windows.Automation.AutomationElement]::NameProperty), $name
     foreach ($found in $window.FindAll([Windows.Automation.TreeScope]::Descendants, $condition)) {
         $box = $found.Current.BoundingRectangle
-        if (-not $found.Current.IsOffscreen -and $box.Width -gt 0) {
-            Click ($box.X + $box.Width / 2) ($box.Y + $box.Height / 2)
-            return
-        }
+        if (-not $found.Current.IsOffscreen -and $box.Width -gt 0) { return $box }
     }
-    throw "Button not found: $name"
+}
+
+function ClickButton($name) {
+    $box = FindButton $name
+    if (-not $box) { throw "Button not found: $name" }
+    Click ($box.X + $box.Width / 2) ($box.Y + $box.Height / 2)
 }
 
 function OpenPage($page, $name) {
@@ -55,15 +57,26 @@ $names = "map", "processes", "memory", "disk", "rules", "log", "settings"
 for ($i = 0; $i -lt $names.Count; $i++) { OpenPage $i $names[$i] }
 OpenPage 3 "disk"
 ClickButton "Analyze C:"
+Start-Sleep 20
+$App.Refresh()
+Write-Host "20 s reading C:, $([math]::Round($App.TotalProcessorTime.TotalSeconds, 1)) s of CPU since it opened"
+Save "disk-reading"
+ClickButton "Cancel"
+Start-Sleep 3
+Save "disk-canceled"
+
+# The build machine takes many minutes to read C:, so the complete reading uses D:, the second card on the left.
+$tab = FindButton "Folders"
+Click ($tab.X - 100) ($tab.Y + 84 + 30)
+Start-Sleep 1
+ClickButton "Analyze D:"
 $watch = [Diagnostics.Stopwatch]::StartNew()
-$done = New-Object Windows.Automation.PropertyCondition ([Windows.Automation.AutomationElement]::NameProperty), "Show C:"
-while (-not $window.FindFirst([Windows.Automation.TreeScope]::Descendants, $done)) {
-    $texts = $window.FindAll([Windows.Automation.TreeScope]::Descendants, [Windows.Automation.Condition]::TrueCondition).Current.Name
-    Write-Host "$([int]$watch.Elapsed.TotalSeconds) s: $(($texts -match '^Reading ') -replace '\s+', ' ')"
-    if ($watch.Elapsed.TotalMinutes -gt 3) { throw "Reading the drive did not finish" }
-    Start-Sleep 20
+while (-not (FindButton "Show D:")) {
+    if ($watch.Elapsed.TotalMinutes -gt 4) { throw "Reading the drive did not finish" }
+    Start-Sleep 2
 }
-Write-Host "Drive read in $([int]$watch.Elapsed.TotalSeconds) s, $([math]::Round((Get-Process -Id $App.Id).WorkingSet64 / 1MB)) MB in use"
+Write-Host "D: read in $([int]$watch.Elapsed.TotalSeconds) s"
+Start-Sleep 2
 Save "disk-folders"
 foreach ($tab in "Programs", "Largest files", "Cleanup") {
     ClickButton $tab
