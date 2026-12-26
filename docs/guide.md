@@ -1,0 +1,170 @@
+# NumaDeck guide
+
+[Português](guia.pt-BR.md)
+
+- [Opening screen](#opening-screen)
+- [Map](#map)
+- [Details panel](#details-panel)
+- [Processes](#processes)
+- [Rules](#rules)
+- [Log](#log)
+- [Settings](#settings)
+- [Pause, tray and exit](#pause-tray-and-exit)
+- [Updates](#updates)
+- [When something goes wrong](#when-something-goes-wrong)
+- [Files](#files)
+
+## Opening screen
+
+![Opening screen with six checks](images/opening.png)
+
+While it loads, NumaDeck shows what it found: processors, memory, graphics cards, your settings, how the last session ended and whether
+there is a new version. Yellow means it needs attention, such as NUMA off in the BIOS. Started with Windows, it goes straight to the tray,
+without this screen.
+
+## Map
+
+![Map](images/map.png)
+
+From left to right: the RAM of each processor, the processors with their cores, the graphics cards, and the programs.
+
+- **Each square** in a processor is a physical core, split into its two threads. The fill is the current load.
+- **Each ribbon** links a processor to the programs that ran on it. Its width is the measured work, so a program that uses both processors
+  shows up with two ribbons.
+- **The lines** between a processor and a card are the PCI Express lanes in use.
+- **The band at the top** sums up NUMA, card, cores, speed, power plan, rules and start with Windows. Click an item to change it.
+
+Rest the mouse on anything to see an explanation, and click to open its details. Right-click a program to mark it as a game, say it is not
+one, or create a rule.
+
+**Measure where each one runs** measures for 5 seconds. With the window in front, NumaDeck also measures 1 second in every 10 by itself.
+
+> With NUMA off in the BIOS, the RAM is interleaved between the processors and appears as a single block.
+
+## Details panel
+
+![Details of a processor](images/cpu.png)
+
+| Click on | To see |
+| --- | --- |
+| A core | Which processes, threads and drivers ran on it, and its load over the last minutes |
+| The name of a processor | Load, real speed, PCI Express lanes, model, cache and top users |
+| RAM | Channels, speed, timings and each module |
+| A graphics card | Lanes and generation in use, what the card and the slot support, and its photo |
+| A program | Memory, disk, network, threads, services, command line, and buttons to create a rule or end it |
+| *Interrupts* | The drivers that use the most CPU |
+| A driver | What it does, the devices it serves, and a shortcut to disable or change it in Windows |
+
+**Finding a driver that uses too much CPU:** if a core stays busy with the PC idle, click it. Drivers appear in yellow. Click the one with the
+highest percentage to see its devices. If it runs a controller with nothing connected, NumaDeck suggests how to test disabling it.
+
+**Memory timings:** Windows does not report the timings in use. If CPU-Z is installed, NumaDeck asks it for a report once per boot, with no game
+running. Without it, you see the values stored in the modules or usual for their part number.
+
+**Card photo:** comes from Wikimedia Commons, by model, with author and license shown. *Another photo* switches to the next one, and *Use my own* or
+*Paste* uses your image.
+
+## Processes
+
+The full list, with where each process may run, whether that was confirmed with Windows, and where it ran in the last measurement.
+
+| Status | Meaning |
+| --- | --- |
+| Confirmed | Windows confirms it is on the right processor |
+| Compiling | Game engine compiling shaders, allowed on both processors until the game appears |
+| Misplaced | It should be on one processor but is not; NumaDeck corrects it |
+| Contested | Another program keeps changing it back, so NumaDeck stopped insisting |
+| Blocked or Protected | Windows or an anti-cheat does not allow the change |
+
+**Save report** writes `report.txt`, useful to attach to an issue. It lists your open programs, so read it before publishing.
+
+## Rules
+
+![Rules](images/rules.png)
+
+A rule holds for one program every time it opens. You can set:
+
+- **Where it runs:** automatic, one processor, or both.
+- **Usage limit:** up to 75, 50, 25 or 10% of the processor. It works by giving the program fewer cores.
+- **Priorities** for processor, disk and memory, and Windows' **efficiency mode**.
+- **Open and close:** close it whenever it opens, reopen it if it closes, or limit the number of instances. Programs closed this way are not asked
+  to save. After 4 closings in 5 minutes, NumaDeck stops reopening.
+- **Watch:** if it goes above a CPU or RAM limit for some time, log it, lower its priority for 5 minutes, close it or restart it.
+
+For every program:
+
+- **Automatic balance:** when apps use 60% or more of their processor, background programs using 8% or more get a lower priority until things
+  calm down. The program in front is never touched.
+- **Keep the PC and the screen awake** while a game is open.
+- **Balanced plan when idle:** switches the power plan after some time without keyboard or mouse.
+
+Windows core processes cannot have rules.
+
+## Log
+
+What NumaDeck did and when: games found, processes moved, power plan changes, warnings and errors. *Also show every ordinary program that opened*
+includes the rest. The files are kept for 14 days.
+
+## Settings
+
+![Settings](images/settings.png)
+
+**Where games run**
+
+- **Graphics card for games:** games go to the processor this card is attached to.
+- **Graphics card for Windows and apps:** only with two or more different cards. It uses the same preference as *Settings > Display > Graphics* and applies
+  the next time each program opens.
+- **Processor for games:** follow the card, or always the same one.
+- **Cores used:** all, only the first thread of each core (*physical*) or only the second (*logical*). Some games run better without sharing cores;
+  test with yours.
+- **Power plan during games:** automatic picks a high performance plan. The previous one comes back about 20 seconds after the game closes.
+
+**Behavior**
+
+- **Limit everything else only while a game is open:** outside games, apps use both processors.
+- **Recognize new games in full screen:** adds them to your list.
+- **Keep dwm.exe on the card's CPU:** it is the Windows process that composes the screen image.
+
+**Lists:** games, game folders and programs never treated as games. The last one beats the other two.
+
+**Process Lasso:** if it is installed with CPU rules, the two programs would fight. *Import and turn off the rules* copies its settings as a
+backup, brings the games to your list and removes only the CPU rules. *Restore the rules* undoes it.
+
+**Language:** same as Windows, Portuguese or English. It changes the next time the program opens.
+
+## Pause, tray and exit
+
+- **Close the window:** NumaDeck keeps working next to the clock.
+- **Pause:** everything may use both processors again, until you resume.
+- **Exit and undo everything** (right-click the tray icon): closes and undoes processors, priorities, power plan and card preferences.
+
+After a restart nothing comes back by itself, unless *Start with Windows* is on.
+
+## Updates
+
+When it opens, NumaDeck asks GitHub for the latest version. If there is one, you see what changed and choose *Update now*, *Not now* or *Skip this
+version*. Started in the tray, it only shows a notice.
+
+The download is accepted only from GitHub and only if its SHA-256 matches the one in the release. The previous file is kept until the next
+start. If anything fails, nothing changes.
+
+## When something goes wrong
+
+If an error is not handled, NumaDeck shows a report and offers to open a GitHub issue. The browser opens with the text filled in; nothing is
+published until you submit it there. User name, PC name and personal folders are removed first, but read it, because issues are public. If the
+crash closed the program, the offer appears the next time it opens. Copies stay in the `crashes` folder.
+
+## Files
+
+Everything stays in the program's folder.
+
+| File | What it is |
+| --- | --- |
+| `settings.ini` | Your settings, lists and rules. Edit only with the program closed |
+| `logs`, `crashes`, `images` | Log, crash reports and card photos |
+| `report.txt` | Snapshot of the PC, rewritten every minute |
+| `original-power-plan.txt`, `original-gpu-preferences.txt` | What to restore. Exist only while something is changed |
+| `process-lasso-backup.ini` | Copy of the Process Lasso settings |
+| `cpu-z.txt` | Last CPU-Z report |
+
+`NumaDeck.exe /selftest` writes `selftest.txt` with how the program reads your processors and cards.

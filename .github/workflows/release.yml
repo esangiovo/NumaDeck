@@ -1,0 +1,37 @@
+# Pushing a tag such as v5.1.0 publishes a release. The program finds it on its next start.
+name: Release
+
+on:
+  push:
+    tags: ["v*.*.*"]
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+      - name: Build and test
+        run: |
+          $version = "${{ github.ref_name }}".TrimStart("v")
+          dotnet build NumaDeck.sln -c Release -p:Version=$version
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          dotnet test NumaDeck.sln -c Release --no-build
+          exit $LASTEXITCODE
+      - name: Checksum
+        run: |
+          Copy-Item src/NumaDeck/bin/Release/net48/NumaDeck.exe .
+          $hash = (Get-FileHash NumaDeck.exe -Algorithm SHA256).Hash.ToLower()
+          Set-Content NumaDeck.exe.sha256 "$hash  NumaDeck.exe"
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "${{ github.ref_name }}" NumaDeck.exe NumaDeck.exe.sha256 --title "NumaDeck ${{ github.ref_name }}" --generate-notes --verify-tag

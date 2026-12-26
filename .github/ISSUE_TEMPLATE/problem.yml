@@ -1,0 +1,31 @@
+name: Problem / Problema
+description: Something does not work as it should. / Algo não funciona como deveria.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: Write in English or Portuguese. / Escreva em inglês ou português.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened, and what did you expect? / O que aconteceu e o que você esperava?
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: NumaDeck version / Versão do NumaDeck
+      placeholder: 5.0.0
+    validations:
+      required: true
+  - type: input
+    id: hardware
+    attributes:
+      label: Processors and graphics card / Processadores e placa de vídeo
+      placeholder: 2x Xeon E5-2680 v4, RX 7900 XT
+  - type: textarea
+    id: report
+    attributes:
+      label: Report / Relatório
+      description: Processes > Save report. It lists the programs open on your PC; remove what you do not want public. / Processos > Salvar relatório. Ele lista os programas abertos no PC; apague o que não quiser deixar público.
+      render: text

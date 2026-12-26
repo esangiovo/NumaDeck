@@ -1,0 +1,277 @@
+using System;
+using System.Collections.Generic;
+using System.Drawing;
+using System.Runtime.InteropServices;
+using System.Windows.Forms;
+using static NumaDeck.Localizer;
+
+namespace NumaDeck
+{
+    /// <summary>
+    /// Live drawing of the PC: RAM, CPUs, graphics cards and programs, linked by ribbons.
+    /// </summary>
+    internal partial class HardwareMap : Control
+    {
+        [DllImport("user32")]
+        private static extern bool SystemParametersInfo(int a, int b, ref int v, int f);
+
+        /// <summary>
+        /// Ribbon that links a CPU to a program or to a card on the map.
+        /// </summary>
+        private class Ribbon
+        {
+            public PointF A, BendX, B;
+            public float StartThickness, EndThickness;
+            public Color C;
+            public ProgramCard Program;
+            public double Load;
+            public float PhaseKey;
+            public string Key;
+        }
+
+        /// <summary>
+        /// Screen area of one physical core on the hardware map.
+        /// </summary>
+        private class CoreCell
+        {
+            public RectangleF Bounds;
+            public int Cpu, Index;
+        }
+
+        /// <summary>
+        /// One row of the program list on the hardware map.
+        /// </summary>
+        private class MapRow
+        {
+            public ProgramCard Program;
+            public Rectangle Bounds;
+            public string Text;
+            public bool IsMoreRow, Header;
+        }
+
+        private Scene scene = new Scene();
+        private Bitmap frame;
+        private readonly List<Ribbon> ranges = new List<Ribbon>();
+        private readonly List<MapRow> rows = new List<MapRow>();
+        private readonly List<KeyValuePair<Rectangle, string>> tipZones = new List<KeyValuePair<Rectangle, string>>();
+        private readonly Dictionary<string, float> phases = new Dictionary<string, float>();
+        private readonly System.Windows.Forms.Timer animationTimer = new System.Windows.Forms.Timer
+        {
+            Interval = 50
+        };
+        private readonly bool isAnimating;
+        private readonly Random random = new Random(7);
+        private int hover = -1;
+        private string focusedRow;
+        private Rectangle area;
+        private DateTime lastTick = DateTime.Now;
+        private readonly DarkToolTip tip;
+        public event Action<ProgramCard> ProgramClicked = delegate
+        {
+        };
+        public event Action MoreClicked = delegate
+        {
+        };
+        public event Action<int, int> CoreClicked = delegate
+        {
+        };
+        private readonly List<CoreCell> cells = new List<CoreCell>();
+        private int hoverCell = -1;
+        public event Action<string> PartClicked = delegate
+        {
+        };
+        private readonly List<KeyValuePair<Rectangle, string>> hotspots = new List<KeyValuePair<Rectangle, string>>();
+        private bool overHotspot; // Hotspots: RAM and cards, which also open details.
+
+        public HardwareMap()
+        {
+            SetStyle(ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer | ControlStyles.UserPaint | ControlStyles.ResizeRedraw,
+                true);
+            BackColor = Theme.Background;
+            int v = 1;
+            try
+            {
+                SystemParametersInfo(0x1042, 0, ref v, 0);
+            }
+            catch
+            {
+            }
+
+            isAnimating = v != 0;
+            animationTimer.Tick += (s, e) =>
+            {
+                var f = FindForm();
+                if (!Visible || f == null || Form.ActiveForm != f || f.WindowState == FormWindowState.Minimized)
+                {
+                    lastTick = DateTime.Now;
+                    return;
+                }
+
+                if (area.Width > 0)
+                    Invalidate(area);
+            };
+            if (isAnimating)
+                animationTimer.Start();
+            tip = new DarkToolTip(this);
+        }
+
+        protected override void Dispose(bool d)
+        {
+            if (d)
+            {
+                animationTimer.Dispose();
+                if (frame != null)
+                    frame.Dispose();
+            }
+
+            base.Dispose(d);
+        }
+
+        private static int Px(double v) => (int)Math.Round(v * Theme.Scale);
+
+        private static Color WithAlpha(int a, Color k) => Color.FromArgb(a, k);
+
+        private static Color Mix(Color a, Color b, double f)
+        {
+            f = Math.Max(0, Math.Min(1, f));
+            return Color.FromArgb((int)(a.R + (b.R - a.R) * f), (int)(a.G + (b.G - a.G) * f), (int)(a.B + (b.B - a.B) * f));
+        }
+
+        private Color ColorOfCpu(int i) => i >= 0 && i < scene.Cpus.Count && scene.Cpus[i].IsGameCpu ? Theme.GameColor : Theme.AppColor;
+
+        public void SetScene(Scene n)
+        {
+            scene = n;
+            Rebuild();
+            if (hover < 0)
+                return;
+            if (hover >= rows.Count || rows[hover].Program == null && !rows[hover].IsMoreRow)
+            {
+                hover = -1;
+                focusedRow = null;
+            }
+            else
+            {
+                string newer = rows[hover].Program == null ? null : rows[hover].Program.Name;
+                if (newer == focusedRow)
+                    return;
+                focusedRow = newer;
+            }
+
+            Rebuild();
+        }
+
+        protected override void OnResize(EventArgs e)
+        {
+            base.OnResize(e);
+            Rebuild();
+        }
+
+        private static string FormatMegabytes(double v) => v >= 1000 ? (v / 1024).ToString("0.0") + " GB" : v.ToString("0") + " MB";
+
+        private static string FormatPercent(double v) => v > 0 && v < 1 ? v.ToString("0.0") + "%" : v.ToString("0") + "%";
+
+        private double frameCostMs;
+
+        protected override void OnMouseMove(MouseEventArgs e)
+        {
+            int i = rows.FindIndex(f => (f.Program != null || f.IsMoreRow) && f.Bounds.Contains(e.Location));
+            string d = null;
+            if (i >= 0 && rows[i].Program != null)
+            {
+                var p = rows[i].Program;
+                d = (p.Name == "*" ? p.Title : p.Name) + (p.Instances > 1 ? T(", {0} processes", p.Instances) : "")
+                    + (p.MemoryTotal >= 1 && CloseTo(p) ? T("\nUses {0} of the graphics card memory", FormatMegabytes(p.MemoryTotal)) : "")
+                    + "\n" + p.Reason + "\n" + (p.Path ?? (p.Name == "*" ? "" : T("No path")))
+                    + (p.Name == "*" ? T("\n\nClick to see which drivers") : p.IsReadOnly ? "" : T("\n\nClick to see the options"));
+            }
+            else if (i < 0)
+            {
+                foreach (var z in tipZones)
+                {
+                    if (z.Key.Contains(e.Location))
+                        d = z.Value;
+                }
+            }
+
+            int k = cells.FindIndex(x => x.Bounds.Contains(e.X, e.Y));
+            if (k >= 0)
+            {
+                var v = scene.Cpus[cells[k].Cpu];
+                if (cells[k].Index < v.Tips.Count)
+                    d = v.Tips[cells[k].Index];
+            }
+
+            if (k != hoverCell)
+            {
+                hoverCell = k;
+                if (i == hover)
+                {
+                    Cursor = k >= 0 ? Cursors.Hand : Cursors.Default;
+                    Rebuild();
+                }
+            }
+
+            if (i != hover)
+            {
+                hover = i;
+                focusedRow = i >= 0 && rows[i].Program != null ? rows[i].Program.Name : null;
+                Cursor = i >= 0 && (rows[i].IsMoreRow || !rows[i].Program.IsReadOnly || rows[i].Program.Name == "*")
+                    ? Cursors.Hand
+                    : Cursors.Default;
+                Rebuild();
+            }
+
+            bool tq = i < 0 && k < 0 && hotspots.Exists(x => x.Key.Contains(e.Location));
+            if (tq != overHotspot)
+            {
+                overHotspot = tq;
+                if (i < 0 && k < 0)
+                    Cursor = tq ? Cursors.Hand : Cursors.Default;
+            }
+
+            tip.Show(d);
+            base.OnMouseMove(e);
+        }
+
+        protected override void OnMouseLeave(EventArgs e)
+        {
+            if (hover >= 0 || hoverCell >= 0)
+            {
+                hover = hoverCell = -1;
+                focusedRow = null;
+                Rebuild();
+            }
+
+            base.OnMouseLeave(e);
+        }
+
+        protected override void OnMouseClick(MouseEventArgs e)
+        {
+            if (hoverCell >= 0 && hoverCell < cells.Count)
+                CoreClicked(cells[hoverCell].Cpu, cells[hoverCell].Index);
+            else if (hover >= 0 && hover < rows.Count)
+            {
+                var f = rows[hover];
+                if (f.IsMoreRow)
+                    MoreClicked();
+                else if (!f.Program.IsReadOnly || f.Program.Name == "*")
+                    ProgramClicked(f.Program);
+            }
+            else
+            {
+                int q = hotspots.FindLastIndex(x => x.Key.Contains(e.Location));
+                if (q >= 0)
+                    PartClicked(hotspots[q].Value);
+            }
+
+            base.OnMouseClick(e);
+        }
+
+        public static string ShareOf(int a, int b, int q)
+        {
+            double t = a + b;
+            return t == 0 ? "0%" : Math.Round((q == 0 ? a : b) / t * 100) + "%";
+        }
+    }
+}

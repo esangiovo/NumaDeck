@@ -1,0 +1,597 @@
+using System;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.Drawing;
+using System.Threading;
+using System.Windows.Forms;
+using static NumaDeck.Localizer;
+
+namespace NumaDeck
+{
+    /// <summary>
+    /// Main window: navigation, pages and refresh cycle.
+    /// </summary>
+    internal partial class MainWindow : Form
+    {
+        private readonly Engine engine;
+        private readonly string folder;
+        private readonly ProcessLassoImport lassoGames;
+        private readonly NotifyIcon icon = new NotifyIcon();
+        private readonly Label titleLabel = AddLabel(Theme.LargeFont, Theme.Text), subtitleLabel = AddLabel(Theme.NormalFont, Theme.Muted),
+            bannerText = AddLabel(Theme.NormalFont, Theme.Text), measureTip = AddLabel(Theme.SmallFont, Theme.Muted);
+        private FlatButton pauseButton, measureButton, bannerAction, bannerDismiss;
+        private Panel header, banner, pageHost;
+        private readonly List<Panel> pages = new List<Panel>();
+        private readonly HardwareMap map = new HardwareMap();
+        private readonly StatusBand statusBand = new StatusBand();
+        private readonly HardwareMonitor hardware;
+        private readonly string cpuName = HardwareMonitor.CpuName();
+        private readonly MachineInfo machine;
+        private readonly PhotoStore photos;
+        private SideNav sideNav;
+        private DarkTable table, logTable;
+        private TextBox searchBox;
+        private readonly List<FlatButton> filterButtons = new List<FlatButton>();
+        private int roleFilter;
+        private ToggleSwitch showMovedBox;
+        private List<TrackedProcess> lines = new List<TrackedProcess>();
+        private List<LogEntry> eventList = new List<LogEntry>();
+        private int logVersion = -1;
+        private int sortColumn;
+        private bool sortDescending;
+        private DropDown gamesGpuCombo, appsGpuCombo, cpuCombo, powerCombo, gameCoresCombo, appCoresCombo;
+        private List<PowerPlan> powerPlans = new List<PowerPlan>();
+        private Label gpuInfoLabel, ramInfoLabel, lassoLabel;
+        private ToggleSwitch startupToggle, onlyGamingToggle, fullscreenToggle, librariesToggle, dwmToggle, autoMeasureToggle,
+            photosToggle, timingsToggle;
+        private ListBox gameList, folderList, ignoreList;
+        private FlatButton lassoImportButton, lassoRestoreButton;
+        private List<GpuDevice> otherGpus = new List<GpuDevice>();
+        private System.Threading.Timer timer;
+        private int isBusy, tickCount;
+        private bool isExiting, isBuilding = true, bannerDismissed, startupEnabled;
+        private volatile bool isMeasuring, measuring;
+        private bool startHidden;
+        private EngineSummary last = new EngineSummary();
+        private int lassoRules;
+        private DateTime reportSavedAt = DateTime.MinValue;
+        private volatile bool isShown;
+
+        private static Label AddLabel(Font f, Color c) => new Label
+        {
+            Font = f,
+            ForeColor = c,
+            AutoSize = false,
+            AutoEllipsis = true,
+            TextAlign = ContentAlignment.MiddleLeft,
+            UseMnemonic = false
+        };
+
+        private static int Px(int v) => Theme.Px(v);
+
+        public MainWindow(Engine engine, string appFolder, bool trayOnly)
+        {
+            this.engine = engine;
+            hardware = new HardwareMonitor(this.engine.Cpu);
+            folder = appFolder;
+            machine = new MachineInfo(folder, this.engine.Cpu.SocketMasks.Count, cpuName);
+            photos = new PhotoStore(folder);
+            photos.Notice += t => this.engine.Log.Add(LogKind.General, t);
+            photos.Changed += () =>
+            {
+                try
+                {
+                    BeginInvoke((Action)(() =>
+                    {
+                        UpdateMap(last);
+                        if (CurrentView != null && CurrentView.Part != null)
+                            UpdateDrawer(true);
+                    }));
+                }
+                catch
+                {
+                }
+            };
+            startHidden = trayOnly;
+            lassoGames = new ProcessLassoImport(folder);
+            Text = "NumaDeck";
+            Font = Theme.NormalFont;
+            BackColor = Theme.Background;
+            ForeColor = Theme.Text;
+            AutoScaleMode = AutoScaleMode.None;
+            var a = Screen.PrimaryScreen.WorkingArea;
+            ClientSize = new Size(Math.Min(Px(1360), a.Width - Px(40)), Math.Min(Px(860), a.Height - Px(60)));
+            MinimumSize = new Size(Px(980), Px(680));
+            StartPosition = FormStartPosition.CenterScreen;
+            Icon = DrawAppIcon();
+            startupEnabled = StartupTask.IsEnabled();
+            if (startupEnabled)
+                StartupTask.SetEnabled(true);
+            lassoRules = lassoGames.Read().Count;
+            pageHost = new Panel
+            {
+                Dock = DockStyle.Fill,
+                BackColor = Theme.Background,
+                Padding = new Padding(Px(20), Px(6), Px(20), Px(20))
+            };
+            string[] names =
+            {
+                T("Map"),
+                T("Processes"),
+                T("Rules"),
+                T("Log"),
+                T("Settings")
+            };
+            Action<Panel>[] build =
+            {
+                BuildMapPage,
+                BuildProcessesPage,
+                BuildRulesPage,
+                BuildLogPage,
+                BuildSettingsPage
+            };
+            for (int i = 0; i < 5; i++)
+            {
+                var t = new Panel
+                {
+                    Dock = DockStyle.Fill,
+                    BackColor = Theme.Background,
+                    Visible = i == 0
+                };
+                build[i](t);
+                pages.Add(t);
+                pageHost.Controls.Add(t);
+            }
+
+            pageHost.Controls.Add(drawer);
+            drawer.BringToFront();
+            pageHost.Resize += (s, e) => LayoutDrawer();
+            drawer.CloseRequested += () =>
+            {
+                viewStack.Clear();
+                UpdateDrawer(true);
+            };
+            drawer.BackRequested += () =>
+            {
+                if (viewStack.Count > 1)
+                    viewStack.RemoveAt(viewStack.Count - 1);
+                UpdateDrawer(true);
+            };
+            banner = new Panel
+            {
+                Dock = DockStyle.Top,
+                Height = Px(58),
+                BackColor = Theme.Background,
+                Visible = false
+            };
+            bannerAction = new FlatButton("", (s, e) => RunBannerAction())
+            {
+                IsPrimary = true
+            };
+            bannerDismiss = new FlatButton(T("Not now"), (s, e) =>
+            {
+                bannerDismissed = true;
+                banner.Visible = false;
+            });
+            bannerText.BackColor = bannerAction.BackColor = Theme.Panel;
+            banner.Controls.AddRange(new Control[] { bannerText, bannerAction, bannerDismiss });
+            banner.Paint += (s, e) =>
+            {
+                e.Graphics.Clear(Theme.Background);
+                Theme.FillRounded(e.Graphics, new Rectangle(Px(20), Px(2), banner.Width - Px(40), Px(48)), Px(8), Theme.Panel);
+            };
+            banner.Resize += (s, e) =>
+            {
+                LayoutBanner();
+                banner.Invalidate();
+            };
+            header = new Panel
+            {
+                Dock = DockStyle.Top,
+                Height = Px(86),
+                BackColor = Theme.Background
+            };
+            pauseButton = new FlatButton(T("Pause"), (s, e) => TogglePause());
+            measureButton = new FlatButton(T("Measure where each one runs"), (s, e) => MeasureNow());
+            header.Controls.AddRange(new Control[] { titleLabel, subtitleLabel, pauseButton, measureButton, measureTip });
+            sideNav = new SideNav(names)
+            {
+                Dock = DockStyle.Left,
+                Width = Px(96),
+                Logo = Icon.ToBitmap()
+            };
+            sideNav.PageSelected += GoToPage;
+            header.Resize += (s, e) => LayoutHeader();
+            Controls.Add(pageHost);
+            Controls.Add(banner);
+            Controls.Add(header);
+            Controls.Add(sideNav);
+            LayoutHeader();
+            var menu = DarkMenu.Create();
+            menu.Items.Add(T("Open"), null, (s, e) => BringUp());
+            menu.Items.Add(T("Pause or resume"), null, (s, e) => TogglePause());
+            menu.Items.Add(T("Exit and undo everything"), null, (s, e) =>
+            {
+                isExiting = true;
+                Close();
+            });
+            icon.ContextMenuStrip = menu;
+            icon.Text = "NumaDeck";
+            icon.Icon = Icon;
+            icon.Visible = true;
+            icon.DoubleClick += (s, e) => BringUp();
+            if (!this.engine.CanSplit)
+            {
+                pauseButton.Visible = false;
+                this.engine.Log.Add(LogKind.Notice,
+                    T("Physical processors: {0}. Splitting by CPU needs two. Here the program only observes and changes no process.",
+                        this.engine.Cpu.SocketMasks.Count));
+            }
+            else
+                this.engine.IsActive = true;
+            ShowSettings();
+            isBuilding = false;
+            ShowBanner();
+        }
+
+        private void LayoutHeader()
+        {
+            int w = header.Width, x = Px(20);
+            pauseButton.Location = new Point(w - Px(20) - pauseButton.Width, Px(12));
+            measureButton.Location = new Point((engine.CanSplit ? pauseButton.Left - Px(10) : w - Px(20)) - measureButton.Width, Px(12));
+            titleLabel.SetBounds(x, Px(12), measureButton.Left - x - Px(16), Px(34));
+            subtitleLabel.SetBounds(x, Px(50), w - x * 2, Px(24));
+            measureTip.SetBounds(w / 2, Px(50), w / 2 - Px(20), Px(24));
+            measureTip.TextAlign = ContentAlignment.MiddleRight;
+            subtitleLabel.Width = measureTip.Text == "" ? w - x * 2 : w / 2 - x;
+        }
+
+        private void GoToPage(int q)
+        {
+            for (int i = 0; i < 5; i++)
+                pages[i].Visible = i == q;
+            sideNav.Current = q;
+            if (q > 1)
+            {
+                viewStack.Clear();
+                UpdateDrawer(true);
+            }
+
+            if (q == 4)
+                ShowSettings();
+            if (q == 3)
+                logVersion = -1;
+            RefreshView();
+        }
+
+        private int CurrentPage => pages.FindIndex(t => t.Visible);
+
+        private int bannerKind;
+
+        private void ShowBanner()
+        {
+            bannerKind = bannerDismissed ? 0
+                : foundUpdate != null ? 3
+                : !engine.CanSplit ? 0
+                : lassoRules > 0 ? 2
+                : !startupEnabled ? 1 : 0;
+            banner.Visible = bannerKind > 0;
+            if (bannerKind == 0)
+                return;
+            bannerText.Text = bannerKind == 3 ? T("NumaDeck {0} is available", foundUpdate.Version)
+                : bannerKind == 1 ? T("After the PC restarts, none of this comes back by itself.")
+                : T("Process Lasso still has {0} CPU rules, which may fight with this program.", lassoRules);
+            bannerAction.Text = bannerKind == 3 ? T("See and update")
+                : bannerKind == 1 ? T("Start with Windows") : T("Import and turn off there");
+            bannerAction.Measure();
+            LayoutBanner();
+        }
+
+        private void LayoutBanner()
+        {
+            int w = banner.Width;
+            bannerDismiss.Location = new Point(w - Px(28) - bannerDismiss.Width, Px(9));
+            bannerAction.Location = new Point(bannerDismiss.Left - Px(8) - bannerAction.Width, Px(9));
+            bannerText.SetBounds(Px(36), Px(4), Math.Max(10, bannerAction.Left - Px(48)), Px(44));
+        }
+
+        private void RunBannerAction()
+        {
+            if (bannerKind == 3)
+                AskUpdate();
+            else if (bannerKind == 1)
+                ToggleStartup(true);
+            else
+                ImportLasso();
+        }
+
+        private void RefreshNow()
+        {
+            engine.Config.Save();
+            ShowSettings();
+            OnBackground(() =>
+            {
+                if (engine.IsActive)
+                    engine.Reapply();
+            });
+        }
+
+        private void OnBackground(Action a)
+        {
+            ThreadPool.QueueUserWorkItem(x =>
+            {
+                try
+                {
+                    a();
+                }
+                catch (Exception e)
+                {
+                    engine.Log.Add(LogKind.Error, e.Message);
+                }
+
+                Tick(true);
+            });
+        }
+
+        private readonly Drawer drawer = new Drawer();
+        private readonly List<DrawerView> viewStack = new List<DrawerView>();
+        private DrawerView CurrentView => viewStack.Count == 0 ? null : viewStack[viewStack.Count - 1];
+
+        private DrawerView drawnView;
+        private volatile uint focusPid;
+        private ProcessDetails processDetails;
+        private bool loadingDetails;
+        private List<DrawerItem> drawerItems = new List<DrawerItem>();
+        private readonly List<double>[] coreHistory = new List<double>[64];
+
+        private static string FormatPercent(double v) => v > 0 && v < 10 ? v.ToString("0.0") + "%" : v.ToString("0") + "%";
+
+        private static string FormatMegabytes(double v)
+            => v >= 1024 ? (v / 1024).ToString("0.0") + " GB" : v >= 10 ? v.ToString("0") + " MB" : v.ToString("0.0") + " MB";
+
+        private static string JoinNames(int[] l)
+            => l.Length == 1 ? l[0].ToString()
+                : T("{0} and {1}", string.Join(", ", Array.ConvertAll(l, x => x.ToString()), 0, l.Length - 1), l[l.Length - 1]);
+
+        private readonly ClockMeter cpuClock = new ClockMeter();
+        private volatile int openCpu = -1;
+        private readonly Dictionary<int, ProcessorInfo> processorInfos = new Dictionary<int, ProcessorInfo>();
+        private DriverDetails driverDetails;
+        private bool loadingDriver;
+        private DarkTable ruleTable;
+        private ToggleSwitch balanceToggle, awakeToggle;
+        private DropDown idleCombo;
+        private Label emptyLabel;
+        private List<ProcessRule> shownRules = new List<ProcessRule>();
+        private Dictionary<string, int> openPrograms = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+        private static readonly int[] IdleChoices =
+        {
+            0,
+            5,
+            10,
+            15,
+            30,
+            60
+        };
+        private static readonly string[] CoreModes =
+        {
+            "all",
+            "physical",
+            "logical"
+        };
+
+        protected override void OnHandleCreated(EventArgs e)
+        {
+            base.OnHandleCreated(e);
+            try
+            {
+                int v = 1;
+                NativeMethods.DwmSetWindowAttribute(Handle, 20, ref v, 4);
+            }
+            catch
+            {
+            }
+
+            if (timer != null)
+                return;
+            timer = new System.Threading.Timer(x => Tick(false), null, 100, 1000);
+            if (startHidden)
+                RunInBackground(FindUpdate);
+        }
+
+        private void Tick(bool force)
+        {
+            if (Interlocked.Exchange(ref isBusy, 1) == 1)
+                return;
+            try
+            {
+                bool detailed = force || isShown && tickCount++ % 3 == 0;
+                engine.RunCycle(detailed);
+                if (detailed && !IsDisposed && IsHandleCreated)
+                {
+                    hardware.Step(engine.Gpus);
+                    machine.Step(engine.Gpus);
+                    try
+                    {
+                        cpuClock.Step(engine.Cpu, openCpu);
+                    }
+                    catch
+                    {
+                    }
+
+                    if (engine.Config.DownloadPhotos)
+                        photos.Step(engine.Gpus);
+                    var r = engine.Summarize();
+                    if (engine.Config.AutoReadTimings && !r.Processes.Exists(q => q.Role == ProcessRole.Game) && machine.ShouldRead())
+                        RunInBackground(ReadTimings);
+                    BeginInvoke((Action)(() =>
+                    {
+                        last = r;
+                        RememberHistory(r);
+                        RefreshView();
+                        if (drawer.Visible)
+                            UpdateDrawer(false);
+                        AutoMeasure();
+                    }));
+                }
+
+                if ((DateTime.Now - reportSavedAt).TotalSeconds > 60 && (engine.IsActive || !engine.CanSplit))
+                    SaveReport();
+            }
+            catch (Exception ex)
+            {
+                engine.Log.Add(LogKind.Error, ex.Message);
+            }
+            finally
+            {
+                isBusy = 0;
+            }
+        }
+
+        private static void OpenFile(string f)
+        {
+            try
+            {
+                Process.Start("explorer.exe", "\"" + f + "\"");
+            }
+            catch
+            {
+            }
+        }
+
+        private void RefreshView()
+        {
+            var r = last;
+            TrackedProcess game = null;
+            bool compiles = r.Processes.Exists(q => q.IsCompiling);
+            foreach (var p in r.Processes)
+            {
+                if (p.Role == ProcessRole.Game && p.Placement == engine.GameSocket && (game == null || p.CpuPercent > game.CpuPercent))
+                    game = p;
+            }
+
+            if (!engine.CanSplit)
+            {
+                titleLabel.Text = game != null || r.Games > 0 ? T("Game open") : T("Observing this PC");
+                titleLabel.ForeColor = r.Games > 0 ? Theme.GameColor : Theme.Text;
+                int nc = engine.Cpu.SocketMasks.Count;
+                subtitleLabel.Text = T("{0}. Splitting games and apps needs two. Nothing is changed here.{1}",
+                    engine.Cpu.HasMultipleGroups
+                        ? T("This PC has more than 64 logical processors")
+                        : nc == 1
+                        ? T("This PC has one processor")
+                        : T("This PC has {0} processors", nc),
+                    r.MeasuredAt > DateTime.MinValue ? T("  Measured at {0}.", r.MeasuredAt.ToString("HH:mm:ss")) : "");
+            }
+            else if (!engine.IsActive)
+            {
+                titleLabel.Text = T("Paused");
+                titleLabel.ForeColor = Theme.Amber;
+                subtitleLabel.Text = T("Every program may use both CPUs.");
+            }
+            else
+            {
+                titleLabel.Text = r.Misplaced > 0
+                    ? (r.Misplaced == 1 ? T("1 misplaced process") : T("{0} misplaced processes", r.Misplaced)) : game != null
+                    ? T("{0} only on CPU{1}", game.Title ?? game.Name, engine.GameSocket) : compiles ? T("Compiling shaders on both CPUs")
+                    : T("Everything in place, waiting for a game");
+                titleLabel.ForeColor = r.Misplaced > 0 ? Theme.Amber : game != null || compiles ? Theme.GameColor : Theme.Text;
+                subtitleLabel.Text = !r.IsLimiting
+                    ? T("Everything else is limited only when a game opens.")
+                    : T("{0} processes confirmed on the right CPU.{1}{2}  Last check at {3}.", r.Confirmed,
+                        r.Protected > 0 ? T("  {0} protected by Windows stay free.", r.Protected) : "",
+                        r.MeasuredAt > DateTime.MinValue ? T("  Measured at {0}.", r.MeasuredAt.ToString("HH:mm:ss")) : "",
+                        r.VerifiedAt.ToString("HH:mm:ss"));
+            }
+
+            int page = CurrentPage;
+            if (page == 0)
+                UpdateMap(r);
+            else if (page == 1)
+                UpdateTable();
+            else if (page == 2)
+                UpdateRules();
+            else if (page == 3)
+                UpdateLog();
+            string tip = titleLabel.Text;
+            icon.Text = tip.Length > 60 ? tip.Substring(0, 60) : tip;
+        }
+
+        // Measures 1 second in every 10, only while the window is in front, so it costs nothing during a game.
+        private DateTime lastAutoMeasure = DateTime.MinValue;
+        private bool autoFailed;
+
+        private void TogglePause()
+        {
+            if (!engine.CanSplit)
+                return;
+            bool enabled = !engine.IsActive;
+            pauseButton.Text = enabled ? T("Pause") : T("Resume");
+            pauseButton.Measure();
+            LayoutHeader();
+            OnBackground(() =>
+            {
+                if (enabled)
+                {
+                    engine.IsActive = true;
+                    engine.Log.Add(LogKind.General, T("Resumed"));
+                }
+                else
+                {
+                    engine.Pause();
+                    engine.Log.Add(LogKind.General, T("Paused: everything may use both CPUs again"));
+                }
+            });
+        }
+
+        public void BringUp()
+        {
+            startHidden = false;
+            Show();
+            if (WindowState == FormWindowState.Minimized)
+                WindowState = FormWindowState.Normal;
+            Activate();
+        }
+
+        protected override void OnFormClosing(FormClosingEventArgs e)
+        {
+            if (!isExiting && e.CloseReason == CloseReason.UserClosing)
+            {
+                e.Cancel = true;
+                Hide();
+                icon.ShowBalloonTip(3000, "NumaDeck", T("Still running here, next to the clock."), ToolTipIcon.Info);
+                return;
+            }
+
+            icon.Visible = false;
+            if (timer != null)
+                timer.Dispose();
+            if (engine.Power != null)
+                engine.WithLock(() => engine.Power.Restore());
+            if (isExiting)
+            {
+                engine.Pause();
+                if (engine.GpuPreferences != null)
+                    engine.GpuPreferences.Undo();
+            }
+
+            engine.Log.Add(LogKind.General, T("NumaDeck closed"));
+            base.OnFormClosing(e);
+        }
+
+        internal static Icon DrawAppIcon()
+        {
+            using (var b = new Bitmap(32, 32))
+            {
+                using (var g = Graphics.FromImage(b))
+                {
+                    Theme.FillRounded(g, new Rectangle(0, 0, 32, 32), 6, Theme.Panel);
+                    Theme.FillRounded(g, new Rectangle(5, 7, 10, 18), 2, Theme.AppColor);
+                    Theme.FillRounded(g, new Rectangle(18, 7, 10, 18), 2, Theme.GameColor);
+                }
+
+                return Icon.FromHandle(b.GetHicon());
+            }
+        }
+    }
+}

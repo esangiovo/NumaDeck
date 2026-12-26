@@ -1,0 +1,16 @@
+using System.Collections.Generic;
+
+namespace NumaDeck
+{
+    /// <summary>
+    /// One reading of the hardware monitor.
+    /// </summary>
+    internal class HardwareSnapshot
+    {
+        public List<NodeMemory> Ram = new List<NodeMemory>();
+        public Dictionary<int, GpuUsage> Gpus = new Dictionary<int, GpuUsage>(); // By PCI bus.
+        public Dictionary<uint, Dictionary<int, double>> GpuByPid = new Dictionary<uint, Dictionary<int, double>>(),
+            VramByPid = new Dictionary<uint, Dictionary<int, double>>(); // Percent of the card and MB of its memory, per process.
+        public string EngineSample = "";
+    }
+}

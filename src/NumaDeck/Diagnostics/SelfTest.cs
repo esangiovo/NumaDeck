@@ -1,0 +1,36 @@
+using System.IO;
+using System.Text;
+
+namespace NumaDeck
+{
+    /// <summary>
+    /// NumaDeck.exe /selftest: shows how this PC is read and writes selftest.txt. Changes no program on the PC.
+    /// The logic itself is covered by the tests project.
+    /// </summary>
+    internal static class SelfTest
+    {
+        /// <summary>Returns the number of failures, which becomes the exit code.</summary>
+        public static int Run(string folder)
+        {
+            var output = new StringBuilder();
+            int failures = 0;
+            var cpu = CpuTopology.Read();
+            output.AppendLine(AppInfo.Name + " " + AppInfo.VersionText + ", " + Localizer.Language);
+            for (int i = 0; i < cpu.SocketMasks.Count; i++)
+            {
+                output.AppendLine("CPU" + i + ": " + CpuTopology.FormatRange(cpu.SocketMasks[i]));
+                if (cpu.CpuSetIds[i].Length != Engine.CountBits(cpu.SocketMasks[i]))
+                {
+                    failures++;
+                    output.AppendLine("FAILED one CPU Set per logical processor on CPU" + i);
+                }
+            }
+
+            foreach (var g in GpuDevice.FindAll(cpu))
+                output.AppendLine("card: " + g.Name + " | bus " + g.Bus + " | CPU" + g.Cpu + " (" + g.CpuSource + ")");
+            output.AppendLine(failures == 0 ? "ALL OK" : failures + " FAILED");
+            File.WriteAllText(Path.Combine(folder, "selftest.txt"), output.ToString());
+            return failures;
+        }
+    }
+}

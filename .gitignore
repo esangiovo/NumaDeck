@@ -1,0 +1,7 @@
+bin/
+obj/
+.vs/
+*.user
+TestResults/
+# The program in use on this PC, with its own settings and logs.
+/app/
