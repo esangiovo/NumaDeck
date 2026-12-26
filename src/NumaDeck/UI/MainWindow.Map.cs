@@ -213,6 +213,31 @@ namespace NumaDeck
             }
 
             var interrupts = new double[n];
+            AddProcessors(r, n, c, order, interrupts);
+
+            c.Ram = le.Ram;
+            foreach (var rm in le.Ram)
+            {
+                var rv = BuildRamView(rm.Cpu);
+                if (rv != null)
+                    c.Modules[rm.Cpu] = rv;
+            }
+
+            AddCards(n, le, c);
+
+            // Programs: each one appears once, with the share of its work that ran on each CPU.
+            var all = new Dictionary<string, ProgramCard>(StringComparer.OrdinalIgnoreCase);
+            AddPrograms(r, n, total, le, c, all);
+
+            AddInterrupts(c, interrupts, all);
+            c.Programs.AddRange(all.Values);
+            c.SelectedCore = CurrentView != null && CurrentView.Threads != null ? CurrentView.Threads[0] : -1;
+            map.SetScene(c);
+            UpdateStatusBand(r, le);
+        }
+
+        private void AddProcessors(EngineSummary r, int n, Scene c, Dictionary<int, int> order, double[] interrupts)
+        {
             for (int i = 0; i < n; i++)
             {
                 bool games = n > 1 && i == engine.GameSocket;
@@ -280,15 +305,10 @@ namespace NumaDeck
                 v.Tip = LanesTip(i);
                 c.Cpus.Add(v);
             }
+        }
 
-            c.Ram = le.Ram;
-            foreach (var rm in le.Ram)
-            {
-                var rv = BuildRamView(rm.Cpu);
-                if (rv != null)
-                    c.Modules[rm.Cpu] = rv;
-            }
-
+        private void AddCards(int n, HardwareSnapshot le, Scene c)
+        {
             foreach (var g in engine.Gpus)
             {
                 GpuUsage u;
@@ -305,9 +325,10 @@ namespace NumaDeck
                     Vram = u == null ? 0 : u.Vram, ProgramsVram = u == null ? 0 : u.ProgramsVram,
                     IsVramConsistent = u == null || u.IsVramConsistent });
             }
+        }
 
-            // Programs: each one appears once, with the share of its work that ran on each CPU.
-            var all = new Dictionary<string, ProgramCard>(StringComparer.OrdinalIgnoreCase);
+        private void AddPrograms(EngineSummary r, int n, int total, HardwareSnapshot le, Scene c, Dictionary<string, ProgramCard> all)
+        {
             foreach (var p in r.Processes)
             {
                 if (p.Pid == 0)
@@ -377,7 +398,10 @@ namespace NumaDeck
                     }
                 }
             }
+        }
 
+        private static void AddInterrupts(Scene c, double[] interrupts, Dictionary<string, ProgramCard> all)
+        {
             double si = 0;
             foreach (var z in interrupts)
                 si += z;
@@ -395,10 +419,6 @@ namespace NumaDeck
                     GpuPercent = new double[c.Gpus.Count],
                     Memory = new double[c.Gpus.Count]
                 };
-            c.Programs.AddRange(all.Values);
-            c.SelectedCore = CurrentView != null && CurrentView.Threads != null ? CurrentView.Threads[0] : -1;
-            map.SetScene(c);
-            UpdateStatusBand(r, le);
         }
 
         private void UpdateStatusBand(EngineSummary r, HardwareSnapshot le)

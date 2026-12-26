@@ -277,27 +277,7 @@ namespace NumaDeck
                         Open();
                     else
                         PdhCollectQueryData(query);
-                    if (numa)
-                    {
-                        var total = Read(totalCounter);
-                        var freeCore = Read(freeCounter);
-                        foreach (var t in total)
-                        {
-                            int node;
-                            if (!int.TryParse(t.Key, out node) || node >= cpus || t.Value < 1)
-                                continue;
-                            double f = 0;
-                            foreach (var x in freeCore)
-                            {
-                                if (x.Key == t.Key)
-                                    f = x.Value;
-                            }
-
-                            r.Ram.Add(new NodeMemory { Cpu = node, Total = t.Value / 1024, Used = Math.Max(0, t.Value - f) / 1024 });
-                        }
-
-                        r.Ram.Sort((a, b) => a.Cpu.CompareTo(b.Cpu));
-                    }
+                    ReadMemory(r);
 
                     // A card has several engines (3D, video, copy). The busiest one counts, as in Task Manager.
                     var engines = new Dictionary<string, double>();
@@ -306,35 +286,7 @@ namespace NumaDeck
                     double rawValue = 0;
                     foreach (var x in Read(engineCounter))
                         rawValue = Math.Max(rawValue, x.Value);
-                    foreach (var x in ReadEngines(out lastRead))
-                    {
-                        if (x.Value <= 0)
-                            continue;
-                        int b = BusOf(x.Key, gpus);
-                        if (b < 0)
-                            continue;
-                        uint pid;
-                        if (!ParsePid(x.Key, out pid))
-                            continue;
-                        string engine = x.Key.Substring(x.Key.IndexOf("_luid_", StringComparison.OrdinalIgnoreCase));
-                        double v;
-                        engines.TryGetValue(engine, out v);
-                        engines[engine] = v + x.Value;
-                        owners[engine] = b;
-                        SumByAdapter(r.GpuByPid, pid, b, Math.Min(100, x.Value), true);
-                    }
-
-                    foreach (var g in gpus)
-                    {
-                        if (!r.Gpus.ContainsKey(g.Bus))
-                            r.Gpus[g.Bus] = new GpuUsage();
-                    }
-
-                    foreach (var x in engines)
-                    {
-                        var p = r.Gpus[owners[x.Key]];
-                        p.Load = Math.Max(p.Load, Math.Min(100, x.Value));
-                    }
+                    lastRead = ReadEngineLoad(gpus, r, engines, owners);
 
                     foreach (var x in Read(processVramCounter))
                     {
@@ -398,6 +350,68 @@ namespace NumaDeck
             }
 
             Last = r;
+        }
+
+        private void ReadMemory(HardwareSnapshot r)
+        {
+            if (numa)
+            {
+                var total = Read(totalCounter);
+                var freeCore = Read(freeCounter);
+                foreach (var t in total)
+                {
+                    int node;
+                    if (!int.TryParse(t.Key, out node) || node >= cpus || t.Value < 1)
+                        continue;
+                    double f = 0;
+                    foreach (var x in freeCore)
+                    {
+                        if (x.Key == t.Key)
+                            f = x.Value;
+                    }
+
+                    r.Ram.Add(new NodeMemory { Cpu = node, Total = t.Value / 1024, Used = Math.Max(0, t.Value - f) / 1024 });
+                }
+
+                r.Ram.Sort((a, b) => a.Cpu.CompareTo(b.Cpu));
+            }
+        }
+
+        private int ReadEngineLoad(List<GpuDevice> gpus, HardwareSnapshot r, Dictionary<string, double> engines,
+            Dictionary<string, int> owners)
+        {
+            int lastRead;
+            foreach (var x in ReadEngines(out lastRead))
+            {
+                if (x.Value <= 0)
+                    continue;
+                int b = BusOf(x.Key, gpus);
+                if (b < 0)
+                    continue;
+                uint pid;
+                if (!ParsePid(x.Key, out pid))
+                    continue;
+                string engine = x.Key.Substring(x.Key.IndexOf("_luid_", StringComparison.OrdinalIgnoreCase));
+                double v;
+                engines.TryGetValue(engine, out v);
+                engines[engine] = v + x.Value;
+                owners[engine] = b;
+                SumByAdapter(r.GpuByPid, pid, b, Math.Min(100, x.Value), true);
+            }
+
+            foreach (var g in gpus)
+            {
+                if (!r.Gpus.ContainsKey(g.Bus))
+                    r.Gpus[g.Bus] = new GpuUsage();
+            }
+
+            foreach (var x in engines)
+            {
+                var p = r.Gpus[owners[x.Key]];
+                p.Load = Math.Max(p.Load, Math.Min(100, x.Value));
+            }
+
+            return lastRead;
         }
 
         public static string CpuName()

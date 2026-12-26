@@ -38,7 +38,8 @@ para PCs com mais de dois processadores ou mais de 64 processadores lógicos.
 3. Para o melhor resultado, ligue o NUMA na BIOS (em muitas placas a opção se chama *NUMA* ou *Memory Interleaving*).
 
 O programa ainda não tem assinatura digital, então o SmartScreen do Windows ou o antivírus podem avisar. Você pode conferir o arquivo com o
-`NumaDeck.exe.sha256` da versão, ou [compilar você mesmo](CONTRIBUTING.md).
+`NumaDeck.exe.sha256` da versão, confirmar que o GitHub o compilou a partir deste código com `gh attestation verify NumaDeck.exe --repo
+esangiovo/NumaDeck`, ou [compilar você mesmo](CONTRIBUTING.md).
 
 Para remover, desligue *Iniciar com o Windows*, escolha *Sair e desfazer tudo* no ícone ao lado do relógio e apague a pasta.
 

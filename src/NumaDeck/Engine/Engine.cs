@@ -253,96 +253,17 @@ namespace NumaDeck
                 var now = changed || isFirstPass ? ListProcesses() : null;
                 if (now != null && now.Count == 0)
                     return;
-                if (now != null)
-                {
-                    foreach (var p in now)
-                    {
-                        alive.Add(p.Pid);
-                        TrackedProcess v;
-                        if (!tracked.TryGetValue(p.Pid, out v) || v.Name != p.Name)
-                            newer.Add(p);
-                    }
-                }
+                ForgetClosedProcesses(alive, newer, now);
 
-                if (now != null)
-                {
-                    foreach (var k in new List<uint>(tracked.Keys))
-                    {
-                        if (!alive.Contains(k))
-                        {
-                            Close(tracked[k]);
-                            if (Guard != null)
-                                Guard.OnClosed(tracked[k], tracked[k].Rule);
-                            if (tracked[k].Role == ProcessRole.Game && !(EngineNames.Contains(tracked[k].Name) && HasSibling(tracked[k])))
-                                Log.Add(LogKind.Game, T("Closed: {0}", tracked[k].Name));
-                            tracked.Remove(k);
-                        }
-                    }
-                }
+                RegisterProcesses(alive, now);
 
-                foreach (var p in newer)
-                {
-                    if (p.Pid == 0 || p.Pid == 4 || ProtectedNames.Contains(p.Name))
-                    {
-                        p.Role = ProcessRole.System;
-                        p.Reason = T("Part of Windows. Never changed, for safety");
-                        p.Title = SystemName(p.Name);
-                        tracked[p.Pid] = p;
-                        continue;
-                    }
-
-                    p.Path = ReadPath(p.Pid);
-                    p.Title = ReadTitle(p.Path);
-                    string m = p.Pid == ownPid ? null : WhyGame(p.Name, p.Path);
-                    p.Role = m != null ? ProcessRole.Game : ProcessRole.App;
-                    p.IsNearGpu = m == null && BelongsNearGpu(p.Name);
-                    p.Reason = m ?? (p.IsNearGpu ? DwmReason : T("Not a game"));
-                    p.Rule = RuleFor(p.Name);
-                    tracked[p.Pid] = p;
-                    if (m != null)
-                    {
-                        Apply(p);
-                        if (EngineNames.Contains(p.Name) && HasSibling(p))
-                            ReadPlacement(p);
-                        else
-                            CountPlacement(p);
-                    }
-
-                    ApplyGpuPreference(p);
-                }
+                PlaceNewProcesses(newer);
 
                 if (Config.DetectFullscreen)
                     CheckFullscreen();
                 CheckShaderCompile();
                 bool wanted = !Config.OnlyWhileGaming || HasGame();
-                if (wanted != isLimiting)
-                {
-                    isLimiting = wanted;
-                    foreach (var p in tracked.Values)
-                    {
-                        if (p.Role == ProcessRole.App)
-                        {
-                            p.Attempts = 0;
-                            Apply(p);
-                        }
-                    }
-
-                    if (!isFirstPass || !wanted)
-                        Log.Add(LogKind.General,
-                            wanted ? T("Everything else moved to CPU{0}", AppSocket) : T("Everything else may use both CPUs again"));
-                }
-                else
-                {
-                    foreach (var p in newer)
-                    {
-                        if (p.Role == ProcessRole.App)
-                        {
-                            Apply(p);
-                            if (isLimiting)
-                                CountPlacement(p);
-                        }
-                    }
-                }
+                ChangeLimit(newer, wanted);
 
                 if (isFirstPass)
                 {
@@ -355,33 +276,143 @@ namespace NumaDeck
                 if (detailed)
                     ReadCoreLoads();
                 bool tj = HasGame();
-                if (Guard != null && !guardDisabled)
+                StepGuard(tj);
+
+                StepPower(tj);
+            }
+        }
+
+        private void ForgetClosedProcesses(HashSet<uint> alive, List<TrackedProcess> newer, List<TrackedProcess> now)
+        {
+            if (now != null)
+            {
+                foreach (var p in now)
                 {
-                    try
+                    alive.Add(p.Pid);
+                    TrackedProcess v;
+                    if (!tracked.TryGetValue(p.Pid, out v) || v.Name != p.Name)
+                        newer.Add(p);
+                }
+            }
+        }
+
+        private void RegisterProcesses(HashSet<uint> alive, List<TrackedProcess> now)
+        {
+            if (now != null)
+            {
+                foreach (var k in new List<uint>(tracked.Keys))
+                {
+                    if (!alive.Contains(k))
                     {
-                        Guard.Step(tracked, this, tj);
+                        Close(tracked[k]);
+                        if (Guard != null)
+                            Guard.OnClosed(tracked[k], tracked[k].Rule);
+                        if (tracked[k].Role == ProcessRole.Game && !(EngineNames.Contains(tracked[k].Name) && HasSibling(tracked[k])))
+                            Log.Add(LogKind.Game, T("Closed: {0}", tracked[k].Name));
+                        tracked.Remove(k);
                     }
-                    catch (Exception e)
+                }
+            }
+        }
+
+        private void PlaceNewProcesses(List<TrackedProcess> newer)
+        {
+            foreach (var p in newer)
+            {
+                if (p.Pid == 0 || p.Pid == 4 || ProtectedNames.Contains(p.Name))
+                {
+                    p.Role = ProcessRole.System;
+                    p.Reason = T("Part of Windows. Never changed, for safety");
+                    p.Title = SystemName(p.Name);
+                    tracked[p.Pid] = p;
+                    continue;
+                }
+
+                p.Path = ReadPath(p.Pid);
+                p.Title = ReadTitle(p.Path);
+                string m = p.Pid == ownPid ? null : WhyGame(p.Name, p.Path);
+                p.Role = m != null ? ProcessRole.Game : ProcessRole.App;
+                p.IsNearGpu = m == null && BelongsNearGpu(p.Name);
+                p.Reason = m ?? (p.IsNearGpu ? DwmReason : T("Not a game"));
+                p.Rule = RuleFor(p.Name);
+                tracked[p.Pid] = p;
+                if (m != null)
+                {
+                    Apply(p);
+                    if (EngineNames.Contains(p.Name) && HasSibling(p))
+                        ReadPlacement(p);
+                    else
+                        CountPlacement(p);
+                }
+
+                ApplyGpuPreference(p);
+            }
+        }
+
+        /// <summary>Starts or stops limiting everything that is not a game.</summary>
+        private void ChangeLimit(List<TrackedProcess> newer, bool wanted)
+        {
+            if (wanted != isLimiting)
+            {
+                isLimiting = wanted;
+                foreach (var p in tracked.Values)
+                {
+                    if (p.Role == ProcessRole.App)
                     {
-                        guardDisabled = true;
-                        Log.Add(LogKind.Error, T("Rules turned off: {0}", e));
+                        p.Attempts = 0;
+                        Apply(p);
                     }
                 }
 
-                if (!powerDisabled)
+                if (!isFirstPass || !wanted)
+                    Log.Add(LogKind.General,
+                        wanted ? T("Everything else moved to CPU{0}", AppSocket) : T("Everything else may use both CPUs again"));
+            }
+            else
+            {
+                foreach (var p in newer)
                 {
-                    try
+                    if (p.Role == ProcessRole.App)
                     {
-                        if (Power != null)
-                            Power.Step(tj, Config.GamePowerPlan, Config.IdleMinutes > 0 && RuleGuard.IdleTime() >= Config.IdleMinutes);
-                        GameClock.Step(tj, Cpu, GameSocket, Log,
-                            tj && Power != null ? PowerPlanManager.GetName(PowerPlanManager.GetActive()) : null);
+                        Apply(p);
+                        if (isLimiting)
+                            CountPlacement(p);
                     }
-                    catch (Exception e)
-                    {
-                        powerDisabled = true;
-                        Log.Add(LogKind.Error, T("Power and speed turned off: {0}", e.Message));
-                    }
+                }
+            }
+        }
+
+        private void StepGuard(bool tj)
+        {
+            if (Guard != null && !guardDisabled)
+            {
+                try
+                {
+                    Guard.Step(tracked, this, tj);
+                }
+                catch (Exception e)
+                {
+                    guardDisabled = true;
+                    Log.Add(LogKind.Error, T("Rules turned off: {0}", e));
+                }
+            }
+        }
+
+        private void StepPower(bool tj)
+        {
+            if (!powerDisabled)
+            {
+                try
+                {
+                    if (Power != null)
+                        Power.Step(tj, Config.GamePowerPlan, Config.IdleMinutes > 0 && RuleGuard.IdleTime() >= Config.IdleMinutes);
+                    GameClock.Step(tj, Cpu, GameSocket, Log,
+                        tj && Power != null ? PowerPlanManager.GetName(PowerPlanManager.GetActive()) : null);
+                }
+                catch (Exception e)
+                {
+                    powerDisabled = true;
+                    Log.Add(LogKind.Error, T("Power and speed turned off: {0}", e.Message));
                 }
             }
         }

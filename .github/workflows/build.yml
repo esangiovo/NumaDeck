@@ -18,6 +18,9 @@ jobs:
           dotnet-version: 8.0.x
       - run: dotnet build NumaDeck.sln -c Release
       - run: dotnet test NumaDeck.sln -c Release --no-build
+      - name: Release notes of the current version
+        shell: pwsh
+        run: build/release-notes.ps1 ([xml](Get-Content Directory.Build.props)).Project.PropertyGroup.Version
       - name: Open the program
         shell: pwsh
         run: build/smoke-test.ps1 src/NumaDeck/bin/Release/net48/NumaDeck.exe

@@ -47,6 +47,23 @@ namespace NumaDeck
                 l.Margin = new Padding(0, Px(4), 0, 0);
                 return l;
             };
+            BuildGamesSection(left, L, title, subtitle);
+            BuildBehaviorSection(left, title);
+            BuildLassoSection(left);
+            AddAboutSection(left, title, subtitle, L);
+            BuildGameLists(right, title);
+            t.Resize += (s, e) =>
+            {
+                int w = Px(464);
+                left.SetBounds(0, Px(4), w, t.Height - Px(4));
+                right.SetBounds(w + Px(16), Px(4), Math.Max(Px(200), t.Width - w - Px(16)), t.Height - Px(4));
+            };
+            ListenToCombos();
+            ListenToToggles();
+        }
+
+        private void BuildGamesSection(FlowLayoutPanel left, int L, Func<string, Label> title, Func<string, Label> subtitle)
+        {
             gamesGpuCombo = AddCombo(L);
             appsGpuCombo = AddCombo(L);
             cpuCombo = AddCombo(L);
@@ -91,6 +108,10 @@ namespace NumaDeck
             powerCombo = AddCombo(L);
             left.Controls.Add(subtitle(T("Power plan during games")));
             left.Controls.Add(powerCombo);
+        }
+
+        private void BuildBehaviorSection(FlowLayoutPanel left, Func<string, Label> title)
+        {
             left.Controls.Add(title(T("Behavior")));
             startupToggle = AddToggle(T("Start with Windows"), startupEnabled);
             onlyGamingToggle = AddToggle(T("Limit everything else only while a game is open"), engine.Config.OnlyWhileGaming);
@@ -104,6 +125,10 @@ namespace NumaDeck
                 photosToggle = AddToggle(T("Look up the graphics card photo on the internet"), engine.Config.DownloadPhotos),
                 timingsToggle = AddToggle(T("Read the timings with CPU-Z when the PC starts"), engine.Config.AutoReadTimings),
                 title("Process Lasso"), lassoLabel });
+        }
+
+        private void BuildLassoSection(FlowLayoutPanel left)
+        {
             var bl = new FlowLayoutPanel
             {
                 AutoSize = true,
@@ -117,7 +142,10 @@ namespace NumaDeck
             bl.Controls.Add(lassoImportButton);
             bl.Controls.Add(lassoRestoreButton);
             left.Controls.Add(bl);
-            AddAboutSection(left, title, subtitle, L);
+        }
+
+        private void BuildGameLists(Panel right, Func<string, Label> title)
+        {
             gameList = AddList();
             folderList = AddList();
             ignoreList = AddList();
@@ -176,12 +204,10 @@ namespace NumaDeck
                     y += heights[i];
                 }
             };
-            t.Resize += (s, e) =>
-            {
-                int w = Px(464);
-                left.SetBounds(0, Px(4), w, t.Height - Px(4));
-                right.SetBounds(w + Px(16), Px(4), Math.Max(Px(200), t.Width - w - Px(16)), t.Height - Px(4));
-            };
+        }
+
+        private void ListenToCombos()
+        {
             gamesGpuCombo.SelectedIndexChanged += (s, e) =>
             {
                 if (isBuilding || gamesGpuCombo.SelectedIndex >= engine.Gpus.Count)
@@ -233,6 +259,10 @@ namespace NumaDeck
                 engine.WithLock(() => engine.Config.GamePowerPlan = i == 0 ? "auto" : i == 1 ? "off" : powerPlans[i - 2].Id.ToString());
                 engine.Config.Save();
             };
+        }
+
+        private void ListenToToggles()
+        {
             startupToggle.CheckedChanged += (s, e) =>
             {
                 if (!isBuilding)
@@ -330,6 +360,38 @@ namespace NumaDeck
         {
             bool before = isBuilding;
             isBuilding = true;
+            FillLists();
+
+            FillGpuCombos();
+
+            if (engine.CanSplit && engine.Cpu.HasSmt)
+            {
+                FillCoreCombo(gameCoresCombo, engine.GameSocket, engine.Config.GameCores);
+                FillCoreCombo(appCoresCombo, engine.AppSocket, engine.Config.AppCores);
+            }
+
+            FillPowerCombo();
+            FillCpuCombo();
+
+            ramInfoLabel.Text = engine.Cpu.IsNumaEnabled
+                ? T("Memory: NUMA on. Windows tries to give the game the RAM of its own CPU.")
+                : T("Memory: NUMA is off in the BIOS. The game's RAM is spread over both CPUs.");
+            startupToggle.Checked = startupEnabled;
+            onlyGamingToggle.Checked = engine.Config.OnlyWhileGaming;
+            fullscreenToggle.Checked = engine.Config.DetectFullscreen;
+            librariesToggle.Checked = engine.Config.DetectLibraries;
+            dwmToggle.Checked = engine.Config.KeepDwmNearGpu;
+            autoMeasureToggle.Checked = engine.Config.AutoMeasure;
+            photosToggle.Checked = engine.Config.DownloadPhotos;
+            timingsToggle.Checked = engine.Config.AutoReadTimings;
+            ShowLassoState();
+            languageCombo.SelectedIndex = Math.Max(0, Array.IndexOf(Languages, engine.Config.Language));
+            updatesToggle.Checked = engine.Config.CheckUpdates;
+            isBuilding = before;
+        }
+
+        private void FillLists()
+        {
             foreach (var x in new[]
             {
                 new
@@ -357,7 +419,10 @@ namespace NumaDeck
                     x.l.Items.Add(v);
                 x.l.EndUpdate();
             }
+        }
 
+        private void FillGpuCombos()
+        {
             gamesGpuCombo.Items.Clear();
             foreach (var g in engine.Gpus)
                 gamesGpuCombo.Items.Add(g.Name + (g.Memory > 0 ? "  (" + Math.Round(g.Memory / 1073741824.0) + " GB)" : ""));
@@ -379,13 +444,10 @@ namespace NumaDeck
                     appsGpuCombo.Items.Add(x.Name);
                 appsGpuCombo.SelectedIndex = engine.AppsGpu == null ? 0 : otherGpus.IndexOf(engine.AppsGpu) + 1;
             }
+        }
 
-            if (engine.CanSplit && engine.Cpu.HasSmt)
-            {
-                FillCoreCombo(gameCoresCombo, engine.GameSocket, engine.Config.GameCores);
-                FillCoreCombo(appCoresCombo, engine.AppSocket, engine.Config.AppCores);
-            }
-
+        private void FillPowerCombo()
+        {
             powerPlans = PowerPlanManager.GetPlans();
             powerCombo.Items.Clear();
             powerCombo.Items.Add(T("Automatic: high performance"));
@@ -395,6 +457,10 @@ namespace NumaDeck
             powerCombo.SelectedIndex = engine.Config.GamePowerPlan == "auto"
                 ? 0
                 : Math.Max(1, powerPlans.FindIndex(x => x.Id.ToString() == engine.Config.GamePowerPlan) + 2);
+        }
+
+        private void FillCpuCombo()
+        {
             cpuCombo.Items.Clear();
             if (engine.CanSplit)
             {
@@ -411,18 +477,10 @@ namespace NumaDeck
                         difference ? T(" Games are pinned to the other CPU.") : "",
                         engine.HasIdenticalGpus ? T(" Identical cards cannot be split per program.") : "");
             }
+        }
 
-            ramInfoLabel.Text = engine.Cpu.IsNumaEnabled
-                ? T("Memory: NUMA on. Windows tries to give the game the RAM of its own CPU.")
-                : T("Memory: NUMA is off in the BIOS. The game's RAM is spread over both CPUs.");
-            startupToggle.Checked = startupEnabled;
-            onlyGamingToggle.Checked = engine.Config.OnlyWhileGaming;
-            fullscreenToggle.Checked = engine.Config.DetectFullscreen;
-            librariesToggle.Checked = engine.Config.DetectLibraries;
-            dwmToggle.Checked = engine.Config.KeepDwmNearGpu;
-            autoMeasureToggle.Checked = engine.Config.AutoMeasure;
-            photosToggle.Checked = engine.Config.DownloadPhotos;
-            timingsToggle.Checked = engine.Config.AutoReadTimings;
+        private void ShowLassoState()
+        {
             bool has = File.Exists(lassoGames.IniPath);
             lassoLabel.Text = !has
                 ? T("Not installed. This program does not need it.")
@@ -431,9 +489,6 @@ namespace NumaDeck
                 : T("No CPU rules active there. No conflict.");
             lassoImportButton.Visible = lassoRules > 0;
             lassoRestoreButton.Visible = has && lassoRules == 0 && lassoGames.HasBackup;
-            languageCombo.SelectedIndex = Math.Max(0, Array.IndexOf(Languages, engine.Config.Language));
-            updatesToggle.Checked = engine.Config.CheckUpdates;
-            isBuilding = before;
         }
 
         private void FillCoreCombo(DropDown c, int cpu, string mode)

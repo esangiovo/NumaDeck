@@ -60,6 +60,60 @@ namespace NumaDeck
             var channel = new Rectangle[n];
             var gpus = new Dictionary<GpuView, Rectangle>();
             int xc = wr + g1, xg = xc + wc + g2, xp = w - wp;
+            PlaceProcessors(n, wc, wg, lh, chip, channel, gpus, xc, xg);
+
+            BuildRows(xp, wp, h);
+            // Fixed connections, like the traces of a motherboard.
+            for (int i = 0; i + 1 < n; i++)
+                DrawTraces(g, new PointF(xc + wc / 2f, chip[i].Bottom), new PointF(xc + wc / 2f, chip[i + 1].Y), 7,
+                    Mix(Theme.Line, Theme.Metal, 0.35), true);
+            AddMemoryLinks(g, n, h, wr, chip, xc);
+
+            AddGpuLinks(g, chip, gpus);
+
+            // Measured ribbons.
+            var ends = new Dictionary<ProgramCard, float>();
+            var height2 = new Dictionary<ProgramCard, float>();
+            Func<ProgramCard, int, double> fallback = (p, i) => i < n ? Math.Max(1.2 * Theme.Scale, p.Cpu[i] / 100 * channel[i].Height) : 0;
+            var logicalOf = new Dictionary<ProgramCard, Rectangle>();
+            foreach (var f in rows)
+            {
+                if (f.Program != null)
+                    logicalOf[f.Program] = f.Bounds;
+            }
+
+            var order = rows.FindAll(f => f.Program != null).ConvertAll(f => f.Program);
+            foreach (var p in order)
+            {
+                double s = 0;
+                for (int i = 0; i < n; i++)
+                {
+                    if (p.Cpu[i] >= 0.05)
+                        s += fallback(p, i);
+                }
+
+                for (int q = 0; q < scene.Gpus.Count; q++)
+                {
+                    if (p.UsesGpu(q) && gpus.ContainsKey(scene.Gpus[q]))
+                        s += Math.Max(1.2 * Theme.Scale, p.GpuPercent[q] / 100 * gpus[scene.Gpus[q]].Height * 0.8);
+                }
+
+                float ceiling = logicalOf[p].Height - Px(12);
+                height2[p] = s > ceiling ? (float)(ceiling / s) : 1;
+                ends[p] = logicalOf[p].Y + logicalOf[p].Height / 2f - (float)(s * height2[p]) / 2;
+            }
+
+            AddCpuRibbons(n, wg, chip, channel, xg, xp, ends, height2, fallback, order);
+
+            AddGpuRibbons(gpus, xp, ends, height2, order);
+
+            AddTipZones(g, n, chip, gpus);
+            area = new Rectangle(xc + wc, 0, xp - xc - wc, h);
+        }
+
+        private void PlaceProcessors(int n, int wc, int wg, int lh, Rectangle[] chip, Rectangle[] channel,
+            Dictionary<GpuView, Rectangle> gpus, int xc, int xg)
+        {
             for (int i = 0; i < n; i++)
             {
                 int m = Px(n > 1 ? 15 : 8), height = Math.Min(lh - m * 2, Px(600));
@@ -75,12 +129,10 @@ namespace NumaDeck
                     gpus[here[q]] = new Rectangle(xg, here.Count == 1 ? chip[i].Bottom - ah : header + q * (each + Px(10)), wg, ah);
                 }
             }
+        }
 
-            BuildRows(xp, wp, h);
-            // Fixed connections, like the traces of a motherboard.
-            for (int i = 0; i + 1 < n; i++)
-                DrawTraces(g, new PointF(xc + wc / 2f, chip[i].Bottom), new PointF(xc + wc / 2f, chip[i + 1].Y), 7,
-                    Mix(Theme.Line, Theme.Metal, 0.35), true);
+        private void AddMemoryLinks(Graphics g, int n, int h, int wr, Rectangle[] chip, int xc)
+        {
             foreach (var r in scene.Ram)
             {
                 Rectangle b;
@@ -117,7 +169,10 @@ namespace NumaDeck
 
                 PaintRam(g, b, r);
             }
+        }
 
+        private void AddGpuLinks(Graphics g, Rectangle[] chip, Dictionary<GpuView, Rectangle> gpus)
+        {
             foreach (var p in gpus)
             {
                 int i = Math.Max(0, p.Key.Cpu);
@@ -147,39 +202,12 @@ namespace NumaDeck
                 tipZones.Add(new KeyValuePair<Rectangle, string>(zl, p.Key.LinkTip));
                 hotspots.Add(new KeyValuePair<Rectangle, string>(zl, "gpu" + p.Key.Bus));
             }
+        }
 
-            // Measured ribbons.
-            var ends = new Dictionary<ProgramCard, float>();
-            var height2 = new Dictionary<ProgramCard, float>();
-            Func<ProgramCard, int, double> fallback = (p, i) => i < n ? Math.Max(1.2 * Theme.Scale, p.Cpu[i] / 100 * channel[i].Height) : 0;
-            var logicalOf = new Dictionary<ProgramCard, Rectangle>();
-            foreach (var f in rows)
-            {
-                if (f.Program != null)
-                    logicalOf[f.Program] = f.Bounds;
-            }
-
-            var order = rows.FindAll(f => f.Program != null).ConvertAll(f => f.Program);
-            foreach (var p in order)
-            {
-                double s = 0;
-                for (int i = 0; i < n; i++)
-                {
-                    if (p.Cpu[i] >= 0.05)
-                        s += fallback(p, i);
-                }
-
-                for (int q = 0; q < scene.Gpus.Count; q++)
-                {
-                    if (p.UsesGpu(q) && gpus.ContainsKey(scene.Gpus[q]))
-                        s += Math.Max(1.2 * Theme.Scale, p.GpuPercent[q] / 100 * gpus[scene.Gpus[q]].Height * 0.8);
-                }
-
-                float ceiling = logicalOf[p].Height - Px(12);
-                height2[p] = s > ceiling ? (float)(ceiling / s) : 1;
-                ends[p] = logicalOf[p].Y + logicalOf[p].Height / 2f - (float)(s * height2[p]) / 2;
-            }
-
+        private void AddCpuRibbons(int n, int wg, Rectangle[] chip, Rectangle[] channel, int xg, int xp,
+            Dictionary<ProgramCard, float> ends, Dictionary<ProgramCard, float> height2, Func<ProgramCard, int, double> fallback,
+            List<ProgramCard> order)
+        {
             for (int i = 0; i < n; i++)
             {
                 float y = channel[i].Y;
@@ -204,7 +232,11 @@ namespace NumaDeck
                     }
                 }
             }
+        }
 
+        private void AddGpuRibbons(Dictionary<GpuView, Rectangle> gpus, int xp, Dictionary<ProgramCard, float> ends,
+            Dictionary<ProgramCard, float> height2, List<ProgramCard> order)
+        {
             for (int q = 0; q < scene.Gpus.Count; q++)
             {
                 Rectangle r;
@@ -233,7 +265,10 @@ namespace NumaDeck
                     }
                 }
             }
+        }
 
+        private void AddTipZones(Graphics g, int n, Rectangle[] chip, Dictionary<GpuView, Rectangle> gpus)
+        {
             foreach (var f in ranges)
                 Draw(g, f);
             for (int i = 0; i < n; i++)
@@ -242,7 +277,6 @@ namespace NumaDeck
                 PaintGpu(g, p.Value, p.Key);
             foreach (var f in rows)
                 PaintRow(g, f);
-            area = new Rectangle(xc + wc, 0, xp - xc - wc, h);
         }
 
         private void AddRow(PointF a, PointF m, PointF b, float t1, float t2, Color k, ProgramCard p, double load, string key)

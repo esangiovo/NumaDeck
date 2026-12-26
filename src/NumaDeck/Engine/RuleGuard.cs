@@ -175,35 +175,7 @@ namespace NumaDeck
                         Rule = r
                     };
                     bool ok = true;
-                    int v, n;
-                    if (r.Priority >= 0)
-                    {
-                        a.Priority = GetPriorityClass(h);
-                        ok &= SetPriorityClass(h, PriorityClasses[r.Priority]) && GetPriorityClass(h) == PriorityClasses[r.Priority];
-                    }
-
-                    if (r.DiskPriority >= 0)
-                    {
-                        v = -1;
-                        if (NtQueryInformationProcess(h, 33, ref v, 4, out n) == 0)
-                            a.Disk = v;
-                        v = r.DiskPriority;
-                        ok &= NtSetInformationProcess(h, 33, ref v, 4) == 0;
-                    }
-
-                    if (r.MemoryPriority >= 0)
-                    {
-                        var x = new int[1];
-                        if (GetProcessInformation(h, 0, x, 4))
-                            a.Memory = x[0];
-                        ok &= SetProcessInformation(h, 0, new[] { r.MemoryPriority }, 4);
-                    }
-
-                    if (r.EcoMode >= 0)
-                    {
-                        a.EcoMode = true;
-                        ok &= SetProcessInformation(h, 4, new[] { 1, 1, r.EcoMode }, 12);
-                    }
+                    ok = ApplyPriorities(a, r, h, ok);
 
                     applied[p.Pid] = a;
                     if (!ok)
@@ -216,6 +188,41 @@ namespace NumaDeck
                     NativeMethods.CloseHandle(h);
                 }
             }
+        }
+
+        private static bool ApplyPriorities(OriginalState a, ProcessRule r, IntPtr h, bool ok)
+        {
+            int v, n;
+            if (r.Priority >= 0)
+            {
+                a.Priority = GetPriorityClass(h);
+                ok &= SetPriorityClass(h, PriorityClasses[r.Priority]) && GetPriorityClass(h) == PriorityClasses[r.Priority];
+            }
+
+            if (r.DiskPriority >= 0)
+            {
+                v = -1;
+                if (NtQueryInformationProcess(h, 33, ref v, 4, out n) == 0)
+                    a.Disk = v;
+                v = r.DiskPriority;
+                ok &= NtSetInformationProcess(h, 33, ref v, 4) == 0;
+            }
+
+            if (r.MemoryPriority >= 0)
+            {
+                var x = new int[1];
+                if (GetProcessInformation(h, 0, x, 4))
+                    a.Memory = x[0];
+                ok &= SetProcessInformation(h, 0, new[] { r.MemoryPriority }, 4);
+            }
+
+            if (r.EcoMode >= 0)
+            {
+                a.EcoMode = true;
+                ok &= SetProcessInformation(h, 4, new[] { 1, 1, r.EcoMode }, 12);
+            }
+
+            return ok;
         }
 
         private static void Restore(uint pid, OriginalState a)

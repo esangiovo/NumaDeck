@@ -38,7 +38,8 @@ for PCs with more than two processors or more than 64 logical processors.
 3. For the best result, enable NUMA in the BIOS (on many boards the option is called *NUMA* or *Memory Interleaving*).
 
 The program is not digitally signed yet, so Windows SmartScreen or your antivirus may warn about it. You can check the file against
-`NumaDeck.exe.sha256` in the release, or [build it yourself](CONTRIBUTING.md).
+`NumaDeck.exe.sha256` in the release, confirm that GitHub built it from this code with `gh attestation verify NumaDeck.exe --repo
+esangiovo/NumaDeck`, or [build it yourself](CONTRIBUTING.md).
 
 To remove it, turn off *Start with Windows*, choose *Exit and undo everything* in the tray icon and delete the folder.
 

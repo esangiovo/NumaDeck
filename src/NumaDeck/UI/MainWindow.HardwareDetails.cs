@@ -68,6 +68,21 @@ namespace NumaDeck
             int uses = MachineInfo.CountChannels(l, true), max = MachineInfo.CountChannels(l, false), speed = MachineInfo.CurrentSpeed(l),
                 ratedSpeed = MachineInfo.RatedSpeed(l);
             string kind = ch.Count > 0 ? ch[0].Kind : "";
+            AddMemoryInUse(ch, has, o, uses, max, speed, kind);
+            AddMemoryRatings(ch, o, speed, ratedSpeed, kind);
+            o.Heading(T("Modules"), T("{0} of {1} slots", ch.Count, l.Count));
+            foreach (var p in l)
+                o.Row((p.Channel != null ? T("Channel {0}, ", p.Channel) : "") + (p.Slot ?? T("unnamed slot")),
+                    p.IsPopulated ? ((p.Brand ?? "") + " " + (p.Model ?? "")).Trim() + ", " + p.Kind + "-" + p.RatedSpeed
+                        + (p.Ranks > 0 ? ", " + p.Ranks + "R" : "") + (p.HasEcc ? ", ECC" : "") + (p.IsRegistered ? T(", registered") : "")
+                        : T("Empty"), p.IsPopulated ? (p.Megabytes / 1024.0).ToString("0.#") + " GB" : "",
+                            cpu == engine.GameSocket ? Theme.GameColor : Theme.AppColor);
+            drawerItems = o;
+            drawer.SetItems(o, isNew);
+        }
+
+        private void AddMemoryInUse(List<MemoryModule> ch, bool has, DetailsList o, int uses, int max, int speed, string kind)
+        {
             o.Heading(T("In use now"));
             if (uses > 0)
                 o.Pair(T("Channels"), T("{0} of {1}", uses, max), uses < max ? Theme.Amber : Theme.Text);
@@ -93,6 +108,10 @@ namespace NumaDeck
             if (uses > 0 && uses < max)
                 o.Paragraph(T("There are {0}{1}. Filling them all makes the memory faster.", max - uses,
                         max - uses == 1 ? T(" empty channel") : T(" empty channels")), Theme.Amber);
+        }
+
+        private void AddMemoryRatings(List<MemoryModule> ch, DetailsList o, int speed, int ratedSpeed, string kind)
+        {
             o.Heading(T("Module ratings"));
             o.Pair(T("Speed|frequency"), ratedSpeed > 0 ? kind + "-" + ratedSpeed : null);
             string partTimings = ch.Count > 0 ? MachineInfo.TimingsFromPartNumber(ch[0]) : null,
@@ -117,15 +136,6 @@ namespace NumaDeck
                         : T("The timings in use are slower than rated. You can fix this in the BIOS."));
             if (speed > 0 && ratedSpeed > speed)
                 o.Paragraph(T("The modules support {0} but run at {1}. The limit may be the CPU or the BIOS.", ratedSpeed, speed));
-            o.Heading(T("Modules"), T("{0} of {1} slots", ch.Count, l.Count));
-            foreach (var p in l)
-                o.Row((p.Channel != null ? T("Channel {0}, ", p.Channel) : "") + (p.Slot ?? T("unnamed slot")),
-                    p.IsPopulated ? ((p.Brand ?? "") + " " + (p.Model ?? "")).Trim() + ", " + p.Kind + "-" + p.RatedSpeed
-                        + (p.Ranks > 0 ? ", " + p.Ranks + "R" : "") + (p.HasEcc ? ", ECC" : "") + (p.IsRegistered ? T(", registered") : "")
-                        : T("Empty"), p.IsPopulated ? (p.Megabytes / 1024.0).ToString("0.#") + " GB" : "",
-                            cpu == engine.GameSocket ? Theme.GameColor : Theme.AppColor);
-            drawerItems = o;
-            drawer.SetItems(o, isNew);
         }
 
         private void ShowCpu(DrawerView v, bool isNew)
@@ -152,6 +162,22 @@ namespace NumaDeck
                         ? T("For games")
                         : T("For Windows and apps")),
                 null);
+            var interrupts = AddCpuLoad(mk, o);
+            ProcessorInfo pr;
+            if (!processorInfos.TryGetValue(c, out pr))
+                processorInfos[c] = pr = ProcessorInfo.Read(engine.Cpu, c);
+            AddCpuSpeed(c, o, interrupts);
+            AddCpuLanes(c, o, games, color);
+
+            AddCpuIdentity(o, pr);
+            AddCpuTopUsers(mk, o, color);
+            drawerItems = o;
+            drawer.SetItems(o, isNew);
+        }
+
+        /// <summary>Returns the time spent in interrupts, in percent of one core.</summary>
+        private double AddCpuLoad(ulong mk, DetailsList o)
+        {
             int nf = engine.Cpu.Cores.FindAll(x => (x & mk) != 0).Count, laneCount = Engine.CountBits(mk);
             double load = 0, interrupts = 0;
             for (int b = 0; b < 64; b++)
@@ -167,9 +193,12 @@ namespace NumaDeck
             o.Pair(T("Load"), FormatPercent(load / Math.Max(1, laneCount)));
             o.Pair(T("Cores"), T("{0}{1} threads, {2} in Windows", nf > 0 ? T("{0} cores and ", nf) : "", laneCount,
                 CpuTopology.FormatRange(mk)));
-            ProcessorInfo pr;
-            if (!processorInfos.TryGetValue(c, out pr))
-                processorInfos[c] = pr = ProcessorInfo.Read(engine.Cpu, c);
+
+            return interrupts;
+        }
+
+        private void AddCpuSpeed(int c, DetailsList o, double interrupts)
+        {
             if (cpuClock.Cpu == c && cpuClock.Average > 0)
             {
                 o.Pair(T("Average speed"), cpuClock.Average.ToString("0.00") + " GHz");
@@ -184,7 +213,11 @@ namespace NumaDeck
             var rm = hardware.Last.Ram.Find(x => x.Cpu == c);
             if (rm != null)
                 o.Pair(T("Memory attached to it"), T("{0} of {1} GB", rm.Used.ToString("0"), rm.Total.ToString("0")));
-            // Lanes: one small square each.
+        }
+
+        // Lanes: one small square each.
+        private void AddCpuLanes(int c, DetailsList o, bool games, Color color)
+        {
             var l = machine.LanesOf(c);
             int s1 = 0;
             foreach (var x in l)
@@ -227,7 +260,10 @@ namespace NumaDeck
                 foreach (var x in cs)
                     o.Row(x.Name, MachineInfo.FormatGeneration(x.Generation), "x" + x.Lanes, Theme.Muted);
             }
+        }
 
+        private static void AddCpuIdentity(DetailsList o, ProcessorInfo pr)
+        {
             o.Heading(T("Processor"));
             o.Pair(T("Model"), pr.Name);
             o.Pair(T("Code name"), pr.Codename == null ? null : pr.Codename + (pr.Process == "" ? "" : ", " + pr.Process));
@@ -239,7 +275,11 @@ namespace NumaDeck
             o.Pair(T("Virtualization"), pr.IsVirtualizationEnabled ? T("Enabled in the BIOS") : T("Disabled, or in use by Windows itself"));
             o.Pair(T("Signature"), pr.Signature);
             o.Pair(T("Microcode"), pr.Microcode);
-            // Who works most on it.
+        }
+
+        // Who works most on it.
+        private void AddCpuTopUsers(ulong mk, DetailsList o, Color color)
+        {
             var md = CoreProfiler.Last;
             var sum = new Dictionary<uint, int>();
             foreach (var x in md.Cores)
@@ -275,8 +315,22 @@ namespace NumaDeck
 
             if (n == 0)
                 o.Paragraph(md.Cores.Count == 0 ? T("Measuring who is here.") : T("Almost idle in the last measurement."));
-            drawerItems = o;
-            drawer.SetItems(o, isNew);
+        }
+
+        /// <summary>Devices attached to one processor, with the lanes each one uses.</summary>
+        private void AddLanesOfCpu(DetailsList o, int cpu, Color color)
+        {
+            var lanes = machine.LanesOf(cpu);
+            if (lanes.Count == 0)
+                return;
+            int used = 0;
+            foreach (var x in lanes)
+                used += x.Lanes;
+            o.Heading(T("CPU{0} lanes", cpu), used + (machine.LanesPerCpu > 0 ? T(" of {0} in use", machine.LanesPerCpu) : T(" in use")));
+            foreach (var x in lanes)
+                o.Row(x.Name,
+                    MachineInfo.FormatGeneration(x.Generation) + (x.SlotLanes > 0 ? T(", in a {0}-lane slot", x.SlotLanes) : ""),
+                    "x" + x.Lanes, color);
         }
 
         private void ShowGpu(DrawerView v, bool isNew)
@@ -296,6 +350,68 @@ namespace NumaDeck
             bool hasPhoto = photos.GetPhoto(g) != null;
             string m1, m2, m3;
             bool canSearch = PhotoStore.TryParseModel(g.Name, out m1, out m2, out m3);
+            SetGpuActions(isNew, g, ff, hasPhoto, canSearch);
+
+            drawer.SetHeader(g.Name, g.Cpu >= 0 ? T("Attached to CPU{0}, {1}", g.Cpu, g.CpuSource) : g.CpuSource, null);
+            o.Heading(T("Now"));
+            o.Pair(T("Brand"), PhotoStore.BoardBrand(g));
+            if (u != null)
+            {
+                o.Pair(T("Load"), FormatPercent(u.Load));
+                o.Pair(T("Memory"), T("{0} of {1} GB", u.Vram.ToString("0.0"), (g.Memory / 1073741824.0).ToString("0")));
+            }
+
+            AddGpuLink(e, o);
+
+            if (g.Cpu >= 0)
+                AddLanesOfCpu(o, g.Cpu, Theme.VideoColor);
+            for (int i = 0; i < engine.Cpu.SocketMasks.Count; i++)
+            {
+                if (i != g.Cpu)
+                    AddLanesOfCpu(o, i, Theme.Muted);
+            }
+
+            var cs = machine.Lanes.FindAll(x => x.IsChipset);
+            AddChipsetDevices(o, cs);
+            o.Heading(T("Photo"));
+            AddGpuPhoto(o, ff, hasPhoto, canSearch);
+            drawer.SetItems(o, isNew);
+        }
+
+        private void AddGpuPhoto(DetailsList o, PhotoRecord ff, bool hasPhoto, bool canSearch)
+        {
+            if (photos.IsSearching)
+                o.Paragraph(T("Looking for a photo of this model on Wikimedia Commons."));
+            else if (ff.Source == "commons" && hasPhoto)
+            {
+                o.Row(ff.Title, ff.Author + ", " + ff.License + ", Wikimedia Commons", null, onClick: () =>
+                {
+                    if (ff.Page != null && ff.Page.StartsWith("https://commons.wikimedia.org/"))
+                    {
+                        try
+                        {
+                            Process.Start(ff.Page);
+                        }
+                        catch (Exception ignored)
+                        {
+                            Suppressed.Note(ignored);
+                        }
+                    }
+                });
+                o.Paragraph(T("{0}The background was removed by this program. Yours may be from another brand: use Another photo to switch.",
+                        ff.IsSimilarModel ? T("There was no free photo of this exact model, so this is a similar one. ")
+                            : T("Chosen automatically from the card's model. ")));
+            }
+            else
+                o.Paragraph(hasPhoto ? T("Photo chosen by you.") : !canSearch ? T("Integrated or laptop graphics have no card photo.")
+                        : ff.Source == "none" ? T("No free photo of this model was found. You can use your own.")
+                        : ff.Source == "drawing" ? T("You chose the drawing.") : engine.Config.DownloadPhotos
+                        ? T("No photo yet. Finding one needs internet.") : T("The internet search is turned off in Settings."));
+            drawerItems = o;
+        }
+
+        private void SetGpuActions(bool isNew, GpuDevice g, PhotoRecord ff, bool hasPhoto, bool canSearch)
+        {
             if (isNew)
             {
                 var bt = new List<FlatButton>();
@@ -335,16 +451,10 @@ namespace NumaDeck
                 bt.Add(new FlatButton(T("Copy everything"), (s, a) => CopyToClipboard()));
                 drawer.SetActions(bt.ToArray());
             }
+        }
 
-            drawer.SetHeader(g.Name, g.Cpu >= 0 ? T("Attached to CPU{0}, {1}", g.Cpu, g.CpuSource) : g.CpuSource, null);
-            o.Heading(T("Now"));
-            o.Pair(T("Brand"), PhotoStore.BoardBrand(g));
-            if (u != null)
-            {
-                o.Pair(T("Load"), FormatPercent(u.Load));
-                o.Pair(T("Memory"), T("{0} of {1} GB", u.Vram.ToString("0.0"), (g.Memory / 1073741824.0).ToString("0")));
-            }
-
+        private static void AddGpuLink(PcieLink e, DetailsList o)
+        {
             o.Heading(T("Link to the CPU"));
             if (e == null)
                 o.Paragraph(T("Windows did not report this card's lanes."));
@@ -377,78 +487,16 @@ namespace NumaDeck
                             MachineInfo.FormatGeneration(e.MaxGeneration), e.SlotGeneration > 0 ? T("this slot") : T("the CPU"),
                             MachineInfo.FormatGeneration(limit)));
             }
+        }
 
-            if (g.Cpu >= 0)
-            {
-                var l = machine.LanesOf(g.Cpu);
-                int s = 0;
-                foreach (var x in l)
-                    s += x.Lanes;
-                if (l.Count > 0)
-                {
-                    o.Heading(T("CPU{0} lanes", g.Cpu),
-                        s + (machine.LanesPerCpu > 0 ? T(" of {0} in use", machine.LanesPerCpu) : T(" in use")));
-                    foreach (var x in l)
-                        o.Row(x.Name, MachineInfo.FormatGeneration(x.Generation)
-                                + (x.SlotLanes > 0 ? T(", in a {0}-lane slot", x.SlotLanes) : ""), "x" + x.Lanes, Theme.VideoColor);
-                }
-            }
-
-            for (int i = 0; i < engine.Cpu.SocketMasks.Count; i++)
-            {
-                if (i == g.Cpu)
-                    continue;
-                var l = machine.LanesOf(i);
-                int s = 0;
-                foreach (var x in l)
-                    s += x.Lanes;
-                if (l.Count == 0)
-                    continue;
-                o.Heading(T("CPU{0} lanes", i), s + (machine.LanesPerCpu > 0 ? T(" of {0} in use", machine.LanesPerCpu) : T(" in use")));
-                foreach (var x in l)
-                    o.Row(x.Name, MachineInfo.FormatGeneration(x.Generation)
-                        + (x.SlotLanes > 0 ? T(", in a {0}-lane slot", x.SlotLanes) : ""),
-                        "x" + x.Lanes, Theme.Muted);
-            }
-
-            var cs = machine.Lanes.FindAll(x => x.IsChipset);
+        private static void AddChipsetDevices(DetailsList o, List<LaneUsage> cs)
+        {
             if (cs.Count > 0)
             {
                 o.Heading(T("Through the chipset"), T("These use no lanes of the CPUs"));
                 foreach (var x in cs)
                     o.Row(x.Name, MachineInfo.FormatGeneration(x.Generation), "x" + x.Lanes, Theme.Muted);
             }
-
-            o.Heading(T("Photo"));
-            if (photos.IsSearching)
-                o.Paragraph(T("Looking for a photo of this model on Wikimedia Commons."));
-            else if (ff.Source == "commons" && hasPhoto)
-            {
-                o.Row(ff.Title, ff.Author + ", " + ff.License + ", Wikimedia Commons", null, onClick: () =>
-                {
-                    if (ff.Page != null && ff.Page.StartsWith("https://commons.wikimedia.org/"))
-                    {
-                        try
-                        {
-                            Process.Start(ff.Page);
-                        }
-                        catch (Exception ignored)
-                        {
-                            Suppressed.Note(ignored);
-                        }
-                    }
-                });
-                o.Paragraph(T("{0}The background was removed by this program. Yours may be from another brand: use Another photo to switch.",
-                        ff.IsSimilarModel ? T("There was no free photo of this exact model, so this is a similar one. ")
-                            : T("Chosen automatically from the card's model. ")));
-            }
-            else
-                o.Paragraph(hasPhoto ? T("Photo chosen by you.") : !canSearch ? T("Integrated or laptop graphics have no card photo.")
-                        : ff.Source == "none" ? T("No free photo of this model was found. You can use your own.")
-                        : ff.Source == "drawing" ? T("You chose the drawing.") : engine.Config.DownloadPhotos
-                        ? T("No photo yet. Finding one needs internet.") : T("The internet search is turned off in Settings."));
-            drawerItems = o;
-            drawer.SetItems(o, isNew);
         }
 
         private void ChoosePhoto(GpuDevice g)

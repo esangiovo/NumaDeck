@@ -75,6 +75,48 @@ namespace NumaDeck
                 return;
             }
 
+            SetProcessActions(isNew, p);
+
+            var md = CoreProfiler.Last;
+            double bs = md.Base;
+            var f = processDetails != null && processDetails.Pid == p.Pid ? processDetails : null;
+            var l = new DetailsList();
+            drawer.SetHeader(p.Title ?? p.Name, p.Name + ", PID " + p.Pid, p.Path ?? "");
+            AddProcessLoad(p, f, l);
+            // Where it runs.
+            var byCore = new int[64];
+            var ownerByThread = new Dictionary<uint, int[]>();
+            int sum = 0;
+            foreach (var x in md.Cores)
+            {
+                foreach (var a in x.Value)
+                {
+                    if (a.Pid == p.Pid)
+                    {
+                        byCore[x.Key] += a.N;
+                        sum += a.N;
+                        int[] t;
+                        if (!ownerByThread.TryGetValue(a.Tid, out t))
+                            ownerByThread[a.Tid] = t = new int[64];
+                        t[x.Key] += a.N;
+                    }
+                }
+            }
+
+            AddProcessCores(p, l, byCore, sum);
+            AddProcessThreads(p, bs, f, l, ownerByThread);
+
+            AddProcessModules(p, md, l);
+
+            AddProcessIdentity(p, f, l);
+            l.Paragraph(T("Measured at {0}. Updates by itself while this panel is open.", md.When.ToString("HH:mm:ss")));
+            drawerItems = l;
+            drawer.SetItems(l, isNew);
+            ReadProcessDetails(p, f, ownerByThread);
+        }
+
+        private void SetProcessActions(bool isNew, TrackedProcess p)
+        {
             if (isNew)
             {
                 bool isSystem = p.Role == ProcessRole.System;
@@ -98,13 +140,11 @@ namespace NumaDeck
                     b.Add(new FlatButton(T("End process"), (s, e) => EndProcess(p)));
                 drawer.SetActions(b.ToArray());
             }
+        }
 
-            var md = CoreProfiler.Last;
-            double bs = md.Base;
-            var f = processDetails != null && processDetails.Pid == p.Pid ? processDetails : null;
-            var l = new DetailsList();
-            drawer.SetHeader(p.Title ?? p.Name, p.Name + ", PID " + p.Pid, p.Path ?? "");
-            // Now.
+        // Now.
+        private void AddProcessLoad(TrackedProcess p, ProcessDetails f, DetailsList l)
+        {
             var le = hardware.Last;
             Dictionary<int, double> gu, gm;
             double up = 0, mp = 0;
@@ -145,26 +185,10 @@ namespace NumaDeck
             }
             else
                 l.Pair("RAM", T("Reading"));
-            // Where it runs.
-            var byCore = new int[64];
-            var ownerByThread = new Dictionary<uint, int[]>();
-            int sum = 0;
-            foreach (var x in md.Cores)
-            {
-                foreach (var a in x.Value)
-                {
-                    if (a.Pid == p.Pid)
-                    {
-                        byCore[x.Key] += a.N;
-                        sum += a.N;
-                        int[] t;
-                        if (!ownerByThread.TryGetValue(a.Tid, out t))
-                            ownerByThread[a.Tid] = t = new int[64];
-                        t[x.Key] += a.N;
-                    }
-                }
-            }
+        }
 
+        private void AddProcessCores(TrackedProcess p, DetailsList l, int[] byCore, int sum)
+        {
             var d1 = new List<double>();
             var d2 = new List<double>();
             int used = 0;
@@ -185,7 +209,12 @@ namespace NumaDeck
                 ? T("Not reported by Windows")
                 : T("Cores {0}, {1}", CpuTopology.FormatRange(p.AllowedMask), AllowedCpuText(p)));
             l.Pair(T("Status"), SituationOf(p) + ". " + p.Reason);
-            // Threads.
+        }
+
+        // Threads.
+        private static void AddProcessThreads(TrackedProcess p, double bs, ProcessDetails f, DetailsList l,
+            Dictionary<uint, int[]> ownerByThread)
+        {
             if (ownerByThread.Count > 0)
             {
                 var o = new List<KeyValuePair<uint, int[]>>(ownerByThread);
@@ -216,7 +245,10 @@ namespace NumaDeck
                         p.Role == ProcessRole.Game ? Theme.GameColor : Theme.AppColor, percent: s * 100.0 / bs);
                 }
             }
+        }
 
+        private static void AddProcessModules(TrackedProcess p, Measurement md, DetailsList l)
+        {
             if (md.FocusPid == p.Pid && md.Modules.Count > 0)
             {
                 var o = new List<KeyValuePair<string, int>>(md.Modules);
@@ -230,8 +262,11 @@ namespace NumaDeck
                         : T("Library it loaded"),
                         FormatPercent(o[i].Value * 100 / s), Theme.Muted, percent: o[i].Value * 100 / s);
             }
+        }
 
-            // Identity.
+        // Identity.
+        private static void AddProcessIdentity(TrackedProcess p, ProcessDetails f, DetailsList l)
+        {
             l.Heading(T("Who it is"));
             if (f != null)
             {
@@ -266,9 +301,11 @@ namespace NumaDeck
 
             ProcessRule rg = p.Rule;
             l.Pair(T("Rule"), rg == null ? T("None|feminine") : rg.Describe());
-            l.Paragraph(T("Measured at {0}. Updates by itself while this panel is open.", md.When.ToString("HH:mm:ss")));
-            drawerItems = l;
-            drawer.SetItems(l, isNew);
+        }
+
+        /// <summary>Reads the slow part in the background and shows it when it arrives.</summary>
+        private void ReadProcessDetails(TrackedProcess p, ProcessDetails f, Dictionary<uint, int[]> ownerByThread)
+        {
             if (loadingDetails || f != null && (DateTime.Now - f.ReadAt).TotalSeconds < 2.5)
                 return;
             loadingDetails = true;

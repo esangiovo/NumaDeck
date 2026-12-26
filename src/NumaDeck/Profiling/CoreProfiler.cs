@@ -120,65 +120,19 @@ namespace NumaDeck
                 string t;
                 lock (text)
                     t = text.ToString();
-                var q = new Measurement
+                var reader = new MeasurementReader(focus, (uint)p.Id);
+                reader.Read(t);
+                if (reader.Error != null)
                 {
-                    FocusPid = focus,
-                    HelperPid = (uint)p.Id
-                };
-                Func<string, int> number = z =>
-                {
-                    int v;
-                    return int.TryParse(z, out v) ? v : 0;
-                };
-                foreach (var line in t.Split('\n'))
-                {
-                    var l = line.Trim();
-                    if (l.StartsWith("error "))
-                    {
-                        error = l.Substring(5).Trim();
-                        return null;
-                    }
-
-                    var c = l.Split(' ');
-                    if (c.Length < 3)
-                        continue;
-                    int lp = number(c[1]);
-                    if (lp < 0 || lp > 63 && c[0] != "u")
-                        lp = 0;
-                    if (c[0] == "n" && c.Length == 5)
-                    {
-                        List<Sample> z;
-                        if (!q.Cores.TryGetValue(lp, out z))
-                            q.Cores[lp] = z = new List<Sample>();
-                        z.Add(new Sample { Pid = (uint)number(c[2]), Tid = (uint)number(c[3]), N = number(c[4]) });
-                    }
-                    else if (c[0] == "t")
-                        q.Total[lp] = number(c[2]);
-                    else if (c[0] == "k" && c.Length > 3)
-                    {
-                        Dictionary<string, int> z;
-                        if (!q.Drivers.TryGetValue(lp, out z))
-                            q.Drivers[lp] = z = new Dictionary<string, int>();
-                        z[string.Join(" ", c, 3, c.Length - 3)] = number(c[2]);
-                    }
-                    else if (c[0] == "u")
-                        q.Modules[string.Join(" ", c, 2, c.Length - 2)] = number(c[1]);
-                    else
-                    {
-                        uint pid;
-                        if (c.Length == 3 && uint.TryParse(c[0], out pid))
-                            r[pid] = new[]
-                            {
-                                number(c[1]),
-                                number(c[2])
-                            };
-                    }
+                    error = reader.Error;
+                    return null;
                 }
 
+                r = reader.Placement;
                 if (r.Count > 0)
                 {
-                    RememberDrivers(q);
-                    Last = q;
+                    RememberDrivers(reader.Result);
+                    Last = reader.Result;
                 }
             }
 
@@ -464,6 +418,30 @@ namespace NumaDeck
             }
 
             var r2 = new Dictionary<uint, int[]>();
+            GroupByProcess(cpu, extra, byThread, owners, r2);
+
+            for (int i = 0; i < 64; i++)
+            {
+                if (total[i] > 0)
+                    extra.Append("t ").Append(i).Append(' ').Append(total[i]).Append('\n');
+            }
+
+            AddDriverSamples(extra, drivers, totalByDriver);
+
+            AddModulesOfFocus(focus, extra, pageNames);
+
+            if (r2.Count == 0)
+            {
+                error = T("Windows sent no samples");
+                return null;
+            }
+
+            return r2;
+        }
+
+        private static void GroupByProcess(CpuTopology cpu, StringBuilder extra, Dictionary<uint, int[]> byThread,
+            Dictionary<uint, uint> owners, Dictionary<uint, int[]> r2)
+        {
             foreach (var x in byThread)
             {
                 uint pid;
@@ -481,13 +459,10 @@ namespace NumaDeck
                     }
                 }
             }
+        }
 
-            for (int i = 0; i < 64; i++)
-            {
-                if (total[i] > 0)
-                    extra.Append("t ").Append(i).Append(' ').Append(total[i]).Append('\n');
-            }
-
+        private static void AddDriverSamples(StringBuilder extra, List<AddressRange> drivers, int[][] totalByDriver)
+        {
             for (int q = 0; q < totalByDriver.Length; q++)
             {
                 if (totalByDriver[q] != null)
@@ -499,7 +474,10 @@ namespace NumaDeck
                     }
                 }
             }
+        }
 
+        private static void AddModulesOfFocus(uint focus, StringBuilder extra, Dictionary<ulong, int> pageNames)
+        {
             if (pageNames.Count > 0)
             {
                 try
@@ -531,14 +509,6 @@ namespace NumaDeck
                     Suppressed.Note(ignored);
                 }
             }
-
-            if (r2.Count == 0)
-            {
-                error = T("Windows sent no samples");
-                return null;
-            }
-
-            return r2;
         }
 
         private static void SnapshotThreads(Dictionary<uint, uint> d)

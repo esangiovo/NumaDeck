@@ -164,84 +164,7 @@ namespace NumaDeck
                 largestInterrupt = Math.Max(largestInterrupt, interrupts);
                 l.Heading(T("Logical core {0}", lp), T("{0} in use{1}", FormatPercent(LoadOf(lp)),
                         interrupts >= 0.5 ? T(", {0} in interrupts", FormatPercent(interrupts)) : ""));
-                var info = new Dictionary<uint, List<Sample>>();
-                List<Sample> z;
-                if (md.Cores.TryGetValue(lp, out z))
-                {
-                    foreach (var a in z)
-                    {
-                        List<Sample> k;
-                        if (!info.TryGetValue(a.Pid, out k))
-                            info[a.Pid] = k = new List<Sample>();
-                        k.Add(a);
-                    }
-                }
-
-                var order = new List<KeyValuePair<uint, int>>();
-                foreach (var x in info)
-                {
-                    int s = 0;
-                    foreach (var a in x.Value)
-                        s += a.N;
-                    order.Add(new KeyValuePair<uint, int>(x.Key, s));
-                }
-
-                order.Sort((p, q) => q.Value.CompareTo(p.Value));
-                int n = 0;
-                var here = new DetailsList();
-                foreach (var x in order)
-                {
-                    if (++n > 10)
-                        break;
-                    var p = FindProcess(x.Key);
-                    uint pid = x.Key;
-                    bool isHelper = pid == md.HelperPid;
-                    string name = isHelper
-                        ? T("This program's own measurement")
-                        : p == null
-                        ? T("Process that already closed")
-                        : p.Title ?? p.Name;
-                    int threadsTable = info[pid].Count;
-                    here.Row(name, (isHelper ? "NumaDeck.exe, " : p == null ? "" : p.Name + ", ") + "PID " + pid + ", "
-                            + (threadsTable == 1 ? T("1 thread") : T("{0} threads", threadsTable)), FormatPercent(x.Value * 100.0 / b),
-                                p != null && p.Role == ProcessRole.Game ? Theme.GameColor : Theme.AppColor, percent: x.Value * 100.0 / b,
-                                icon: p == null ? "" : p.Path ?? "", onClick: p == null || isHelper
-                            ? (Action)null
-                            : () => ShowView(new DrawerView { Pid = pid, Name = p.Name }, true));
-                }
-
-                Dictionary<string, int> dr;
-                if (md.Drivers.TryGetValue(lp, out dr))
-                {
-                    var d = new List<KeyValuePair<string, int>>(dr);
-                    d.Sort((p, q) => q.Value.CompareTo(p.Value));
-                    n = 0;
-                    foreach (var x in d)
-                    {
-                        if (++n > 6 || x.Value * 100.0 / b < 0.1 && n > 2)
-                            break;
-                        string which = x.Key;
-                        here.Row(ProcessDetails.DescribeDriver(x.Key), "Driver " + x.Key, FormatPercent(x.Value * 100.0 / b), Theme.Amber,
-                            percent: x.Value * 100.0 / b, icon: "", onClick: () => ShowView(new DrawerView { Driver = which }, true));
-                    }
-                }
-
-                here.Sort((p, q) => q.Percent.CompareTo(p.Percent));
-                int weak = 0;
-                for (int i = 0; i < here.Count; i++)
-                {
-                    if (i < 3 || i < 10 && here[i].Percent >= 0.3)
-                        l.Add(here[i]);
-                    else
-                        weak++;
-                }
-
-                if (weak > 0)
-                    l.Paragraph(T("And {0} more{1}", weak, weak == 1 ? T(" that barely used it.") : T(" that barely used it.|plural")));
-                if (!isMeasured)
-                    l.Paragraph(T("Measuring who is here."));
-                else if (order.Count == 0 && dr == null)
-                    l.Paragraph(T("Nobody worked here in the last measurement."));
+                AddCoreUsers(l, md, isMeasured, b, lp);
             }
 
             if (largestInterrupt >= 10)
@@ -252,6 +175,88 @@ namespace NumaDeck
                         md.When.ToString("HH:mm:ss")));
             drawerItems = l;
             drawer.SetItems(l, isNew);
+        }
+
+        private void AddCoreUsers(DetailsList l, Measurement md, bool isMeasured, double b, int lp)
+        {
+            var info = new Dictionary<uint, List<Sample>>();
+            List<Sample> z;
+            if (md.Cores.TryGetValue(lp, out z))
+            {
+                foreach (var a in z)
+                {
+                    List<Sample> k;
+                    if (!info.TryGetValue(a.Pid, out k))
+                        info[a.Pid] = k = new List<Sample>();
+                    k.Add(a);
+                }
+            }
+
+            var order = new List<KeyValuePair<uint, int>>();
+            foreach (var x in info)
+            {
+                int s = 0;
+                foreach (var a in x.Value)
+                    s += a.N;
+                order.Add(new KeyValuePair<uint, int>(x.Key, s));
+            }
+
+            order.Sort((p, q) => q.Value.CompareTo(p.Value));
+            int n = 0;
+            var here = new DetailsList();
+            foreach (var x in order)
+            {
+                if (++n > 10)
+                    break;
+                var p = FindProcess(x.Key);
+                uint pid = x.Key;
+                bool isHelper = pid == md.HelperPid;
+                string name = isHelper
+                    ? T("This program's own measurement")
+                    : p == null
+                    ? T("Process that already closed")
+                    : p.Title ?? p.Name;
+                int threadsTable = info[pid].Count;
+                here.Row(name, (isHelper ? "NumaDeck.exe, " : p == null ? "" : p.Name + ", ") + "PID " + pid + ", "
+                        + (threadsTable == 1 ? T("1 thread") : T("{0} threads", threadsTable)), FormatPercent(x.Value * 100.0 / b),
+                            p != null && p.Role == ProcessRole.Game ? Theme.GameColor : Theme.AppColor, percent: x.Value * 100.0 / b,
+                            icon: p == null ? "" : p.Path ?? "", onClick: p == null || isHelper
+                        ? (Action)null
+                        : () => ShowView(new DrawerView { Pid = pid, Name = p.Name }, true));
+            }
+
+            Dictionary<string, int> dr;
+            if (md.Drivers.TryGetValue(lp, out dr))
+            {
+                var d = new List<KeyValuePair<string, int>>(dr);
+                d.Sort((p, q) => q.Value.CompareTo(p.Value));
+                n = 0;
+                foreach (var x in d)
+                {
+                    if (++n > 6 || x.Value * 100.0 / b < 0.1 && n > 2)
+                        break;
+                    string which = x.Key;
+                    here.Row(ProcessDetails.DescribeDriver(x.Key), "Driver " + x.Key, FormatPercent(x.Value * 100.0 / b), Theme.Amber,
+                        percent: x.Value * 100.0 / b, icon: "", onClick: () => ShowView(new DrawerView { Driver = which }, true));
+                }
+            }
+
+            here.Sort((p, q) => q.Percent.CompareTo(p.Percent));
+            int weak = 0;
+            for (int i = 0; i < here.Count; i++)
+            {
+                if (i < 3 || i < 10 && here[i].Percent >= 0.3)
+                    l.Add(here[i]);
+                else
+                    weak++;
+            }
+
+            if (weak > 0)
+                l.Paragraph(T("And {0} more{1}", weak, weak == 1 ? T(" that barely used it.") : T(" that barely used it.|plural")));
+            if (!isMeasured)
+                l.Paragraph(T("Measuring who is here."));
+            else if (order.Count == 0 && dr == null)
+                l.Paragraph(T("Nobody worked here in the last measurement."));
         }
 
         // Every driver seen in the last measurement.
@@ -290,12 +295,34 @@ namespace NumaDeck
             double b = md.Base;
             var f = driverDetails != null && driverDetails.Name == name ? driverDetails : null;
             var l = new DetailsList();
-            Action<string, string> pair = (x, y) =>
-            {
-                if (!string.IsNullOrEmpty(y))
-                    l.Pair(x, y);
-            };
             drawer.SetHeader(ProcessDetails.DescribeDriver(name), "Driver " + name, "");
+            SetDriverActions(isNew, name);
+            var total = AddDriverLoad(name, md, b, l);
+            var histogram = CoreProfiler.HistoryOf(name);
+            if (histogram != null && histogram.Length > 1)
+            {
+                l.Heading(T("Use over the last measurements"), T("Top = one whole core"));
+                l.Add(new DrawerItem { Kind = BlockKind.History, Values = histogram, Color = Theme.Amber });
+            }
+
+            // Devices.
+            if (f == null)
+                l.Paragraph(T("Looking for the devices that use this driver."));
+            else
+            {
+                AddDriverDevices(f, l, total);
+                AddDriverFile(f, l);
+            }
+
+            l.Paragraph(T("{0}Updates by itself while this panel is open.",
+                    md.Drivers.Count == 0 ? "" : T("Measured at {0}. ", md.When.ToString("HH:mm:ss"))));
+            drawerItems = l;
+            drawer.SetItems(l, isNew);
+            ReadDriverDetails(name, f);
+        }
+
+        private void SetDriverActions(bool isNew, string name)
+        {
             if (isNew)
                 drawer.SetActions(new FlatButton(T("Device Manager"), (s, e) =>
                 {
@@ -321,7 +348,11 @@ namespace NumaDeck
                         }
                     }
                 }), new FlatButton(T("Copy everything"), (s, e) => CopyToClipboard()));
-            // Now.
+        }
+
+        /// <summary>Returns the use of the driver, in percent of one core.</summary>
+        private double AddDriverLoad(string name, Measurement md, double b, DetailsList l)
+        {
             var d1 = new List<double>();
             var d2 = new List<double>();
             var where = new List<KeyValuePair<int, double>>();
@@ -344,84 +375,81 @@ namespace NumaDeck
 
             where.Sort((x, y) => y.Value.CompareTo(x.Value));
             l.Heading(T("Now"), T("100% = one whole core"));
-            pair(T("What it does"), DriverDetails.PurposeOf(name));
+            l.Pair(T("What it does"), DriverDetails.PurposeOf(name));
             l.Pair(T("Uses"), total <= 0 ? T("Nothing in the last measurement") : T("{0} of one core", FormatPercent(total)),
                 total >= 25 ? Theme.Amber : Theme.Text);
             if (where.Count > 0)
-                pair(T("Mostly on core"),
+                l.Pair(T("Mostly on core"),
                     string.Join(", ", where.GetRange(0,
                         Math.Min(4, where.Count)).ConvertAll(x => x.Key + " (" + FormatPercent(x.Value) + ")").ToArray()));
             l.Grid(d1.ToArray(), d2.ToArray());
-            var histogram = CoreProfiler.HistoryOf(name);
-            if (histogram != null && histogram.Length > 1)
+
+            return total;
+        }
+
+        private void AddDriverDevices(DriverDetails f, DetailsList l, double total)
+        {
+            int link = f.Devices.FindAll(x => x.IsStarted).Count, idleControllers = 0;
+            l.Heading(T("Devices it serves"), f.Devices.Count == 0
+                    ? null
+                    : link + (link == 1 ? T(" active") : T(" active|plural"))
+                        + (f.Devices.Count > link ? T(", {0} not working", f.Devices.Count - link) : ""));
+            int n = 0;
+            foreach (var a in f.Devices)
             {
-                l.Heading(T("Use over the last measurements"), T("Top = one whole core"));
-                l.Add(new DrawerItem { Kind = BlockKind.History, Values = histogram, Color = Theme.Amber });
+                var attached = new List<string>();
+                a.CollectAttached(attached);
+                if (f.IsLegacyUsb && a.IsStarted && attached.Count == 0)
+                    idleControllers++;
+                if (++n > 10)
+                    continue;
+                string id = a.Id;
+                l.Row(a.Name, a.State + (a.Location == null ? "" : ", " + a.Location), a.IsStarted ? T("Active") : T("Inactive"),
+                    a.IsStarted ? Theme.GameColor : Theme.Muted, icon: "", onClick: () => OpenDeviceProperties(id));
+                l.Pair(T("Interrupt"), DriverDetails.DescribeInterrupt(a));
+                if (attached.Count > 0)
+                    l.Pair(T("Connected to it"),
+                        string.Join(", ", attached.GetRange(0, Math.Min(8, attached.Count)).ToArray())
+                            + (attached.Count > 8 ? T(" and {0} more", attached.Count - 8) : ""));
+                else if (a.HasHub || f.IsLegacyUsb && a.IsStarted)
+                    l.Pair(T("Connected to it"), T("Nothing, just the motherboard's internal hub"));
             }
 
-            // Devices.
-            if (f == null)
-                l.Paragraph(T("Looking for the devices that use this driver."));
-            else
-            {
-                int link = f.Devices.FindAll(x => x.IsStarted).Count, idleControllers = 0;
-                l.Heading(T("Devices it serves"), f.Devices.Count == 0
-                        ? null
-                        : link + (link == 1 ? T(" active") : T(" active|plural"))
-                            + (f.Devices.Count > link ? T(", {0} not working", f.Devices.Count - link) : ""));
-                int n = 0;
-                foreach (var a in f.Devices)
-                {
-                    var attached = new List<string>();
-                    a.CollectAttached(attached);
-                    if (f.IsLegacyUsb && a.IsStarted && attached.Count == 0)
-                        idleControllers++;
-                    if (++n > 10)
-                        continue;
-                    string id = a.Id;
-                    l.Row(a.Name, a.State + (a.Location == null ? "" : ", " + a.Location), a.IsStarted ? T("Active") : T("Inactive"),
-                        a.IsStarted ? Theme.GameColor : Theme.Muted, icon: "", onClick: () => OpenDeviceProperties(id));
-                    pair(T("Interrupt"), DriverDetails.DescribeInterrupt(a));
-                    if (attached.Count > 0)
-                        pair(T("Connected to it"),
-                            string.Join(", ", attached.GetRange(0, Math.Min(8, attached.Count)).ToArray())
-                                + (attached.Count > 8 ? T(" and {0} more", attached.Count - 8) : ""));
-                    else if (a.HasHub || f.IsLegacyUsb && a.IsStarted)
-                        pair(T("Connected to it"), T("Nothing, just the motherboard's internal hub"));
-                }
+            if (n > 10)
+                l.Paragraph(T("And {0} more.", n - 10));
+            l.Paragraph(n == 0 ? T("No device points directly to it. It is usually a part used by other drivers.")
+                    : T("Click a device to open its properties in Windows, where you can disable it, enable it or change its driver."));
+            if (total >= 25 && idleControllers > 0)
+                l.Paragraph(T("It uses CPU {0} nothing connected. To test, {1} and see if the chart drops. The USB ports attached to it stop working until you enable it again.",
+                        idleControllers == 1 ? T("on a controller that has") : T("on {0} controllers that have", idleControllers),
+                        idleControllers == 1 ? T("disable that controller") : T("disable them one at a time")), Theme.Amber);
+            else if (total >= 25)
+                l.Paragraph(T("That is a lot for a driver. It can be normal with a game or a file copy. With the PC idle, look for a newer driver or test without the device."),
+                    Theme.Amber);
+        }
 
-                if (n > 10)
-                    l.Paragraph(T("And {0} more.", n - 10));
-                l.Paragraph(n == 0 ? T("No device points directly to it. It is usually a part used by other drivers.")
-                        : T("Click a device to open its properties in Windows, where you can disable it, enable it or change its driver."));
-                if (total >= 25 && idleControllers > 0)
-                    l.Paragraph(T("It uses CPU {0} nothing connected. To test, {1} and see if the chart drops. The USB ports attached to it stop working until you enable it again.",
-                            idleControllers == 1 ? T("on a controller that has") : T("on {0} controllers that have", idleControllers),
-                            idleControllers == 1 ? T("disable that controller") : T("disable them one at a time")), Theme.Amber);
-                else if (total >= 25)
-                    l.Paragraph(T("That is a lot for a driver. It can be normal with a game or a file copy. With the PC idle, look for a newer driver or test without the device."),
-                        Theme.Amber);
-                l.Heading(T("Who it is"));
-                pair(T("Company"), f.Company);
-                pair(T("Product"), f.Product);
-                pair(T("File version"), f.Version);
-                pair(T("Driver package"),
-                    f.PackageVersion == null
-                        ? null
-                        : f.PackageVersion + (f.PackageDate == null ? "" : T(", from {0}", f.PackageDate))
-                            + (f.Provider == null ? "" : ", " + f.Provider));
-                pair(T("File"), f.Path ?? T("Not found"));
-                if (f.Size > 0)
-                    pair(T("Size and date"), FormatMegabytes(f.Size / 1048576.0) + ", " + f.FileDate.ToString("dd/MM/yyyy"));
-                pair(T("Service"), f.Service == null ? null : f.Service + (f.ServiceName == null ? "" : " (" + f.ServiceName + ")"));
-                pair(T("Starts"), f.StartMode);
-                pair(T("In memory"), f.IsLoaded ? T("Yes") : T("No, Windows has unloaded it"));
-            }
+        private static void AddDriverFile(DriverDetails f, DetailsList l)
+        {
+            l.Heading(T("Who it is"));
+            l.Pair(T("Company"), f.Company);
+            l.Pair(T("Product"), f.Product);
+            l.Pair(T("File version"), f.Version);
+            l.Pair(T("Driver package"),
+                f.PackageVersion == null
+                    ? null
+                    : f.PackageVersion + (f.PackageDate == null ? "" : T(", from {0}", f.PackageDate))
+                        + (f.Provider == null ? "" : ", " + f.Provider));
+            l.Pair(T("File"), f.Path ?? T("Not found"));
+            if (f.Size > 0)
+                l.Pair(T("Size and date"), FormatMegabytes(f.Size / 1048576.0) + ", " + f.FileDate.ToString("dd/MM/yyyy"));
+            l.Pair(T("Service"), f.Service == null ? null : f.Service + (f.ServiceName == null ? "" : " (" + f.ServiceName + ")"));
+            l.Pair(T("Starts"), f.StartMode);
+            l.Pair(T("In memory"), f.IsLoaded ? T("Yes") : T("No, Windows has unloaded it"));
+        }
 
-            l.Paragraph(T("{0}Updates by itself while this panel is open.",
-                    md.Drivers.Count == 0 ? "" : T("Measured at {0}. ", md.When.ToString("HH:mm:ss"))));
-            drawerItems = l;
-            drawer.SetItems(l, isNew);
+        /// <summary>Reads the slow part in the background and shows it when it arrives.</summary>
+        private void ReadDriverDetails(string name, DriverDetails f)
+        {
             if (loadingDriver || f != null && (DateTime.Now - f.When).TotalSeconds < 5)
                 return;
             loadingDriver = true;

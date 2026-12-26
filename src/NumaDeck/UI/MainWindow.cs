@@ -109,6 +109,33 @@ namespace NumaDeck
             if (startupEnabled)
                 StartupTask.SetEnabled(true);
             lassoRules = lassoGames.Read().Count;
+            var names = BuildPages();
+            BuildBanner();
+            BuildHeader();
+            BuildNavigation(names);
+            Controls.Add(pageHost);
+            Controls.Add(banner);
+            Controls.Add(header);
+            Controls.Add(sideNav);
+            LayoutHeader();
+            BuildTrayIcon();
+            if (!this.engine.CanSplit)
+            {
+                pauseButton.Visible = false;
+                this.engine.Log.Add(LogKind.Notice,
+                    T("Physical processors: {0}. Splitting by CPU needs two. Here the program only observes and changes no process.",
+                        this.engine.Cpu.SocketMasks.Count));
+            }
+            else
+                this.engine.IsActive = true;
+            ShowSettings();
+            isBuilding = false;
+            ShowBanner();
+        }
+
+        /// <summary>Returns the names of the pages.</summary>
+        private string[] BuildPages()
+        {
             pageHost = new Panel
             {
                 Dock = DockStyle.Fill,
@@ -158,6 +185,12 @@ namespace NumaDeck
                     viewStack.RemoveAt(viewStack.Count - 1);
                 UpdateDrawer(true);
             };
+
+            return names;
+        }
+
+        private void BuildBanner()
+        {
             banner = new Panel
             {
                 Dock = DockStyle.Top,
@@ -186,6 +219,10 @@ namespace NumaDeck
                 LayoutBanner();
                 banner.Invalidate();
             };
+        }
+
+        private void BuildHeader()
+        {
             header = new Panel
             {
                 Dock = DockStyle.Top,
@@ -195,6 +232,10 @@ namespace NumaDeck
             pauseButton = new FlatButton(T("Pause"), (s, e) => TogglePause());
             measureButton = new FlatButton(T("Measure where each one runs"), (s, e) => MeasureNow());
             header.Controls.AddRange(new Control[] { titleLabel, subtitleLabel, pauseButton, measureButton, measureTip });
+        }
+
+        private void BuildNavigation(string[] names)
+        {
             sideNav = new SideNav(names)
             {
                 Dock = DockStyle.Left,
@@ -203,11 +244,10 @@ namespace NumaDeck
             };
             sideNav.PageSelected += GoToPage;
             header.Resize += (s, e) => LayoutHeader();
-            Controls.Add(pageHost);
-            Controls.Add(banner);
-            Controls.Add(header);
-            Controls.Add(sideNav);
-            LayoutHeader();
+        }
+
+        private void BuildTrayIcon()
+        {
             var menu = DarkMenu.Create();
             menu.Items.Add(T("Open"), null, (s, e) => BringUp());
             menu.Items.Add(T("Pause or resume"), null, (s, e) => TogglePause());
@@ -221,18 +261,6 @@ namespace NumaDeck
             icon.Icon = Icon;
             icon.Visible = true;
             icon.DoubleClick += (s, e) => BringUp();
-            if (!this.engine.CanSplit)
-            {
-                pauseButton.Visible = false;
-                this.engine.Log.Add(LogKind.Notice,
-                    T("Physical processors: {0}. Splitting by CPU needs two. Here the program only observes and changes no process.",
-                        this.engine.Cpu.SocketMasks.Count));
-            }
-            else
-                this.engine.IsActive = true;
-            ShowSettings();
-            isBuilding = false;
-            ShowBanner();
         }
 
         private void LayoutHeader()

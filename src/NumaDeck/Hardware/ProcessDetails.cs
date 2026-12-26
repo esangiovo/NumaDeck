@@ -83,6 +83,49 @@ namespace NumaDeck
             string parentName = null;
             var names = new Dictionary<uint, string>();
             IntPtr s = NativeMethods.CreateToolhelp32Snapshot(2, 0);
+            parent = ReadParentAndNames(pid, f, parent, names, s);
+
+            if (!f.IsAlive)
+                return f;
+            IntPtr h = NativeMethods.OpenProcess(0x0400, false, pid);
+            if (h == IntPtr.Zero)
+                h = NativeMethods.OpenProcess(NativeMethods.QUERY, false, pid);
+            long created = 0;
+            if (h != IntPtr.Zero)
+            {
+                try
+                {
+                    created = ReadCounters(pid, before, f, h);
+                }
+                finally
+                {
+                    NativeMethods.CloseHandle(h);
+                }
+            }
+
+            // The parent id may have been reused by another program: check which one started first.
+            if (parent != 0 && names.TryGetValue(parent, out parentName))
+            {
+                IntPtr hp = NativeMethods.OpenProcess(NativeMethods.QUERY, false, parent);
+                long c, x, k, u;
+                bool ok = hp != IntPtr.Zero && NativeMethods.GetProcessTimes(hp, out c, out x, out k, out u) && c <= created;
+                if (hp != IntPtr.Zero)
+                    NativeMethods.CloseHandle(hp);
+                f.Parent = ok ? parentName + " (PID " + parent + ")" : null;
+            }
+
+            if (f.Parent == null)
+                f.Parent = T("Already closed");
+            ReadFileDescription(pid, path, before, f);
+
+            f.Network = Try(() => CountConnections(pid), -1);
+            ReadThreadNames(threads, f);
+
+            return f;
+        }
+
+        private static uint ReadParentAndNames(uint pid, ProcessDetails f, uint parent, Dictionary<uint, string> names, IntPtr s)
+        {
             if (s != new IntPtr(-1))
             {
                 var e = new NativeMethods.PROCESSENTRY32();
@@ -105,92 +148,74 @@ namespace NumaDeck
                 NativeMethods.CloseHandle(s);
             }
 
-            if (!f.IsAlive)
-                return f;
-            IntPtr h = NativeMethods.OpenProcess(0x0400, false, pid);
-            if (h == IntPtr.Zero)
-                h = NativeMethods.OpenProcess(NativeMethods.QUERY, false, pid);
-            long created = 0;
-            if (h != IntPtr.Zero)
+            return parent;
+        }
+
+        private static long ReadCounters(uint pid, ProcessDetails before, ProcessDetails f, IntPtr h)
+        {
+            long created;
+            long x, k, u;
+            if (NativeMethods.GetProcessTimes(h, out created, out x, out k, out u))
             {
-                try
+                f.CpuTime = TimeSpan.FromTicks(k + u);
+                if (created > 0)
+                    f.StartedAt = DateTime.FromFileTime(created);
+            }
+
+            var m = new long[10];
+            m[0] = 80;
+            if (K32GetProcessMemoryInfo(h, m, 80))
+            {
+                f.PeakRam = m[1] / 1048576.0;
+                f.Ram = m[2] / 1048576.0;
+                f.PrivateMemory = m[9] / 1048576.0;
+            }
+
+            var io = new ulong[6];
+            if (GetProcessIoCounters(h, io))
+            {
+                f.readBytes = (long)io[3];
+                f.writtenBytes = (long)io[4];
+                f.TotalRead = io[3] / 1048576.0;
+                f.TotalWritten = io[4] / 1048576.0;
+                if (before != null && before.Pid == pid)
                 {
-                    long x, k, u;
-                    if (NativeMethods.GetProcessTimes(h, out created, out x, out k, out u))
+                    double t = (f.ReadAt - before.ReadAt).TotalSeconds;
+                    if (t > 0.5)
                     {
-                        f.CpuTime = TimeSpan.FromTicks(k + u);
-                        if (created > 0)
-                            f.StartedAt = DateTime.FromFileTime(created);
+                        f.ReadRate = Math.Max(0, (f.readBytes - before.readBytes) / 1048576.0 / t);
+                        f.WriteRate = Math.Max(0, (f.writtenBytes - before.writtenBytes) / 1048576.0 / t);
                     }
-
-                    var m = new long[10];
-                    m[0] = 80;
-                    if (K32GetProcessMemoryInfo(h, m, 80))
-                    {
-                        f.PeakRam = m[1] / 1048576.0;
-                        f.Ram = m[2] / 1048576.0;
-                        f.PrivateMemory = m[9] / 1048576.0;
-                    }
-
-                    var io = new ulong[6];
-                    if (GetProcessIoCounters(h, io))
-                    {
-                        f.readBytes = (long)io[3];
-                        f.writtenBytes = (long)io[4];
-                        f.TotalRead = io[3] / 1048576.0;
-                        f.TotalWritten = io[4] / 1048576.0;
-                        if (before != null && before.Pid == pid)
-                        {
-                            double t = (f.ReadAt - before.ReadAt).TotalSeconds;
-                            if (t > 0.5)
-                            {
-                                f.ReadRate = Math.Max(0, (f.readBytes - before.readBytes) / 1048576.0 / t);
-                                f.WriteRate = Math.Max(0, (f.writtenBytes - before.writtenBytes) / 1048576.0 / t);
-                            }
-                        }
-                    }
-
-                    GetProcessHandleCount(h, out f.Handles);
-                    f.Priority = PriorityName(GetPriorityClass(h));
-                    int v = -1, r;
-                    if (NtQueryInformationProcess(h, 33, ref v, 4, out r) == 0)
-                        f.Disk = v == 0 ? T("Very low") : v == 1 ? T("Low") : v == 2 ? T("Normal") : T("High");
-                    var mp = new int[1];
-                    if (GetProcessInformation(h, 0, mp, 4) && mp[0] >= 1 && mp[0] <= 5)
-                        f.Memory = char.ToUpper(ProcessRule.MemoryNames[mp[0]][0]) + ProcessRule.MemoryNames[mp[0]].Substring(1);
-                    f.CommandLine = Try(() => ReadCommandLine(h), null);
-                    IntPtr tk;
-                    if (NativeMethods.OpenProcessToken(h, 8, out tk))
-                    {
-                        f.User = Try(() =>
-                        {
-                            using (var w = new WindowsIdentity(tk))
-                                return w.Name;
-                        }, null);
-                        int el, z;
-                        f.IsElevated = GetTokenInformation(tk, 20, out el, 4, out z) && el != 0;
-                        NativeMethods.CloseHandle(tk);
-                    }
-                }
-                finally
-                {
-                    NativeMethods.CloseHandle(h);
                 }
             }
 
-            // The parent id may have been reused by another program: check which one started first.
-            if (parent != 0 && names.TryGetValue(parent, out parentName))
+            GetProcessHandleCount(h, out f.Handles);
+            f.Priority = PriorityName(GetPriorityClass(h));
+            int v = -1, r;
+            if (NtQueryInformationProcess(h, 33, ref v, 4, out r) == 0)
+                f.Disk = v == 0 ? T("Very low") : v == 1 ? T("Low") : v == 2 ? T("Normal") : T("High");
+            var mp = new int[1];
+            if (GetProcessInformation(h, 0, mp, 4) && mp[0] >= 1 && mp[0] <= 5)
+                f.Memory = char.ToUpper(ProcessRule.MemoryNames[mp[0]][0]) + ProcessRule.MemoryNames[mp[0]].Substring(1);
+            f.CommandLine = Try(() => ReadCommandLine(h), null);
+            IntPtr tk;
+            if (NativeMethods.OpenProcessToken(h, 8, out tk))
             {
-                IntPtr hp = NativeMethods.OpenProcess(NativeMethods.QUERY, false, parent);
-                long c, x, k, u;
-                bool ok = hp != IntPtr.Zero && NativeMethods.GetProcessTimes(hp, out c, out x, out k, out u) && c <= created;
-                if (hp != IntPtr.Zero)
-                    NativeMethods.CloseHandle(hp);
-                f.Parent = ok ? parentName + " (PID " + parent + ")" : null;
+                f.User = Try(() =>
+                {
+                    using (var w = new WindowsIdentity(tk))
+                        return w.Name;
+                }, null);
+                int el, z;
+                f.IsElevated = GetTokenInformation(tk, 20, out el, 4, out z) && el != 0;
+                NativeMethods.CloseHandle(tk);
             }
 
-            if (f.Parent == null)
-                f.Parent = T("Already closed");
+            return created;
+        }
+
+        private static void ReadFileDescription(uint pid, string path, ProcessDetails before, ProcessDetails f)
+        {
             if (before != null && before.Pid == pid && before.Version != null)
             {
                 f.Company = before.Company;
@@ -211,8 +236,10 @@ namespace NumaDeck
                     }, 0);
                 f.Services = Try(() => ReadServices(pid), null);
             }
+        }
 
-            f.Network = Try(() => CountConnections(pid), -1);
+        private static void ReadThreadNames(IEnumerable<uint> threads, ProcessDetails f)
+        {
             foreach (var t in threads)
             {
                 IntPtr ht = OpenThread(0x0800, false, t);
@@ -237,8 +264,6 @@ namespace NumaDeck
                     NativeMethods.CloseHandle(ht);
                 }
             }
-
-            return f;
         }
 
         private static string ReadCommandLine(IntPtr h)

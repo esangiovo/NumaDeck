@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.Text;
 using static NumaDeck.Localizer;
 
@@ -10,112 +11,138 @@ namespace NumaDeck
     /// </summary>
     internal static class MiniJson
     {
+        /// <summary>
+        /// Reads the value at position i: Dictionary, List, string, double, bool or null. Moves i past it.
+        /// </summary>
         public static object Parse(string s, ref int i)
         {
             SkipSpaces(s, ref i);
             if (i >= s.Length)
                 return null;
-            char c = s[i];
-            if (c == '{')
+            switch (s[i])
             {
-                var d = new Dictionary<string, object>();
+                case '{':
+                    return ParseObject(s, ref i);
+                case '[':
+                    return ParseList(s, ref i);
+                case '"':
+                    return ParseString(s, ref i);
+                default:
+                    return ParseWord(s, ref i);
+            }
+        }
+
+        private static Dictionary<string, object> ParseObject(string s, ref int i)
+        {
+            var result = new Dictionary<string, object>();
+            i++;
+            while (HasMore(s, ref i, '}'))
+            {
+                if (s[i] != '"')
+                    throw Unexpected();
+                string key = ParseString(s, ref i);
+                SkipSpaces(s, ref i);
+                if (i >= s.Length || s[i] != ':')
+                    throw Unexpected();
                 i++;
-                for (;;)
+                result[key] = Parse(s, ref i);
+            }
+
+            return result;
+        }
+
+        private static List<object> ParseList(string s, ref int i)
+        {
+            var result = new List<object>();
+            i++;
+            while (HasMore(s, ref i, ']'))
+                result.Add(Parse(s, ref i));
+            return result;
+        }
+
+        /// <summary>Skips spaces and commas. False at the closing character, which is also skipped.</summary>
+        private static bool HasMore(string s, ref int i, char closing)
+        {
+            while (i < s.Length && (char.IsWhiteSpace(s[i]) || s[i] == ','))
+                i++;
+            if (i >= s.Length)
+                throw Unexpected();
+            if (s[i] != closing)
+                return true;
+            i++;
+            return false;
+        }
+
+        private static string ParseString(string s, ref int i)
+        {
+            var result = new StringBuilder();
+            for (i++; i < s.Length; i++)
+            {
+                if (s[i] == '"')
                 {
-                    SkipSpaces(s, ref i);
-                    if (i >= s.Length)
-                        return d;
-                    if (s[i] == '}')
-                    {
-                        i++;
-                        return d;
-                    }
-
-                    if (s[i] == ',')
-                    {
-                        i++;
-                        continue;
-                    }
-
-                    var k = Parse(s, ref i) as string;
-                    SkipSpaces(s, ref i);
-                    if (k == null || i >= s.Length || s[i] != ':')
-                        throw new FormatException(T("unexpected answer from the site"));
                     i++;
-                    d[k] = Parse(s, ref i);
+                    return result.ToString();
                 }
-            }
 
-            if (c == '[')
-            {
-                var l = new List<object>();
-                i++;
-                for (;;)
+                if (s[i] != '\\')
                 {
-                    SkipSpaces(s, ref i);
-                    if (i >= s.Length)
-                        return l;
-                    if (s[i] == ']')
-                    {
-                        i++;
-                        return l;
-                    }
-
-                    if (s[i] == ',')
-                    {
-                        i++;
-                        continue;
-                    }
-
-                    int previousIndex = i;
-                    l.Add(Parse(s, ref i));
-                    if (i == previousIndex)
-                        throw new FormatException(T("unexpected answer from the site"));
+                    result.Append(s[i]);
+                    continue;
                 }
+
+                i++;
+                if (i < s.Length)
+                    result.Append(ParseEscape(s, ref i));
             }
 
-            if (c == '"')
+            throw Unexpected();
+        }
+
+        private static char ParseEscape(string s, ref int i)
+        {
+            switch (s[i])
             {
-                var b = new StringBuilder();
-                i++;
-                while (i < s.Length && s[i] != '"')
-                {
-                    if (s[i] == '\\' && i + 1 < s.Length)
-                    {
-                        i++;
-                        char e = s[i];
-                        if (e == 'u' && i + 4 < s.Length)
-                        {
-                            b.Append((char)Convert.ToInt32(s.Substring(i + 1, 4), 16));
-                            i += 4;
-                        }
-                        else
-                            b.Append(e == 'n' ? '\n' : e == 't' ? '\t' : e == 'r' ? '\r' : e == 'b' || e == 'f' ? ' ' : e);
-                    }
-                    else
-                        b.Append(s[i]);
-                    i++;
-                }
-
-                i++;
-                return b.ToString();
+                case 'n':
+                    return '\n';
+                case 't':
+                    return '\t';
+                case 'r':
+                    return '\r';
+                case 'b':
+                case 'f':
+                    return ' ';
+                case 'u':
+                    ushort code;
+                    if (i + 4 >= s.Length
+                        || !ushort.TryParse(s.Substring(i + 1, 4), NumberStyles.AllowHexSpecifier, CultureInfo.InvariantCulture, out code))
+                        throw Unexpected();
+                    i += 4;
+                    return (char)code;
+                default:
+                    return s[i];
             }
+        }
 
-            int z = i;
+        /// <summary>true, false, null or a number.</summary>
+        private static object ParseWord(string s, ref int i)
+        {
+            int start = i;
             while (i < s.Length && ",]} \r\n\t".IndexOf(s[i]) < 0)
                 i++;
-            string v = s.Substring(z, i - z);
-            double x;
-            if (v == "true")
+            string word = s.Substring(start, i - start);
+            double number;
+            if (word == "true")
                 return true;
-            if (v == "false")
+            if (word == "false")
                 return false;
-            if (v == "null")
+            if (word == "null")
                 return null;
-            if (double.TryParse(v, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out x))
-                return x;
-            throw new FormatException(T("unexpected answer from the site"));
+            if (double.TryParse(word, NumberStyles.Float, CultureInfo.InvariantCulture, out number))
+                return number;
+            throw Unexpected();
         }
+
+        private static FormatException Unexpected() => new FormatException(T("unexpected answer from the site"));
 
         private static void SkipSpaces(string s, ref int i)
         {
