@@ -12,8 +12,8 @@ namespace NumaDeck
     /// </summary>
     internal class DiskEvents
     {
-        /// <summary>EVENT_TRACE_FLAG_DISK_IO and EVENT_TRACE_FLAG_FILE_IO.</summary>
-        public const int TraceFlags = 0x100 | 0x02000000;
+        /// <summary>EVENT_TRACE_FLAG_DISK_IO and EVENT_TRACE_FLAG_FILE_IO_INIT.</summary>
+        public const int TraceFlags = 0x100 | 0x04000000;
 
         private const uint SystemPid = 4;
 
