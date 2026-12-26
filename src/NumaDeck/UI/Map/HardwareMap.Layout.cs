@@ -155,20 +155,56 @@ namespace NumaDeck
                         DrawTraces(g, new PointF(b.Right, b.Y + ah / 2f), new PointF(xc, b.Y + ah / 2f), 8,
                             Mix(Theme.Line, ColorOfCpu(r.Cpu), 0.45), false);
                 }
+                else if (n > 1)
+                {
+                    PaintSharedRam(g, r, chip, wr, xc);
+                    continue;
+                }
                 else
                 {
                     int ah = Math.Min(h - Px(20), Px(330));
                     b = new Rectangle(0, (h - ah) / 2, wr, ah);
-                    for (int i = 0; i < n; i++)
-                    {
-                        float y = Math.Max(b.Y + Px(30), Math.Min(b.Bottom - Px(30), chip[i].Y + chip[i].Height / 2f));
-                        DrawTraces(g, new PointF(b.Right, y), new PointF(xc, chip[i].Y + chip[i].Height / 2f), 6,
-                            Mix(Theme.Line, ColorOfCpu(i), 0.45), false);
-                    }
+                    // The only processor takes the whole height, so the middle of one is the middle of the other.
+                    float y = chip[0].Y + chip[0].Height / 2f;
+                    DrawTraces(g, new PointF(b.Right, y), new PointF(xc, y), 6, Mix(Theme.Line, ColorOfCpu(0), 0.45), false);
                 }
 
                 PaintRam(g, b, r);
             }
+        }
+
+        /// <summary>
+        /// With NUMA off the RAM is a single pool: one frame, with the slots of each CPU still next to it and the numbers in between.
+        /// </summary>
+        private void PaintSharedRam(Graphics g, NodeMemory memory, Rectangle[] chip, int width, int processorsX)
+        {
+            RamView view;
+            scene.Modules.TryGetValue(memory.Cpu, out view);
+            int margin = Px(8), textHeight = Px(view != null && view.Warning != null ? 137 : 118), step = chip[1].Y - chip[0].Y;
+            var groups = new Rectangle[chip.Length];
+            for (int i = 0; i < chip.Length; i++)
+            {
+                int height = Math.Min(Px(190), Math.Min(chip[i].Height - margin * 2, step - textHeight - margin));
+                groups[i] = new Rectangle(margin, chip[i].Y + (chip[i].Height - height) / 2, width - margin * 2, height);
+            }
+
+            var frame = Rectangle.FromLTRB(0, groups[0].Y - margin, width, groups[groups.Length - 1].Bottom + margin);
+            using (var path = Theme.RoundedPath(frame, Px(16)))
+            using (var pen = new Pen(Theme.Line, Theme.Scale * 1.4f))
+                g.DrawPath(pen, path);
+            for (int i = 0; i < chip.Length; i++)
+            {
+                float y = groups[i].Y + groups[i].Height / 2f;
+                bool isKnown = view != null && view.MaxChannels > 0;
+                int channels = isKnown ? Math.Max(1, view.MaxChannels / chip.Length) : 4;
+                DrawTraces(g, new PointF(width, y), new PointF(processorsX, y), channels, Mix(Theme.Line, ColorOfCpu(i), 0.8), false,
+                    isKnown ? view.Channels / chip.Length : channels, Px(13), 2.6f);
+                PaintModules(g, groups[i], view != null && i < view.ModulesByCpu.Count ? view.ModulesByCpu[i] : null, memory, Theme.Muted);
+            }
+
+            int top = groups[0].Bottom, bottom = groups[1].Y;
+            PaintRamText(g, new Rectangle(margin, top + (bottom - top - textHeight) / 2, width - margin - Px(2), textHeight), memory, view);
+            AddRamZone(new Rectangle(0, frame.Y, processorsX, frame.Height), memory, view);
         }
 
         private void AddGpuLinks(Graphics g, Rectangle[] chip, Dictionary<GpuView, Rectangle> gpus)

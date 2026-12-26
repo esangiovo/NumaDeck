@@ -129,8 +129,9 @@ namespace NumaDeck
         private static string FormatChannels(int uses, int max)
             => uses == max ? max + (max == 1 ? T(" channel") : T(" channels")) : T("{0} of {1} channels", uses, max);
 
-        private RamView BuildRamView(int cpu)
+        private RamView BuildRamView(NodeMemory memory)
         {
+            int cpu = memory.Cpu;
             if (cpu >= 0 && engine.Cpu.SocketMasks.Count > 1 && !machine.KnowsModuleCpu)
                 return null;
             var l = machine.ModulesOf(cpu);
@@ -152,6 +153,10 @@ namespace NumaDeck
                 : ch.Count + (ch.Count == 1 ? T(" module") : T(" modules"));
             foreach (var p in l)
                 v.Modules.Add(p.IsPopulated);
+            int cpus = engine.Cpu.SocketMasks.Count;
+            for (int i = 0; cpu < 0 && i < cpus; i++)
+                v.ModulesByCpu.Add(machine.KnowsModuleCpu ? machine.ModulesOf(i).ConvertAll(p => p.IsPopulated)
+                    : v.Modules.GetRange(v.Modules.Count * i / cpus, v.Modules.Count * (i + 1) / cpus - v.Modules.Count * i / cpus));
             v.Tip = T("{0}Speed in use: {1}\nModule's rated speed: {2}\nTimings in use: {3}\nRated timings: {4}\n\nClick to see each module",
                 uses > 0 ? T("Channels in use: {0} of {1}\n", uses, max) : "", speed > 0 ? speed + " MT/s" : T("not reported"),
                 ratedSpeed > 0 ? ratedSpeed + " MT/s" : T("not reported"),
@@ -160,6 +165,15 @@ namespace NumaDeck
                     ?? machine.SpdTimings
                     ?? MachineInfo.JedecTimings(ch[0].Kind, speed)
                     ?? T("not reported|plural"));
+            int installed = 0;
+            l.ForEach(p => installed += p.Megabytes);
+            if (cpus > 1 && MachineInfo.IsMemoryMissing(installed / 1024.0, memory.Total))
+            {
+                v.Warning = T("{0} GB out of use", (installed / 1024.0 - memory.Total).ToString("0"));
+                v.Tip = T("The modules add up to {0} GB, but Windows only sees {1} GB. In the BIOS, check whether memory mirroring is on and whether every module is detected.",
+                    (installed / 1024.0).ToString("0"), memory.Total.ToString("0")) + "\n\n" + v.Tip;
+            }
+
             return v;
         }
 
@@ -176,7 +190,7 @@ namespace NumaDeck
                 t.Add("  x" + x.Lanes + "  " + x.Name);
             }
 
-            return T("\n\nPCIe lanes in use: {0}{1}\n{2}", s, machine.LanesPerCpu > 0 ? " de " + machine.LanesPerCpu : "",
+            return T("\n\nPCIe lanes in use: {0}{1}\n{2}", s, machine.LanesPerCpu > 0 ? " / " + machine.LanesPerCpu : "",
                 string.Join("\n", t.ToArray()));
         }
 
@@ -219,7 +233,7 @@ namespace NumaDeck
             c.Ram = le.Ram;
             foreach (var rm in le.Ram)
             {
-                var rv = BuildRamView(rm.Cpu);
+                var rv = BuildRamView(rm);
                 if (rv != null)
                     c.Modules[rm.Cpu] = rv;
             }
@@ -456,7 +470,7 @@ namespace NumaDeck
             var g = engine.GamesGpu;
             if (n > 1)
                 l.Add(new StatusItem { Label = "NUMA", Value = numa ? T("On") : T("Off in the BIOS"), Level = numa ? 1 : 2,
-                    Weight = numa ? 0.7 : 1,
+                    Weight = numa ? 0.7 : 1.1,
                     Tip = numa ? T("Each CPU has its own RAM. Windows tries to give the game the memory next to its CPU.")
                         : T("The RAM is interleaved between the CPUs, so the map shows a single block.\nEnable NUMA in the BIOS so each CPU uses the memory closest to it.") });
             AddProtections(l);

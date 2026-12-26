@@ -78,5 +78,14 @@ namespace NumaDeck.Tests
             });
             Assert.Equal("\nProcessor\n  Model: Xeon\n  AVX2\n", list.ToText().Replace("\r", ""));
         }
+
+        [Theory]
+        [InlineData(256, 255.9, false)]
+        [InlineData(256, 128, true)] // Mirroring
+        [InlineData(256, 0, false)] // Not read
+        public void NoticesWhenWindowsSeesLessMemory(double installed, double visible, bool expected)
+        {
+            Assert.Equal(expected, MachineInfo.IsMemoryMissing(installed, visible));
+        }
     }
 }

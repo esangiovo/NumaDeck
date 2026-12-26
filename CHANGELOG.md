@@ -1,5 +1,20 @@
 # Changelog
 
+## 5.5.1
+
+- **RAM with NUMA off:** the map keeps the slots next to each processor, inside a single frame, instead of a loose block with curved lines.
+- **Missing memory:** warns when Windows sees much less RAM than the modules add up to, as with memory mirroring.
+
+### Em português
+
+- **RAM com o NUMA desligado:** o mapa mantém os pentes ao lado de cada processador, em uma moldura só, no lugar do bloco solto com linhas curvas.
+- **Memória faltando:** avisa quando o Windows enxerga bem menos RAM do que os pentes somam, como no espelhamento de memória.
+
+### Which file to download
+
+`NumaDeck-Setup.exe` is the installer, the best choice for most people. `NumaDeck.exe` is the portable program. Neither is digitally signed
+yet, so Windows may show a warning.
+
 ## 5.5.0
 
 - **TPM, Secure Boot and HVCI on the map:** the band at the top shows which ones are on. Point at it for details, or click it to open the About

@@ -155,98 +155,97 @@ namespace NumaDeck
 
         private void PaintRam(Graphics g, Rectangle r, NodeMemory v)
         {
-            Color k = v.Cpu < 0 ? Theme.Muted : ColorOfCpu(v.Cpu);
-            string a = v.Used.ToString("0"), b = T(" of {0} GB", v.Total.ToString("0"));
+            RamView view;
+            scene.Modules.TryGetValue(v.Cpu, out view);
+            int top = PaintRamText(g, r, v, view);
+            PaintModules(g, Rectangle.FromLTRB(r.X, top + Px(9), r.Right, r.Bottom), view == null ? null : view.Modules, v,
+                v.Cpu < 0 ? Theme.Muted : ColorOfCpu(v.Cpu));
+            AddRamZone(r, v, view);
+        }
+
+        /// <summary>Name, amount in use and up to three lines of details. Returns where the text ends.</summary>
+        private int PaintRamText(Graphics g, Rectangle r, NodeMemory v, RamView view)
+        {
+            bool isShared = v.Cpu < 0 && scene.Cpus.Count > 1;
+            string used = v.Used.ToString("0");
             DrawLabel(g, v.Cpu < 0 || scene.Cpus.Count < 2 ? "RAM" : T("{0} RAM", scene.Cpus[v.Cpu].Name), Theme.MediumFont, r.X, r.Y,
                 r.Width, Px(26), Theme.Text, false);
-            int la = Theme.MeasureWidth(a, Theme.NumberFont);
-            DrawLabel(g, a, Theme.NumberFont, r.X, r.Y + Px(26), la + Px(4), Px(36), Theme.Text, false);
-            DrawLabel(g, b, Theme.NormalFont, r.X + la, r.Y + Px(32), r.Width - la, Px(28), Theme.Muted, false);
-            if (v.Cpu < 0 && scene.Cpus.Count > 1)
-                DrawLabel(g, T("Shared between the CPUs"), Theme.SmallFont, r.X, r.Y + Px(60), r.Width, Px(20), Theme.Muted, false);
-            RamView rv;
-            scene.Modules.TryGetValue(v.Cpu, out rv);
-            int e = v.Cpu < 0 && scene.Cpus.Count > 1 ? 80 : 61;
-            if (rv != null)
+            int width = Theme.MeasureWidth(used, Theme.NumberFont);
+            DrawLabel(g, used, Theme.NumberFont, r.X, r.Y + Px(26), width + Px(4), Px(36), Theme.Text, false);
+            DrawLabel(g, T(" of {0} GB", v.Total.ToString("0")), Theme.NormalFont, r.X + width, r.Y + Px(32), r.Width - width, Px(28),
+                Theme.Muted, false);
+            int y = r.Y + Px(61);
+            Action<string, Color> add = (text, color) =>
             {
-                if (rv.Line1 != null)
-                {
-                    DrawLabel(g, rv.Line1, Theme.SmallFont, r.X, r.Y + Px(e), r.Width, Px(19),
-                        rv.HasEmptyChannels ? Theme.Amber : Theme.Muted, false);
-                    e += 19;
-                }
+                if (text == null)
+                    return;
+                DrawLabel(g, text, Theme.SmallFont, r.X, y, r.Width, Px(19), color, false);
+                y += Px(19);
+            };
+            add(isShared ? T("Shared between the CPUs") : null, Theme.Muted);
+            add(view == null ? null : view.Warning, Theme.Amber);
+            add(view == null ? null : view.Line1, view != null && view.HasEmptyChannels ? Theme.Amber : Theme.Muted);
+            add(view == null ? null : view.Line2, Theme.Muted);
+            return y;
+        }
 
-                if (rv.Line2 != null)
-                {
-                    DrawLabel(g, rv.Line2, Theme.SmallFont, r.X, r.Y + Px(e), r.Width, Px(19), Theme.Muted, false);
-                    e += 19;
-                }
-            }
-
-            var modules = rv == null || rv.Modules.Count == 0 ? new List<bool>
-            {
-                true,
-                true,
-                true,
-                true
-            }
-
-            : rv.Modules;
-            if (modules.Count > 8)
+        /// <summary>One bar for each slot, filled as much as the RAM.</summary>
+        /// <param name="slots">True for the slots with a module; null if unknown.</param>
+        private static void PaintModules(Graphics g, Rectangle r, List<bool> slots, NodeMemory v, Color color)
+        {
+            const int Cells = 8, MostSlots = 8;
+            var modules = slots == null || slots.Count == 0 ? new List<bool> { true, true, true, true } : slots;
+            if (modules.Count > MostSlots)
             {
                 modules = modules.FindAll(x => x);
-                if (modules.Count > 8)
-                    modules = modules.GetRange(0, 8);
+                if (modules.Count > MostSlots)
+                    modules = modules.GetRange(0, MostSlots);
             }
 
-            int y = r.Y + Px(e + 9), n = modules.Count, gp = Px(n > 4 ? 5 : 8), ph = Math.Min(Px(46), (r.Bottom - y - gp * (n - 1)) / n),
-                ch = 8;
-            if (ph < Px(8))
-            {
-                tipZones.Add(new KeyValuePair<Rectangle, string>(r, rv == null ? "" : rv.Tip));
+            int count = modules.Count, gap = Px(count > 4 ? 5 : 8), height = Math.Min(Px(46), (r.Height - gap * (count - 1)) / count);
+            if (height < Px(8))
                 return;
-            }
-
-            double filled = v.Total <= 0 ? 0 : v.Used / v.Total * ch;
-            for (int i = 0; i < n; i++)
+            double filled = v.Total <= 0 ? 0 : v.Used / v.Total * Cells;
+            for (int i = 0; i < count; i++)
             {
-                var p = new Rectangle(r.X, y + i * (ph + gp), r.Width - Px(4), ph);
+                var bar = new Rectangle(r.X, r.Y + i * (height + gap), r.Width - Px(4), height);
                 if (!modules[i])
                 {
-                    using (var nn = new Pen(Theme.Line))
-                    using (var gpuPath = Theme.RoundedPath(p, Px(6)))
-                        g.DrawPath(nn, gpuPath);
-                    if (ph >= Px(16))
-                        DrawLabel(g, T("Empty"), Theme.SmallFont, p.X + Px(8), p.Y, p.Width, p.Height, Theme.Hover, false);
+                    using (var pen = new Pen(Theme.Line))
+                    using (var path = Theme.RoundedPath(bar, Px(6)))
+                        g.DrawPath(pen, path);
+                    if (height >= Px(16))
+                        DrawLabel(g, T("Empty"), Theme.SmallFont, bar.X + Px(8), bar.Y, bar.Width, bar.Height, Theme.Hover, false);
                     continue;
                 }
 
-                DrawPins(g, new Rectangle(p.X, p.Y - Px(9), p.Width, p.Height + Px(18)), false, true, false, false);
-                Theme.FillRounded(g, p, Px(3), Theme.Panel);
-                float m = ph < Px(20) ? Px(4) : Px(6), w = (p.Width - Px(6) * (ch + 1)) / ch;
-                for (int j = 0; j < ch; j++)
+                DrawPins(g, new Rectangle(bar.X, bar.Y - Px(9), bar.Width, bar.Height + Px(18)), false, true, false, false);
+                Theme.FillRounded(g, bar, Px(3), Theme.Panel);
+                float margin = height < Px(20) ? Px(4) : Px(6), cellWidth = (bar.Width - Px(6) * (Cells + 1)) / Cells;
+                for (int j = 0; j < Cells; j++)
                 {
-                    double u = Math.Max(0, Math.Min(1, filled - j));
-                    var q = new RectangleF(p.X + Px(6) + j * (w + Px(6)), p.Y + m, w, p.Height - m * 2);
-                    using (var bb = new SolidBrush(Theme.Raised))
-                        g.FillRectangle(bb, q);
-                    if (u > 0)
-                    {
-                        using (var bb = new SolidBrush(Mix(Theme.Raised, k, 0.75)))
-                            g.FillRectangle(bb, q.X, q.Y, (float)(q.Width * u), q.Height);
-                    }
+                    double part = Math.Max(0, Math.Min(1, filled - j));
+                    var cell = new RectangleF(bar.X + Px(6) + j * (cellWidth + Px(6)), bar.Y + margin, cellWidth, bar.Height - margin * 2);
+                    using (var brush = new SolidBrush(Theme.Raised))
+                        g.FillRectangle(brush, cell);
+                    if (part <= 0)
+                        continue;
+                    using (var brush = new SolidBrush(Mix(Theme.Raised, color, 0.75)))
+                        g.FillRectangle(brush, cell.X, cell.Y, (float)(cell.Width * part), cell.Height);
                 }
             }
+        }
 
-            if (rv != null)
+        private void AddRamZone(Rectangle r, NodeMemory v, RamView view)
+        {
+            if (view != null)
                 hotspots.Add(new KeyValuePair<Rectangle, string>(r, "ram" + v.Cpu));
-            tipZones.Add(new KeyValuePair<Rectangle, string>(r,
-                (v.Cpu < 0 ? scene.Cpus.Count > 1
-                    ? T("The RAM is shared between the CPUs. With NUMA enabled in the BIOS, each CPU gets its own.")
-                    : T("RAM in use")
-                    : T("Memory attached to {0}. Windows tries to give each program the RAM of the CPU it runs on.",
-                        scene.Cpus[v.Cpu].Name))
-                    + (rv == null || rv.Tip == null ? "" : "\n\n" + rv.Tip)));
+            string text = v.Cpu >= 0
+                ? T("Memory attached to {0}. Windows tries to give each program the RAM of the CPU it runs on.", scene.Cpus[v.Cpu].Name)
+                : scene.Cpus.Count > 1
+                ? T("The RAM is shared between the CPUs. With NUMA enabled in the BIOS, each CPU gets its own.")
+                : T("RAM in use");
+            tipZones.Add(new KeyValuePair<Rectangle, string>(r, text + (view == null || view.Tip == null ? "" : "\n\n" + view.Tip)));
         }
 
         /// <summary>Load of the card as a ring, with the icon of its maker inside. Without the icon, the name.</summary>

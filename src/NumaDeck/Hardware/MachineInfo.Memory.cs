@@ -8,6 +8,11 @@ namespace NumaDeck
 {
     internal partial class MachineInfo
     {
+        /// <summary>
+        /// Windows always keeps a little for the hardware, so only a large difference counts. Mirroring, for example, hides half of the RAM.
+        /// </summary>
+        internal static bool IsMemoryMissing(double installedGb, double visibleGb) => visibleGb > 0 && visibleGb < installedGb * 0.8;
+
         private void ReadModules()
         {
             uint n = Firmware(0x52534D42, 0, null, 0);

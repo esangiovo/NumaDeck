@@ -99,6 +99,12 @@ namespace NumaDeck
 
             foreach (var x in counts)
                 list.Pair(T("Modules"), x.Value + " \u00d7 " + x.Key);
+            double installed = 0;
+            machine.Modules.ForEach(m => installed += m.Megabytes / 1024.0);
+            double visible = SystemMemory.Read().Total / 1073741824.0;
+            if (topology.SocketMasks.Count > 1 && MachineInfo.IsMemoryMissing(installed, visible))
+                list.Pair(T("Out of use"), T("The modules add up to {0} GB, but Windows only sees {1} GB. In the BIOS, check whether memory mirroring is on and whether every module is detected.",
+                    installed.ToString("0"), visible.ToString("0")), Theme.Amber);
             int used = machine.Modules.FindAll(m => m.IsPopulated).Count;
             list.Pair(T("Slots"), used == 0 ? null : T("{0} of {1} in use", used, machine.Modules.Count));
         }
