@@ -1,5 +1,20 @@
 # Changelog
 
+## 5.5.0
+
+- **TPM, Secure Boot and HVCI on the map:** the band at the top shows which ones are on. Point at it for details, or click it to open the About
+  page.
+
+### Em português
+
+- **TPM, Secure Boot e HVCI no mapa:** a faixa do topo mostra quais estão ativos. Passe o mouse para ver os detalhes, ou clique para abrir a
+  página Sobre.
+
+### Which file to download
+
+`NumaDeck-Setup.exe` is the installer, the best choice for most people. `NumaDeck.exe` is the portable program. Neither is digitally signed
+yet, so Windows may show a warning.
+
 ## 5.4.0
 
 ### New

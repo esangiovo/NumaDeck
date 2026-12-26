@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Text;
 using System.Windows.Forms;
 using static NumaDeck.Localizer;
 
@@ -421,6 +422,32 @@ namespace NumaDeck
                 };
         }
 
+        /// <summary>TPM, Secure Boot and HVCI. Being off is not a problem by itself, so it does not ask for attention.</summary>
+        private void AddProtections(List<StatusItem> items)
+        {
+            var windows = windowsState;
+            if (windows == null)
+                return;
+            var switches = new List<KeyValuePair<string, bool>>();
+            var tip = new StringBuilder();
+            Action<string, bool?, string> add = (name, isOn, detail) =>
+            {
+                if (isOn == null)
+                    return;
+                switches.Add(new KeyValuePair<string, bool>(name, isOn.Value));
+                tip.Append(name).Append(": ").Append(detail ?? (isOn.Value ? T("On") : T("Off"))).Append('\n');
+            };
+            add("TPM", windows.TpmVersion == null ? (bool?)null : windows.TpmVersion != "",
+                windows.TpmVersion == "" ? T("Not found: none, or off in the BIOS") : windows.TpmVersion);
+            add("Secure Boot", windows.HasSecureBoot, null);
+            add("HVCI", windows.HasMemoryIntegrity, null);
+            if (switches.Count == 0)
+                return;
+            tip.Append('\n').Append(T("Some online games only open with TPM 2.0 and Secure Boot. Memory integrity protects Windows and can cost some performance in games."));
+            items.Add(new StatusItem { Label = T("Windows protections"), Switches = switches, Weight = 1.7, TargetTab = (int)Page.About,
+                Tip = tip.ToString() });
+        }
+
         private void UpdateStatusBand(EngineSummary r, HardwareSnapshot le)
         {
             var l = new List<StatusItem>();
@@ -429,10 +456,12 @@ namespace NumaDeck
             var g = engine.GamesGpu;
             if (n > 1)
                 l.Add(new StatusItem { Label = "NUMA", Value = numa ? T("On") : T("Off in the BIOS"), Level = numa ? 1 : 2,
+                    Weight = numa ? 0.7 : 1,
                     Tip = numa ? T("Each CPU has its own RAM. Windows tries to give the game the memory next to its CPU.")
                         : T("The RAM is interleaved between the CPUs, so the map shows a single block.\nEnable NUMA in the BIOS so each CPU uses the memory closest to it.") });
+            AddProtections(l);
             if (g != null && n > 1)
-                l.Add(new StatusItem { Label = T("Games card"), TargetTab = (int)Page.Settings,
+                l.Add(new StatusItem { Label = T("Games card"), TargetTab = (int)Page.Settings, Weight = 1.15,
                     Value = g.Cpu < 0 ? T("Unknown CPU") : g.Cpu == sj ? T("CPU{0}, with the games", g.Cpu)
                         : T("CPU{0}, away from the games", g.Cpu),
                     Level = g.Cpu == sj ? 1 : 2,
@@ -461,6 +490,7 @@ namespace NumaDeck
                         : T("Plan in use in Windows.")) });
             int nr = engine.Config.Rules.Count;
             l.Add(new StatusItem { Label = T("Rules"), TargetTab = (int)Page.Rules,
+                Weight = engine.Config.AutoBalance ? 1.1 : 0.7,
                 Value = (nr == 0 ? T("None|feminine") : nr == 1 ? T("1 active") : T("{0} active", nr))
                     + (engine.Config.AutoBalance ? T(", balance on") : ""),
                 Tip = T("Rules per program and automatic balance.\nClick to open.") });

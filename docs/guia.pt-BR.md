@@ -37,7 +37,8 @@ Da esquerda para a direita: a RAM de cada processador, os processadores com seus
 - **Cada faixa** liga um processador aos programas que rodaram nele. A largura é o trabalho medido, então um programa que usa os dois
   processadores aparece com duas faixas.
 - **As linhas** entre um processador e uma placa são as lanes PCI Express em uso.
-- **A barra do topo** resume NUMA, placa, núcleos, velocidade, plano de energia, regras e início com o Windows. Clique em um item para mudar.
+- **A barra do topo** resume NUMA, as proteções do Windows (TPM, Secure Boot e HVCI, em verde quando ativos), placa, núcleos, velocidade,
+  plano de energia, regras e início com o Windows. Clique em um item para mudar. Em uma janela estreita, os últimos somem.
 
 Pare o mouse sobre qualquer coisa para ver a explicação e clique para abrir os detalhes. Clique com o botão direito em um programa para marcar
 como jogo, dizer que não é, ou criar uma regra.

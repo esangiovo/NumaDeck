@@ -11,6 +11,8 @@ namespace NumaDeck
     /// </summary>
     internal class StatusBand : Control
     {
+        private const int SmallestUnit = 138;
+
         private List<StatusItem> items = new List<StatusItem>();
         private int hover = -1;
         public event Action<int> Navigate = delegate
@@ -31,12 +33,31 @@ namespace NumaDeck
             Invalidate();
         }
 
-        private int VisibleCount => Math.Max(1, Math.Min(items.Count, Width / Theme.Px(150)));
+        /// <summary>In a narrow window the last items are left out.</summary>
+        private int VisibleCount
+        {
+            get
+            {
+                double units = 0;
+                int count = 0;
+                while (count < items.Count && (units + items[count].Weight) * Theme.Px(SmallestUnit) <= Width)
+                    units += items[count++].Weight;
+                return Math.Max(1, count);
+            }
+        }
 
         private Rectangle ItemBounds(int i)
         {
-            int n = VisibleCount;
-            return new Rectangle(i * Width / n, 0, (i + 1) * Width / n - i * Width / n, Height);
+            double before = 0, total = 0;
+            for (int k = 0; k < VisibleCount && k < items.Count; k++)
+            {
+                total += items[k].Weight;
+                if (k < i)
+                    before += items[k].Weight;
+            }
+
+            int left = (int)(before * Width / total), right = (int)((before + items[i].Weight) * Width / total);
+            return new Rectangle(left, 0, right - left, Height);
         }
 
         protected override void OnMouseMove(MouseEventArgs e)
@@ -95,18 +116,42 @@ namespace NumaDeck
 
                 Theme.DrawText(g, x.Label, Theme.SmallFont, new Rectangle(r.X + m, Theme.Px(8), r.Width - m * 2, Theme.Px(18)),
                     Theme.Muted, Theme.LeftAlign | TextFormatFlags.NoPadding);
+                if (x.Switches != null)
+                {
+                    DrawSwitches(g, x.Switches, r.X + m);
+                    continue;
+                }
+
                 int b = 0;
                 if (x.Level > 0)
                 {
-                    g.SmoothingMode = SmoothingMode.AntiAlias;
-                    using (var c = new SolidBrush(x.Level == 1 ? Theme.GameColor : Theme.Amber))
-                        g.FillEllipse(c, r.X + m, Theme.Px(34), Theme.Px(8), Theme.Px(8));
+                    DrawDot(g, r.X + m, x.Level == 1 ? Theme.GameColor : Theme.Amber);
                     b = Theme.Px(14);
                 }
 
                 Theme.DrawText(g, x.Value, Theme.StrongFont,
                     new Rectangle(r.X + m + b, Theme.Px(27), r.Width - m - b - Theme.Px(6), Theme.Px(22)),
                     x.Level == 2 ? Theme.Amber : Theme.Text, Theme.LeftAlign | TextFormatFlags.NoPadding);
+            }
+        }
+
+        private static void DrawDot(Graphics g, int x, Color color)
+        {
+            g.SmoothingMode = SmoothingMode.AntiAlias;
+            using (var brush = new SolidBrush(color))
+                g.FillEllipse(brush, x, Theme.Px(34), Theme.Px(8), Theme.Px(8));
+        }
+
+        private static void DrawSwitches(Graphics g, List<KeyValuePair<string, bool>> switches, int x)
+        {
+            foreach (var s in switches)
+            {
+                DrawDot(g, x, s.Value ? Theme.GameColor : Theme.Line);
+                x += Theme.Px(13);
+                int width = Theme.MeasureWidth(s.Key, Theme.StrongFont);
+                Theme.DrawText(g, s.Key, Theme.StrongFont, new Rectangle(x, Theme.Px(27), width + Theme.Px(4), Theme.Px(22)),
+                    s.Value ? Theme.Text : Theme.Muted, Theme.LeftAlign | TextFormatFlags.NoPadding);
+                x += width + Theme.Px(12);
             }
         }
     }

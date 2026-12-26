@@ -35,7 +35,8 @@ From left to right: the RAM of each processor, the processors with their cores, 
 - **Each ribbon** links a processor to the programs that ran on it. Its width is the measured work, so a program that uses both processors
   shows up with two ribbons.
 - **The lines** between a processor and a card are the PCI Express lanes in use.
-- **The band at the top** sums up NUMA, card, cores, speed, power plan, rules and start with Windows. Click an item to change it.
+- **The band at the top** sums up NUMA, the Windows protections (TPM, Secure Boot and HVCI, green when on), card, cores, speed, power plan,
+  rules and start with Windows. Click an item to change it. A narrow window hides the last ones.
 
 Rest the mouse on anything to see an explanation, and click to open its details. Right-click a program to mark it as a game, say it is not
 one, or create a rule.

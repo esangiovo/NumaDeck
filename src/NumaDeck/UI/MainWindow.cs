@@ -24,6 +24,10 @@ namespace NumaDeck
         private readonly List<Panel> pages = new List<Panel>();
         private readonly HardwareMap map = new HardwareMap();
         private readonly StatusBand statusBand = new StatusBand();
+
+        /// <summary>Read once: it only changes with a restart.</summary>
+        private volatile WindowsState windowsState;
+
         private readonly HardwareMonitor hardware;
         private readonly string cpuName = HardwareMonitor.CpuName();
         private readonly MachineInfo machine;
@@ -431,6 +435,8 @@ namespace NumaDeck
                         Suppressed.Note(ignored);
                     }
 
+                    if (windowsState == null)
+                        windowsState = WindowsState.Read();
                     var r = engine.Summarize();
                     if (engine.Config.AutoReadTimings && !r.Processes.Exists(q => q.Role == ProcessRole.Game) && machine.ShouldRead())
                         RunInBackground(ReadTimings);
