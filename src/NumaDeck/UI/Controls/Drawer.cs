@@ -80,7 +80,7 @@ namespace NumaDeck
             PerformLayout();
         }
 
-        public void SetItems(List<DrawerItem> l, bool header)
+        public void SetItems(DetailsList l, bool header)
         {
             body.SetItems(l, header);
         }

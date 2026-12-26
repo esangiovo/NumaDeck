@@ -11,7 +11,7 @@ namespace NumaDeck
     /// </summary>
     internal class DetailsView : Control
     {
-        private List<DrawerItem> items = new List<DrawerItem>();
+        private DetailsList items = new DetailsList();
         private int scroll, total, hover = -1;
         private bool dragOffset;
         private const TextFormatFlags WrapFlags = TextFormatFlags.WordBreak | TextFormatFlags.NoPrefix | TextFormatFlags.NoPadding | TextFormatFlags.TextBoxControl;
@@ -31,8 +31,9 @@ namespace NumaDeck
         private static int PairColumn => Px(150);
         private static int NameWidth => Px(144);
 
-        public void SetItems(List<DrawerItem> n, bool header)
+        public void SetItems(DetailsList n, bool header)
         {
+            Text = n.ToText(); // For screen readers: the items are drawn, not written in labels.
             items = n;
             if (header)
                 scroll = 0;
