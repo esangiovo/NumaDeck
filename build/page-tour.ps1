@@ -60,7 +60,7 @@ $done = New-Object Windows.Automation.PropertyCondition ([Windows.Automation.Aut
 while (-not $window.FindFirst([Windows.Automation.TreeScope]::Descendants, $done)) {
     $texts = $window.FindAll([Windows.Automation.TreeScope]::Descendants, [Windows.Automation.Condition]::TrueCondition).Current.Name
     Write-Host "$([int]$watch.Elapsed.TotalSeconds) s: $(($texts -match '^Reading ') -replace '\s+', ' ')"
-    if ($watch.Elapsed.TotalMinutes -gt 5) { throw "Reading the drive did not finish" }
+    if ($watch.Elapsed.TotalMinutes -gt 3) { throw "Reading the drive did not finish" }
     Start-Sleep 20
 }
 Write-Host "Drive read in $([int]$watch.Elapsed.TotalSeconds) s, $([math]::Round((Get-Process -Id $App.Id).WorkingSet64 / 1MB)) MB in use"
