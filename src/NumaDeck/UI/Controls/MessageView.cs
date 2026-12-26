@@ -25,6 +25,7 @@ namespace NumaDeck
             title = heading;
             text = description;
             percent = progress;
+            AccessibleName = title + ". " + text; // For screen readers: the texts are drawn, not written in labels.
             Invalidate();
         }
 

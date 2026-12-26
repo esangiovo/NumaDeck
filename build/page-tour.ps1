@@ -58,8 +58,10 @@ ClickButton "Analyze C:"
 $watch = [Diagnostics.Stopwatch]::StartNew()
 $done = New-Object Windows.Automation.PropertyCondition ([Windows.Automation.AutomationElement]::NameProperty), "Show C:"
 while (-not $window.FindFirst([Windows.Automation.TreeScope]::Descendants, $done)) {
-    if ($watch.Elapsed.TotalMinutes -gt 8) { Save "disk-timeout"; throw "Reading the drive did not finish" }
-    Start-Sleep 5
+    $texts = $window.FindAll([Windows.Automation.TreeScope]::Descendants, [Windows.Automation.Condition]::TrueCondition).Current.Name
+    Write-Host "$([int]$watch.Elapsed.TotalSeconds) s: $(($texts -match '^Reading ') -replace '\s+', ' ')"
+    if ($watch.Elapsed.TotalMinutes -gt 5) { throw "Reading the drive did not finish" }
+    Start-Sleep 20
 }
 Write-Host "Drive read in $([int]$watch.Elapsed.TotalSeconds) s, $([math]::Round((Get-Process -Id $App.Id).WorkingSet64 / 1MB)) MB in use"
 Save "disk-folders"
