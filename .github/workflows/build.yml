@@ -24,6 +24,9 @@ jobs:
       - name: Open the program
         shell: pwsh
         run: build/smoke-test.ps1 src/NumaDeck/bin/Release/net48/NumaDeck.exe
+      - name: Who uses the disk
+        shell: pwsh
+        run: build/disk-test.ps1 src/NumaDeck/bin/Release/net48/NumaDeck.exe
       - name: Installer
         shell: pwsh
         run: |

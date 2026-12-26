@@ -83,6 +83,7 @@ namespace NumaDeck
             var l = new DetailsList();
             drawer.SetHeader(p.Title ?? p.Name, p.Name + ", PID " + p.Pid, p.Path ?? "");
             AddProcessLoad(p, f, l);
+            AddProcessDisks(p, l);
             // Where it runs.
             var byCore = new int[64];
             var ownerByThread = new Dictionary<uint, int[]>();

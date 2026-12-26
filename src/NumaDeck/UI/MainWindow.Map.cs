@@ -253,6 +253,7 @@ namespace NumaDeck
             // Programs: each one appears once, with the share of its work that ran on each CPU.
             var all = new Dictionary<string, ProgramCard>(StringComparer.OrdinalIgnoreCase);
             AddPrograms(r, n, total, le, c, all);
+            AddDiskUse(r, all);
 
             AddInterrupts(c, interrupts, all);
             c.Programs.AddRange(all.Values);
@@ -300,7 +301,7 @@ namespace NumaDeck
             }
         }
 
-        private static DiskRow DescribeDisk(PhysicalDisk disk, List<KeyValuePair<int, StorageDrive>> volumes, HardwareSnapshot hardwareNow)
+        private DiskRow DescribeDisk(PhysicalDisk disk, List<KeyValuePair<int, StorageDrive>> volumes, HardwareSnapshot hardwareNow)
         {
             const double LeastActivity = 100 * 1024;
             var own = volumes.FindAll(x => x.Key == disk.Number).ConvertAll(x => x.Value);
@@ -310,9 +311,12 @@ namespace NumaDeck
             double bytes;
             hardwareNow.DiskBytesPerSecond.TryGetValue(disk.Number, out bytes);
             double percent = total > 0 ? used * 100.0 / total : -1;
+            var rival = diskWatch.Rival;
             return new DiskRow
             {
                 Name = disk.Model,
+                Number = disk.Number,
+                Warning = rival == null || rival.Disk != disk.Number ? null : T("Contended by {0}", rival.Name),
                 Drive = own.Count > 0 ? own[0].Path : null,
                 UsedPercent = percent,
                 Detail = own.Count == 0 ? disk.Kind + ", " + SizeFormat.Format(disk.Size)

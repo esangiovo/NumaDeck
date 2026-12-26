@@ -50,7 +50,7 @@ namespace NumaDeck
         private List<PowerPlan> powerPlans = new List<PowerPlan>();
         private Label gpuInfoLabel, ramInfoLabel, lassoLabel;
         private ToggleSwitch startupToggle, onlyGamingToggle, fullscreenToggle, librariesToggle, dwmToggle, autoMeasureToggle,
-            timingsToggle;
+            timingsToggle, diskWatchToggle;
         private ListBox gameList, folderList, ignoreList;
         private FlatButton lassoImportButton, lassoRestoreButton;
         private List<GpuDevice> otherGpus = new List<GpuDevice>();
@@ -82,6 +82,7 @@ namespace NumaDeck
             hardware = new HardwareMonitor(this.engine.Cpu);
             folder = appFolder;
             machine = new MachineInfo(folder, this.engine.Cpu.SocketMasks.Count);
+            diskWatch = new DiskWatch(engine.Log);
             startHidden = trayOnly;
             lassoGames = new ProcessLassoImport(folder);
             Text = "NumaDeck";
@@ -446,6 +447,7 @@ namespace NumaDeck
                     if (engine.Config.AutoReadTimings && !r.Processes.Exists(q => q.Role == ProcessRole.Game) && machine.ShouldRead())
                         RunInBackground(ReadTimings);
                     ReadMemory(r);
+                    WatchGameDisk(r);
                     BeginInvoke((Action)(() =>
                     {
                         last = r;

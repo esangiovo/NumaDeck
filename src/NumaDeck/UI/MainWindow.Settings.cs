@@ -123,6 +123,7 @@ namespace NumaDeck
             left.Controls.AddRange(new Control[] { startupToggle, onlyGamingToggle, fullscreenToggle, librariesToggle, dwmToggle,
                 autoMeasureToggle,
                 timingsToggle = AddToggle(T("Read the timings with CPU-Z when the PC starts"), engine.Config.AutoReadTimings),
+                diskWatchToggle = AddToggle(T("Warn when another program keeps the disk of the game busy"), engine.Config.WatchGameDisk),
                 title("Process Lasso"), lassoLabel });
         }
 
@@ -302,6 +303,13 @@ namespace NumaDeck
                 engine.WithLock(() => engine.Config.AutoReadTimings = timingsToggle.Checked);
                 engine.Config.Save();
             };
+            diskWatchToggle.CheckedChanged += (s, e) =>
+            {
+                if (isBuilding)
+                    return;
+                engine.WithLock(() => engine.Config.WatchGameDisk = diskWatchToggle.Checked);
+                engine.Config.Save();
+            };
             dwmToggle.CheckedChanged += (s, e) =>
             {
                 if (isBuilding)
@@ -374,6 +382,7 @@ namespace NumaDeck
             librariesToggle.Checked = engine.Config.DetectLibraries;
             dwmToggle.Checked = engine.Config.KeepDwmNearGpu;
             autoMeasureToggle.Checked = engine.Config.AutoMeasure;
+            diskWatchToggle.Checked = engine.Config.WatchGameDisk;
             timingsToggle.Checked = engine.Config.AutoReadTimings;
             ShowLassoState();
             languageCombo.SelectedIndex = Math.Max(0, Array.IndexOf(Languages, engine.Config.Language));

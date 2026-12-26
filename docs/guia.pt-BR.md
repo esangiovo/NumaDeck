@@ -36,11 +36,15 @@ Da esquerda para a direita: a RAM de cada processador, os processadores com seus
 - **Cada quadro** de um processador é um núcleo físico, dividido nas suas duas threads. O preenchimento é o uso agora.
 - **Cada faixa** liga um processador aos programas que rodaram nele. A largura é o trabalho medido, então um programa que usa os dois
   processadores aparece com duas faixas.
+- **As faixas roxas** ligam um disco aos programas que estão lendo ou gravando nele agora, a partir de 1 MB/s. Quanto mais rápido, mais largas.
 - **As linhas** entre um processador e uma placa ou SSD NVMe são as lanes PCI Express em uso.
 - **Chipset:** os discos SATA e USB não falam direto com um processador. Eles passam pelo chipset, que é ligado à CPU0. Em uma janela pequena
   ele mostra só quantos discos tem. Clique em um disco para ver o que ocupa o espaço dele.
 - **A barra do topo** resume NUMA, as proteções do Windows (TPM, Secure Boot e HVCI, em verde quando ativos), placa, núcleos, velocidade,
   plano de energia, regras e início com o Windows. Clique em um item para mudar. Em uma janela estreita, os últimos somem.
+
+**Quando outro programa atrapalha o jogo:** se o disco de um jogo aberto fica ocupado e outro programa responde por boa parte disso, o disco mostra
+*Disputa com* em amarelo, e o registro diz quem é e a que velocidade. Pesa mais em HDs e SSDs SATA. Dá para desligar nos ajustes.
 
 Pare o mouse sobre qualquer coisa para ver a explicação e clique para abrir os detalhes. Clique com o botão direito em um programa para marcar
 como jogo, dizer que não é, ou criar uma regra.
@@ -59,7 +63,7 @@ como jogo, dizer que não é, ou criar uma regra.
 | O nome de um processador | Uso, velocidade real, lanes PCI Express, modelo, cache e quem mais usa |
 | RAM | Canais, frequência, timings e cada pente |
 | Uma placa de vídeo | Driver, lanes e geração em uso, e o que a placa e o slot aceitam |
-| Um programa | Memória, disco, rede, tarefas, serviços, linha de comando, e botões para criar regra ou encerrar |
+| Um programa | O disco onde está instalado, quanto ele usa e quem mais usa, memória, rede, tarefas, serviços, linha de comando, e botões para criar regra ou encerrar |
 | *Interrupções* | Os drivers que mais gastam CPU |
 | Um driver | Para que serve, os aparelhos que ele atende, e um atalho para desativar ou trocar no Windows |
 

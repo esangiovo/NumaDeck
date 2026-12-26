@@ -24,7 +24,7 @@ namespace NumaDeck
         private readonly Dictionary<int, uint> openAdapters = new Dictionary<int, uint>(); // Bus -> open card.
         private Dictionary<string, long[]> previousTicks = new Dictionary<string, long[]>();
         private PdhQuery query;
-        private IntPtr totalCounter, freeCounter, engineCounter, processVramCounter, gpuMemCounter, diskCounter;
+        private IntPtr totalCounter, freeCounter, engineCounter, processVramCounter, gpuMemCounter, diskCounter, diskIdleCounter;
         private DateTime openedAt;
         private readonly bool numa;
         private readonly int cpus;
@@ -59,6 +59,7 @@ namespace NumaDeck
             processVramCounter = query.Add("\\GPU Adapter Memory(*)\\Dedicated Usage");
             gpuMemCounter = query.Add("\\GPU Process Memory(*)\\Dedicated Usage");
             diskCounter = query.Add("\\PhysicalDisk(*)\\Disk Bytes/sec");
+            diskIdleCounter = query.Add("\\PhysicalDisk(*)\\% Idle Time");
             previousTicks.Clear();
             if (luids == null)
                 luids = RefreshLuids();
@@ -70,7 +71,7 @@ namespace NumaDeck
             if (query != null)
                 query.Dispose();
             query = null;
-            totalCounter = freeCounter = engineCounter = processVramCounter = gpuMemCounter = diskCounter = IntPtr.Zero;
+            totalCounter = freeCounter = engineCounter = processVramCounter = gpuMemCounter = diskCounter = diskIdleCounter = IntPtr.Zero;
         }
 
         // Working time of each engine of the card: compares two raw readings instead of relying on Windows' own figure.
@@ -309,15 +310,19 @@ namespace NumaDeck
             Last = r;
         }
 
-        /// <summary>The instances are named "0 C: D:", with the number of the disk first.</summary>
+        /// <summary>The counters of disks name their instances "0 C: D:", with the number first. -1 for the total.</summary>
+        internal static int DiskNumberOf(string instance)
+        {
+            int number;
+            return int.TryParse(instance.Split(' ')[0], out number) ? number : -1;
+        }
+
         private void ReadDisks(HardwareSnapshot r)
         {
             foreach (var x in PdhQuery.Read(diskCounter))
-            {
-                int number;
-                if (int.TryParse(x.Key.Split(' ')[0], out number))
-                    r.DiskBytesPerSecond[number] = x.Value;
-            }
+                r.DiskBytesPerSecond[DiskNumberOf(x.Key)] = x.Value;
+            foreach (var x in PdhQuery.Read(diskIdleCounter))
+                r.DiskBusy[DiskNumberOf(x.Key)] = Math.Max(0, 100 - x.Value);
         }
 
         private void ReadMemory(HardwareSnapshot r)

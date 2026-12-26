@@ -100,6 +100,7 @@ namespace NumaDeck
                         s += Math.Max(1.2 * Theme.Scale, p.GpuPercent[q] / 100 * gpus[scene.Gpus[q]].Height * 0.8);
                 }
 
+                ForEachDisk(p, (origin, rate) => s += ThicknessOf(rate));
                 float ceiling = logicalOf[p].Height - Px(12);
                 height2[p] = s > ceiling ? (float)(ceiling / s) : 1;
                 ends[p] = logicalOf[p].Y + logicalOf[p].Height / 2f - (float)(s * height2[p]) / 2;
@@ -108,6 +109,8 @@ namespace NumaDeck
             AddCpuRibbons(n, wg, chip, channel, xg, xp, ends, height2, fallback, order);
 
             AddGpuRibbons(gpus, xp, ends, height2, order);
+
+            AddDiskRibbons(xp, ends, height2, order);
 
             AddTipZones(g, n, chip, gpus);
             area = new Rectangle(xc + wc, 0, xp - xc - wc, h);

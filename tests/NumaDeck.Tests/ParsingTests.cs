@@ -52,6 +52,20 @@ namespace NumaDeck.Tests
         }
 
         [Fact]
+        public void ReadsTheUseOfTheDisks()
+        {
+            var reader = new MeasurementReader(0, 0);
+            reader.Read("d 3 10 5000000000 200\nd 3 bad\nw 3 1500\n");
+            Assert.Null(reader.Error);
+            var use = Assert.Single(reader.Result.Disks);
+            Assert.Equal(3, use.Disk);
+            Assert.Equal(10u, use.Pid);
+            Assert.Equal(5000000200, use.Total);
+            Assert.Equal(1.5, reader.Result.DiskResponseMs[3]);
+            Assert.Empty(reader.Placement);
+        }
+
+        [Fact]
         public void ReportsAnErrorOfTheMeasurement()
         {
             var reader = new MeasurementReader(0, 0);

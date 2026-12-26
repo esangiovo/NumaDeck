@@ -16,6 +16,9 @@ namespace NumaDeck
 
         private const int GpuHeight = 108, CompactGpuHeight = 62, TallestGpu = 210, GpuGap = 10;
 
+        /// <summary>Below 1 MB/s it is only the background of Windows, which would fill the map with lines.</summary>
+        private const double LeastDiskRate = 1024 * 1024;
+
         private readonly Dictionary<StorageCard, Rectangle> storage = new Dictionary<StorageCard, Rectangle>();
 
         /// <param name="mostDisks">Disks to draw in each card; the others are only counted. Negative for the compact form.</param>
@@ -139,6 +142,64 @@ namespace NumaDeck
                 DrawLabel(g, rows > 0 ? T("and {0} more", card.Disks.Count - rows) : CountDisks(card), Theme.SmallFont, x, y, width, Px(18), Theme.Muted, false);
         }
 
+        /// <summary>Part of the card where a disk is; a disk that did not fit shares the last line.</summary>
+        private static Rectangle LineOf(StorageCard card, int index, Rectangle r)
+        {
+            if (r.Height <= Px(CompactStorageHeight))
+                return r;
+            int top = r.Y + Px(StoragePadding) + (card.Title == null ? 0 : Px(StorageTitleHeight)), y = top + index * Px(DiskHeight);
+            int last = r.Bottom - Px(StoragePadding);
+            return y + Px(DiskHeight) <= last ? new Rectangle(r.X, y, r.Width, Px(DiskHeight))
+                : new Rectangle(r.X, last - Px(18), r.Width, Px(18));
+        }
+
+        /// <summary>Calls the action for each disk on the map that the program is really using, with its place and the bytes per second.</summary>
+        private void ForEachDisk(ProgramCard program, Action<Rectangle, double> action)
+        {
+            foreach (var x in storage)
+            {
+                for (int i = 0; i < x.Key.Disks.Count; i++)
+                {
+                    double rate;
+                    if (program.Disks.TryGetValue(x.Key.Disks[i].Number, out rate) && rate >= LeastDiskRate)
+                        action(LineOf(x.Key, i, x.Value), rate);
+                }
+            }
+        }
+
+        /// <summary>
+        /// Disks go from 1 MB/s to several GB/s, so each ten times faster adds the same thickness; otherwise a hard disk would never show.
+        /// </summary>
+        private static float ThicknessOf(double bytesPerSecond) => Px(4) * (float)Math.Log10(10 * bytesPerSecond / LeastDiskRate);
+
+        private void AddDiskRibbons(int xp, Dictionary<ProgramCard, float> ends, Dictionary<ProgramCard, float> height2,
+            List<ProgramCard> order)
+        {
+            // Ribbons of the same line share its height.
+            var totals = new Dictionary<Rectangle, float>();
+            foreach (var p in order)
+                ForEachDisk(p, (line, rate) =>
+                {
+                    float sum;
+                    totals.TryGetValue(line, out sum);
+                    totals[line] = sum + ThicknessOf(rate);
+                });
+            var next = new Dictionary<Rectangle, float>();
+            foreach (var p in order)
+                ForEachDisk(p, (line, rate) =>
+                {
+                    float room = line.Height * 0.8f, scale = Math.Min(1, room / totals[line]);
+                    float start = ThicknessOf(rate) * scale, end = ThicknessOf(rate) * height2[p], y;
+                    if (!next.TryGetValue(line, out y))
+                        y = line.Y + (line.Height - totals[line] * scale) / 2;
+                    AddRow(new PointF(line.Right, y + start / 2), new PointF(line.Right + Px(4), y + start / 2),
+                        new PointF(xp - Px(4), ends[p] + end / 2), start, end, Theme.DiskColor, p, ThicknessOf(rate) / Px(1) * 3,
+                        "d" + line.Y + p.Name);
+                    next[line] = y + start;
+                    ends[p] += end;
+                });
+        }
+
         private static string CountDisks(StorageCard card)
             => card.Disks.Count == 1 ? T("1 disk") : T("{0} disks", card.Disks.Count);
 
@@ -157,7 +218,8 @@ namespace NumaDeck
             DrawLabel(g, disk.Name, isAlone ? Theme.StrongFont : Theme.NormalFont, r.X, r.Y, r.Width - activityWidth, Px(18),
                 isAlone ? Theme.DiskColor : Theme.Text, false);
             DrawLabel(g, disk.Activity, Theme.SmallFont, r.X, r.Y, r.Width, Px(18), Theme.Text, true);
-            DrawLabel(g, disk.Detail, Theme.SmallFont, r.X, r.Y + Px(16), r.Width, Px(16), Theme.Muted, false);
+            DrawLabel(g, disk.Warning ?? disk.Detail, Theme.SmallFont, r.X, r.Y + Px(16), r.Width, Px(16),
+                disk.Warning == null ? Theme.Muted : Theme.Amber, false);
             if (disk.UsedPercent >= 0)
             {
                 var bar = new Rectangle(r.X, r.Y + Px(33), r.Width, Px(3));

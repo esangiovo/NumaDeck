@@ -22,7 +22,7 @@ namespace NumaDeck
                 return SelfTest.Run(folder);
             int measure = Array.IndexOf(args, "/measure");
             if (measure >= 0)
-                return CoreProfiler.RunHelper((int)Number(args, measure + 1, 1000), Number(args, measure + 2, 0));
+                return CoreProfiler.RunHelper((int)Number(args, measure + 1, 1000), Number(args, measure + 2, 0), Number(args, measure + 3, 0) == 1);
             bool isFirst;
             using (new Mutex(true, @"Global\NumaDeck_single", out isFirst))
             using (var show = new EventWaitHandle(false, EventResetMode.AutoReset, @"Global\NumaDeck_show"))

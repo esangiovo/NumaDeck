@@ -5,7 +5,13 @@ namespace NumaDeck
     /// </summary>
     internal class DiskRow
     {
+        /// <summary>Number that Windows gave to it.</summary>
+        public int Number;
+
         public string Name, Detail, Activity;
+
+        /// <summary>Shown instead of the detail when another program disturbs the game, or null.</summary>
+        public string Warning;
 
         /// <summary>Space in use, from 0 to 100; negative if the disk has no drive letter.</summary>
         public double UsedPercent = -1;

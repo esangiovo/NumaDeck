@@ -5,6 +5,7 @@ namespace NumaDeck
     /// <summary>
     /// Reads what the measuring process prints. Each line is one of:
     /// "n core pid thread samples", "t core samples", "k core samples driver", "u samples module",
+    /// "d disk pid bytesRead bytesWritten", "w disk microseconds" (response time),
     /// "pid samplesOnCpu0 samplesOnCpu1" or "error text".
     /// </summary>
     internal class MeasurementReader
@@ -57,6 +58,12 @@ namespace NumaDeck
                 case "u":
                     Result.Modules[Rest(part, 2)] = Number(part[1]);
                     break;
+                case "d":
+                    ReadDisk(part);
+                    break;
+                case "w":
+                    Result.DiskResponseMs[Number(part[1])] = Number(part[2]) / 1000.0;
+                    break;
                 default:
                     uint pid;
                     if (part.Length == 3 && uint.TryParse(part[0], out pid))
@@ -73,6 +80,13 @@ namespace NumaDeck
             if (!Result.Cores.TryGetValue(Core(part), out samples))
                 Result.Cores[Core(part)] = samples = new List<Sample>();
             samples.Add(new Sample { Pid = (uint)Number(part[2]), Tid = (uint)Number(part[3]), N = Number(part[4]) });
+        }
+
+        private void ReadDisk(string[] part)
+        {
+            long read = 0, written = 0;
+            if (part.Length == 5 && long.TryParse(part[3], out read) && long.TryParse(part[4], out written))
+                Result.Disks.Add(new DiskUse { Disk = Number(part[1]), Pid = (uint)Number(part[2]), Read = read, Written = written });
         }
 
         private void ReadDriver(string[] part)

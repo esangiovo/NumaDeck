@@ -21,6 +21,7 @@ It then checks the result: it asks Windows where each process is allowed to run 
 
 - Recognizes games by Steam, Epic, GOG and Xbox folders, by your own list and by full-screen windows.
 - Shows a live map of the PC: RAM, cores, PCI Express lanes, graphics cards and programs.
+- Shows which program is using each disk, and warns when one gets in the way of the game.
 - Tells what is running on each core, down to the driver behind the interrupts.
 - Sets rules per program: processor, priorities, usage limit, instances, and what to do if it uses too much.
 - Shows how much RAM and graphics card memory each app uses.

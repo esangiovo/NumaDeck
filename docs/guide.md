@@ -34,11 +34,16 @@ From left to right: the RAM of each processor, the processors with their cores, 
 - **Each square** in a processor is a physical core, split into its two threads. The fill is the current load.
 - **Each ribbon** links a processor to the programs that ran on it. Its width is the measured work, so a program that uses both processors
   shows up with two ribbons.
+- **The purple ribbons** link a disk to the programs that are reading from it or writing to it now, from 1 MB/s. The faster, the wider.
 - **The lines** between a processor and a card or NVMe SSD are the PCI Express lanes in use.
 - **Chipset:** the SATA and USB disks do not talk to a processor directly. They go through the chipset, which is attached to CPU0. In a small
   window it shows only how many disks it has. Click a disk to see what takes up its space.
 - **The band at the top** sums up NUMA, the Windows protections (TPM, Secure Boot and HVCI, green when on), card, cores, speed, power plan,
   rules and start with Windows. Click an item to change it. A narrow window hides the last ones.
+
+**When another program disturbs the game:** if the disk of an open game stays busy and another program is behind a good part of it, the disk
+shows *Contended by* in yellow, and the log says who it is and how fast. It matters most on hard disks and SATA SSDs. You can turn it off in the
+settings.
 
 Rest the mouse on anything to see an explanation, and click to open its details. Right-click a program to mark it as a game, say it is not
 one, or create a rule.
@@ -57,7 +62,7 @@ one, or create a rule.
 | The name of a processor | Load, real speed, PCI Express lanes, model, cache and top users |
 | RAM | Channels, speed, timings and each module |
 | A graphics card | Driver, lanes and generation in use, and what the card and the slot support |
-| A program | Memory, disk, network, threads, services, command line, and buttons to create a rule or end it |
+| A program | The disk where it is installed, how much it uses it and who else does, memory, network, threads, services, command line, and buttons to create a rule or end it |
 | *Interrupts* | The drivers that use the most CPU |
 | A driver | What it does, the devices it serves, and a shortcut to disable or change it in Windows |
 

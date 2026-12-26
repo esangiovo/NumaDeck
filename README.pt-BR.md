@@ -21,6 +21,7 @@ Depois ele confere: pergunta ao Windows onde cada processo pode rodar e mede ond
 
 - Reconhece jogos pelas pastas da Steam, Epic, GOG e Xbox, pela sua lista e por janelas em tela cheia.
 - Mostra um mapa ao vivo do PC: RAM, núcleos, lanes PCI Express, placas de vídeo e programas.
+- Mostra qual programa está usando cada disco, e avisa quando um deles atrapalha o jogo.
 - Diz o que está rodando em cada núcleo, até o driver por trás das interrupções.
 - Cria regras por programa: processador, prioridades, limite de uso, número de cópias e o que fazer se ele pesar demais.
 - Mostra quanto cada aplicativo usa de RAM e de memória da placa de vídeo.

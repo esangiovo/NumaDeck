@@ -1,5 +1,33 @@
 # Changelog
 
+## 5.8.0
+
+### New
+
+- **Who is using each disk.** On the map, ribbons link the disks to the programs that are reading or writing now. The faster, the wider.
+- **The disk of each program,** in its details: where it is installed, how much it is reading and writing, how busy the disk is, how long it
+  takes to answer, and who else is using it.
+- **Warning during games:** when the disk of the game stays busy because of another program, the map and the log say which one. It can be
+  turned off in the settings.
+
+Windows itself does the measuring; nothing else needs to be installed.
+
+### Em português
+
+- **Quem está usando cada disco.** No mapa, faixas ligam os discos aos programas que estão lendo ou gravando agora. Quanto mais rápido, mais
+  largas.
+- **O disco de cada programa,** nos detalhes dele: onde está instalado, quanto está lendo e gravando, quanto o disco está ocupado, quanto demora
+  para responder, e quem mais está usando.
+- **Aviso durante os jogos:** quando o disco do jogo fica ocupado por causa de outro programa, o mapa e o registro dizem qual. Dá para desligar
+  nos ajustes.
+
+Quem mede é o próprio Windows; não precisa instalar mais nada.
+
+### Which file to download
+
+`NumaDeck-Setup.exe` is the installer, the best choice for most people. `NumaDeck.exe` is the portable program. Neither is digitally signed
+yet, so Windows may show a warning.
+
 ## 5.7.1
 
 - **Several graphics cards and disks on the same processor:** the map now makes the cards and disks more compact instead of leaving some out.

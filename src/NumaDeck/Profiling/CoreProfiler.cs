@@ -14,6 +14,10 @@ namespace NumaDeck
     internal static class CoreProfiler
     {
         public static volatile Measurement Last = new Measurement();
+
+        /// <summary>The newest one with the use of the disks: every measurement has it, and some have nothing else.</summary>
+        public static volatile Measurement LastDisks = new Measurement();
+
         private delegate void EventRecordCallback(IntPtr log);
         [DllImport("advapi32", CharSet = CharSet.Unicode, EntryPoint = "StartTraceW")]
         private static extern uint StartTrace(out ulong h, string name, IntPtr portion);
@@ -26,9 +30,10 @@ namespace NumaDeck
         [DllImport("advapi32")]
         private static extern uint CloseTrace(ulong h);
         private const string SessionName = "NumaDeck profiler";
+        private const int CoresAndDisks = 0x01000000 | DiskEvents.TraceFlags; // EVENT_TRACE_FLAG_PROFILE
         private const int PropertiesSize = 120, LogfileSize = 448;
 
-        private static IntPtr BuildProperties()
+        private static IntPtr BuildProperties(int flags = CoresAndDisks)
         {
             int n = PropertiesSize + 1024;
             IntPtr p = Marshal.AllocHGlobal(n);
@@ -43,7 +48,7 @@ namespace NumaDeck
             Marshal.WriteInt32(p, 56, 640);
             Marshal.WriteInt32(p, 64, 0x02000000 | 0x100); // System logger + real time.
             Marshal.WriteInt32(p, 68, 1);
-            Marshal.WriteInt32(p, 72, 0x01000000); // EVENT_TRACE_FLAG_PROFILE
+            Marshal.WriteInt32(p, 72, flags); // EnableFlags
             Marshal.WriteInt32(p, 116, PropertiesSize); // LoggerNameOffset
             return p;
         }
@@ -68,15 +73,49 @@ namespace NumaDeck
             }
         }
 
+        /// <summary>Only who uses each disk, without interrupting the cores to see what they run. Returns null if it failed.</summary>
+        public static Measurement MeasureDisks(int ms, out string error)
+        {
+            lock (sessionLock)
+            {
+                IsRunning = true;
+                try
+                {
+                    var reader = RunMeasurement(ms, 0, true, out error);
+                    return reader == null ? null : reader.Result;
+                }
+                finally
+                {
+                    IsRunning = false;
+                }
+            }
+        }
+
         public static volatile bool IsRunning;
         public static DateTime FinishedAt = DateTime.MinValue;
 
-        // The measurement runs in another process (NumaDeck.exe /measure): if it fails, the main program goes on.
         private static Dictionary<uint, int[]> MeasureOutOfProcess(int ms, uint focus, out string error)
         {
+            var reader = RunMeasurement(ms, focus, false, out error);
+            if (reader == null)
+                return null;
+            if (reader.Placement.Count == 0)
+            {
+                error = T("Windows sent no samples");
+                return null;
+            }
+
+            RememberDrivers(reader.Result);
+            Last = reader.Result;
+            return reader.Placement;
+        }
+
+        // The measurement runs in another process (NumaDeck.exe /measure): if it fails, the main program goes on.
+        private static MeasurementReader RunMeasurement(int ms, uint focus, bool onlyDisks, out string error)
+        {
             error = null;
-            var r = new Dictionary<uint, int[]>();
-            var si = new ProcessStartInfo(System.Windows.Forms.Application.ExecutablePath, "/measure " + ms + " " + focus)
+            var si = new ProcessStartInfo(System.Windows.Forms.Application.ExecutablePath,
+                "/measure " + ms + " " + focus + (onlyDisks ? " 1" : ""))
             {
                 UseShellExecute = false,
                 CreateNoWindow = true,
@@ -122,27 +161,13 @@ namespace NumaDeck
                     t = text.ToString();
                 var reader = new MeasurementReader(focus, (uint)p.Id);
                 reader.Read(t);
-                if (reader.Error != null)
-                {
-                    error = reader.Error;
+                error = reader.Error;
+                if (error != null)
                     return null;
-                }
-
-                r = reader.Placement;
-                if (r.Count > 0)
-                {
-                    RememberDrivers(reader.Result);
-                    Last = reader.Result;
-                }
+                reader.Result.Seconds = ms / 1000.0;
+                LastDisks = reader.Result;
+                return reader;
             }
-
-            if (r.Count == 0)
-            {
-                error = T("Windows sent no samples");
-                return null;
-            }
-
-            return r;
         }
 
         // Use of each driver over the last 60 measurements, in percent of one core.
@@ -190,13 +215,13 @@ namespace NumaDeck
         private static extern uint SetErrorMode(uint m);
 
         // This is the side of the separate process.
-        public static int RunHelper(int ms, uint focus)
+        public static int RunHelper(int ms, uint focus, bool onlyDisks)
         {
             SetErrorMode(0x8003);
             NativeMethods.EnablePrivilege("SeDebugPrivilege");
             string error;
             var sb = new StringBuilder();
-            var r = Capture(CpuTopology.Read(), Math.Max(100, Math.Min(ms, 30000)), focus, sb, out error);
+            var r = Capture(CpuTopology.Read(), Math.Max(100, Math.Min(ms, 30000)), focus, onlyDisks, sb, out error);
             if (r == null)
                 sb = new StringBuilder("error " + error + "\n");
             else
@@ -281,7 +306,7 @@ namespace NumaDeck
                 || n == "processr.sys";
         }
 
-        private static Dictionary<uint, int[]> Capture(CpuTopology cpu, int ms, uint focus, StringBuilder extra, out string error)
+        private static Dictionary<uint, int[]> Capture(CpuTopology cpu, int ms, uint focus, bool onlyDisks, StringBuilder extra, out string error)
         {
             error = null;
             var byThread = new Dictionary<uint, int[]>();
@@ -292,6 +317,8 @@ namespace NumaDeck
             var totalByDriver = new int[drivers.Count][];
             var pageNames = new Dictionary<ulong, int>();
             var focused = new HashSet<uint>();
+            var disks = new DiskEvents();
+            int flags = onlyDisks ? DiskEvents.TraceFlags : CoresAndDisks;
             NativeMethods.EnablePrivilege("SeSystemProfilePrivilege");
             SnapshotThreads(owners);
             foreach (var x in owners)
@@ -305,6 +332,8 @@ namespace NumaDeck
             uint e;
             EventRecordCallback ev = r =>
             {
+                if (disks.Add(r))
+                    return;
                 if (Marshal.ReadByte(r, 45) != 46 || Marshal.ReadInt16(r, 86) < 12)
                     return; // PerfInfo / SampleProf
                 IntPtr d = Marshal.ReadIntPtr(r, 96);
@@ -342,7 +371,7 @@ namespace NumaDeck
             {
                 ControlTrace(0, SessionName, portion, 1);
                 Marshal.FreeHGlobal(portion);
-                portion = BuildProperties(); // Ends a session left over by a previous run.
+                portion = BuildProperties(flags); // Ends a session left over by a previous run.
                 e = StartTrace(out h, SessionName, portion);
                 if (e != 0)
                 {
@@ -417,6 +446,7 @@ namespace NumaDeck
                 GC.KeepAlive(ev);
             }
 
+            disks.Print(extra, owners);
             var r2 = new Dictionary<uint, int[]>();
             GroupByProcess(cpu, extra, byThread, owners, r2);
 
@@ -430,7 +460,7 @@ namespace NumaDeck
 
             AddModulesOfFocus(focus, extra, pageNames);
 
-            if (r2.Count == 0)
+            if (r2.Count == 0 && !onlyDisks)
             {
                 error = T("Windows sent no samples");
                 return null;

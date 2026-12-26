@@ -13,6 +13,14 @@ namespace NumaDeck
         public Dictionary<int, Dictionary<string, int>> Drivers = new Dictionary<int, Dictionary<string, int>>();
         public int[] Total = new int[64];
         public uint FocusPid, HelperPid;
+
+        /// <summary>How long it lasted.</summary>
+        public double Seconds;
+
+        public List<DiskUse> Disks = new List<DiskUse>();
+
+        /// <summary>Average time each disk took to answer.</summary>
+        public Dictionary<int, double> DiskResponseMs = new Dictionary<int, double>();
         public Dictionary<string, int> Modules = new Dictionary<string, int>();
 
         public double Base
