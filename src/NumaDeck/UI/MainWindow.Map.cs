@@ -21,7 +21,7 @@ namespace NumaDeck
             {
                 searchBox.Text = "";
                 ApplyFilter(0);
-                GoToPage(1);
+                GoToPage((int)Page.Processes);
             };
             map.PartClicked += p =>
             {
@@ -56,7 +56,7 @@ namespace NumaDeck
                 {
                     searchBox.Text = g.Name;
                     ApplyFilter(0);
-                    GoToPage(1);
+                    GoToPage((int)Page.Processes);
                 });
                 if (!g.IsGame || !engine.Config.Rules.Exists(r => r.Name == g.Name && r.Cpu >= 0))
                     DarkMenu.AddItem(c, g.IsGame ? T("Not a game: treat as an app") : T("It is a game: pin to CPU{0}", engine.GameSocket),
@@ -432,7 +432,7 @@ namespace NumaDeck
                     Tip = numa ? T("Each CPU has its own RAM. Windows tries to give the game the memory next to its CPU.")
                         : T("The RAM is interleaved between the CPUs, so the map shows a single block.\nEnable NUMA in the BIOS so each CPU uses the memory closest to it.") });
             if (g != null && n > 1)
-                l.Add(new StatusItem { Label = T("Games card"), TargetTab = 4,
+                l.Add(new StatusItem { Label = T("Games card"), TargetTab = (int)Page.Settings,
                     Value = g.Cpu < 0 ? T("Unknown CPU") : g.Cpu == sj ? T("CPU{0}, with the games", g.Cpu)
                         : T("CPU{0}, away from the games", g.Cpu),
                     Level = g.Cpu == sj ? 1 : 2,
@@ -440,7 +440,7 @@ namespace NumaDeck
                         ? T("The CPU it is attached to is unknown. Choose it in Settings.")
                         : T("Attached to CPU{0}, {1}.", g.Cpu, g.CpuSource)) });
             if (engine.CanSplit)
-                l.Add(new StatusItem { Label = T("Games cores"), TargetTab = 4,
+                l.Add(new StatusItem { Label = T("Games cores"), TargetTab = (int)Page.Settings,
                     Value = T("{0}, {1} of CPU{2}",
                         engine.Config.GameCores == "physical"
                             ? T("Physical only")
@@ -454,17 +454,17 @@ namespace NumaDeck
                 Value = engine.GameClock.CurrentGhz > 0 ? engine.GameClock.CurrentGhz.ToString("0.0") + " GHz" : T("Only with a game open"),
                 Tip = T("Average speed of the cores working on the games CPU.") });
             string plan = PowerPlanManager.GetName(PowerPlanManager.GetActive());
-            l.Add(new StatusItem { Label = T("Power plan"), TargetTab = 4, Value = plan,
+            l.Add(new StatusItem { Label = T("Power plan"), TargetTab = (int)Page.Settings, Value = plan,
                 Tip = T("{0}\nClick to change it in Settings.",
                     engine.Power != null && engine.Power.IsChanged
                         ? T("Changed by this program. The previous one comes back later.")
                         : T("Plan in use in Windows.")) });
             int nr = engine.Config.Rules.Count;
-            l.Add(new StatusItem { Label = T("Rules"), TargetTab = 2,
+            l.Add(new StatusItem { Label = T("Rules"), TargetTab = (int)Page.Rules,
                 Value = (nr == 0 ? T("None|feminine") : nr == 1 ? T("1 active") : T("{0} active", nr))
                     + (engine.Config.AutoBalance ? T(", balance on") : ""),
                 Tip = T("Rules per program and automatic balance.\nClick to open.") });
-            l.Add(new StatusItem { Label = T("Start with Windows"), TargetTab = 4, Value = startupEnabled ? T("Yes") : T("No"),
+            l.Add(new StatusItem { Label = T("Start with Windows"), TargetTab = (int)Page.Settings, Value = startupEnabled ? T("Yes") : T("No"),
                 Level = startupEnabled ? 1 : 2,
                 Tip = startupEnabled
                     ? T("Everything comes back by itself after a restart.")

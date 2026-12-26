@@ -125,13 +125,13 @@ namespace NumaDeck
                         g.DrawPath(n, p);
                 }
 
-                DrawGlyph(g, i, r.X + r.Width / 2f, r.Y + Theme.Px(23), a ? Theme.GameColor : c);
+                DrawGlyph(g, (Page)i, r.X + r.Width / 2f, r.Y + Theme.Px(23), a ? Theme.GameColor : c);
                 Theme.DrawText(g, Names[i], Theme.SmallFont, new Rectangle(r.X, r.Y + Theme.Px(38), r.Width, Theme.Px(18)), c,
                     Theme.CenterAlign | TextFormatFlags.NoPadding);
             }
         }
 
-        private static void DrawGlyph(Graphics g, int q, float x, float y, Color c)
+        private static void DrawGlyph(Graphics g, Page page, float x, float y, Color c)
         {
             float u = Theme.Scale;
             g.SmoothingMode = SmoothingMode.AntiAlias;
@@ -145,14 +145,14 @@ namespace NumaDeck
             )
             using (var b = new SolidBrush(c))
             {
-                if (q == 0)
+                if (page == Page.Map)
                 {
                     g.DrawRectangle(p, x - 10 * u, y - 5 * u, 9 * u, 10 * u);
                     g.DrawBezier(p, x - 1 * u, y - 2 * u, x + 4 * u, y - 2 * u, x + 3 * u, y - 7 * u, x + 9 * u, y - 7 * u);
                     g.DrawLine(p, x - 1 * u, y, x + 9 * u, y);
                     g.DrawBezier(p, x - 1 * u, y + 2 * u, x + 4 * u, y + 2 * u, x + 3 * u, y + 7 * u, x + 9 * u, y + 7 * u);
                 }
-                else if (q == 1)
+                else if (page == Page.Processes)
                 {
                     for (int i = -1; i < 2; i++)
                     {
@@ -160,7 +160,26 @@ namespace NumaDeck
                         g.DrawLine(p, x - 4 * u, y + i * 6 * u, x + 9 * u, y + i * 6 * u);
                     }
                 }
-                else if (q == 2)
+                else if (page == Page.Memory)
+                {
+                    // A memory module.
+                    g.DrawRectangle(p, x - 10 * u, y - 5 * u, 20 * u, 9 * u);
+                    for (int i = -1; i < 2; i++)
+                    {
+                        g.FillRectangle(b, x + (i * 6 - 1.7f) * u, y - 2.5f * u, 3.4f * u, 4 * u);
+                        g.DrawLine(p, x + i * 6 * u, y + 4 * u, x + i * 6 * u, y + 7 * u);
+                    }
+                }
+                else if (page == Page.Storage)
+                {
+                    // A stack of disks.
+                    g.DrawEllipse(p, x - 9 * u, y - 9 * u, 18 * u, 6 * u);
+                    g.DrawLine(p, x - 9 * u, y - 6 * u, x - 9 * u, y + 6 * u);
+                    g.DrawLine(p, x + 9 * u, y - 6 * u, x + 9 * u, y + 6 * u);
+                    g.DrawArc(p, x - 9 * u, y - 3 * u, 18 * u, 6 * u, 0, 180);
+                    g.DrawArc(p, x - 9 * u, y + 3 * u, 18 * u, 6 * u, 0, 180);
+                }
+                else if (page == Page.Rules)
                 {
                     for (int i = -1; i < 2; i++)
                     {
@@ -169,7 +188,7 @@ namespace NumaDeck
                         g.FillEllipse(b, k - 3 * u, y + i * 6 * u - 3 * u, 6 * u, 6 * u);
                     }
                 }
-                else if (q == 3)
+                else if (page == Page.Log)
                 {
                     g.DrawEllipse(p, x - 9 * u, y - 9 * u, 18 * u, 18 * u);
                     g.DrawLines(p, new[] { new PointF(x, y - 5 * u), new PointF(x, y), new PointF(x + 4 * u, y + 3 * u) });

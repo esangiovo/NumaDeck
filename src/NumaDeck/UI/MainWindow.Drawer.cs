@@ -95,7 +95,7 @@ namespace NumaDeck
                 focusPid = 0;
                 openCpu = -1;
                 drawnView = null;
-                if (existing && CurrentPage == 0)
+                if (existing && CurrentPage == Page.Map)
                     UpdateMap(last);
                 return;
             }
@@ -134,7 +134,7 @@ namespace NumaDeck
                 ShowProcess(v, isNew);
             else
                 ShowProgram(v, isNew);
-            if (isNew && CurrentPage == 0)
+            if (isNew && CurrentPage == Page.Map)
                 UpdateMap(last);
         }
 
@@ -338,14 +338,7 @@ namespace NumaDeck
                 {
                     if (driverDetails != null && driverDetails.Name == name && driverDetails.Path != null)
                     {
-                        try
-                        {
-                            Process.Start("explorer.exe", "/select,\"" + driverDetails.Path + "\"");
-                        }
-                        catch (Exception ignored)
-                        {
-                            Suppressed.Note(ignored);
-                        }
+                        WindowsShell.Show(driverDetails.Path);
                     }
                 }), new FlatButton(T("Copy everything"), (s, e) => CopyToClipboard()));
         }

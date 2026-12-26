@@ -11,16 +11,6 @@ namespace NumaDeck
     /// </summary>
     internal class HardwareMonitor
     {
-        [DllImport("pdh", CharSet = CharSet.Unicode, EntryPoint = "PdhOpenQueryW")]
-        private static extern uint PdhOpenQuery(string f, IntPtr u, out IntPtr q);
-        [DllImport("pdh", CharSet = CharSet.Unicode, EntryPoint = "PdhAddEnglishCounterW")]
-        private static extern uint PdhAddEnglishCounter(IntPtr q, string c, IntPtr u, out IntPtr h);
-        [DllImport("pdh")]
-        private static extern uint PdhCollectQueryData(IntPtr q);
-        [DllImport("pdh")]
-        private static extern uint PdhCloseQuery(IntPtr q);
-        [DllImport("pdh", EntryPoint = "PdhGetFormattedCounterArrayW")]
-        private static extern uint PdhGetFormattedCounterArray(IntPtr h, uint f, ref uint size, ref uint n, IntPtr buf);
         [DllImport("pdh", EntryPoint = "PdhGetRawCounterArrayW")]
         private static extern uint PdhGetRawCounterArray(IntPtr h, ref uint size, ref uint n, IntPtr buf);
         [DllImport("kernel32")]
@@ -33,7 +23,8 @@ namespace NumaDeck
         private static extern int D3DKMTQueryVideoMemoryInfo(IntPtr p);
         private readonly Dictionary<int, uint> openAdapters = new Dictionary<int, uint>(); // Bus -> open card.
         private Dictionary<string, long[]> previousTicks = new Dictionary<string, long[]>();
-        private IntPtr query, totalCounter, freeCounter, engineCounter, processVramCounter, gpuMemCounter;
+        private PdhQuery query;
+        private IntPtr totalCounter, freeCounter, engineCounter, processVramCounter, gpuMemCounter;
         private DateTime openedAt;
         private readonly bool numa;
         private readonly int cpus;
@@ -51,70 +42,34 @@ namespace NumaDeck
         {
             Release();
             openedAt = DateTime.Now;
-            if (PdhOpenQuery(null, IntPtr.Zero, out query) != 0)
+            query = PdhQuery.Open();
+            if (query == null)
             {
-                query = IntPtr.Zero;
                 pdhFailed = true;
                 return;
             }
 
             if (numa)
             {
-                SetLast("\\NUMA Node Memory(*)\\Total MBytes", out totalCounter);
-                SetLast("\\NUMA Node Memory(*)\\Available MBytes", out freeCounter);
+                totalCounter = query.Add("\\NUMA Node Memory(*)\\Total MBytes");
+                freeCounter = query.Add("\\NUMA Node Memory(*)\\Available MBytes");
             }
 
-            SetLast("\\GPU Engine(*)\\Utilization Percentage", out engineCounter);
-            SetLast("\\GPU Adapter Memory(*)\\Dedicated Usage", out processVramCounter);
-            SetLast("\\GPU Process Memory(*)\\Dedicated Usage", out gpuMemCounter);
+            engineCounter = query.Add("\\GPU Engine(*)\\Utilization Percentage");
+            processVramCounter = query.Add("\\GPU Adapter Memory(*)\\Dedicated Usage");
+            gpuMemCounter = query.Add("\\GPU Process Memory(*)\\Dedicated Usage");
             previousTicks.Clear();
             if (luids == null)
                 luids = RefreshLuids();
-            PdhCollectQueryData(query);
-        }
-
-        private void SetLast(string c, out IntPtr h)
-        {
-            if (PdhAddEnglishCounter(query, c, IntPtr.Zero, out h) != 0)
-                h = IntPtr.Zero;
+            query.Collect();
         }
 
         public void Release()
         {
-            if (query != IntPtr.Zero)
-                PdhCloseQuery(query);
-            query = totalCounter = freeCounter = engineCounter = processVramCounter = gpuMemCounter = IntPtr.Zero;
-        }
-
-        private static List<KeyValuePair<string, double>> Read(IntPtr h)
-        {
-            var l = new List<KeyValuePair<string, double>>();
-            if (h == IntPtr.Zero)
-                return l;
-            uint size = 0, n = 0;
-            PdhGetFormattedCounterArray(h, 0x8200, ref size, ref n, IntPtr.Zero);
-            if (size == 0)
-                return l;
-            IntPtr b = Marshal.AllocHGlobal((int)size);
-            try
-            {
-                if (PdhGetFormattedCounterArray(h, 0x8200, ref size, ref n, b) != 0)
-                    return l;
-                for (int i = 0; i < n; i++)
-                {
-                    IntPtr p = new IntPtr(b.ToInt64() + i * 24);
-                    if ((uint)Marshal.ReadInt32(p, 8) > 1)
-                        continue;
-                    l.Add(new KeyValuePair<string, double>(Marshal.PtrToStringUni(Marshal.ReadIntPtr(p)),
-                        BitConverter.Int64BitsToDouble(Marshal.ReadInt64(p, 16))));
-                }
-            }
-            finally
-            {
-                Marshal.FreeHGlobal(b);
-            }
-
-            return l;
+            if (query != null)
+                query.Dispose();
+            query = null;
+            totalCounter = freeCounter = engineCounter = processVramCounter = gpuMemCounter = IntPtr.Zero;
         }
 
         // Working time of each engine of the card: compares two raw readings instead of relying on Windows' own figure.
@@ -167,7 +122,7 @@ namespace NumaDeck
             return l;
         }
 
-        private static bool ParsePid(string instruction, out uint pid)
+        internal static bool ParsePid(string instruction, out uint pid)
         {
             pid = 0;
             int u = instruction.IndexOf("_luid_", StringComparison.OrdinalIgnoreCase);
@@ -273,10 +228,10 @@ namespace NumaDeck
             {
                 try
                 {
-                    if (query == IntPtr.Zero || (DateTime.Now - openedAt).TotalMinutes > 2)
+                    if (query == null || (DateTime.Now - openedAt).TotalMinutes > 2)
                         Open();
                     else
-                        PdhCollectQueryData(query);
+                        query.Collect();
                     ReadMemory(r);
 
                     // A card has several engines (3D, video, copy). The busiest one counts, as in Task Manager.
@@ -284,11 +239,11 @@ namespace NumaDeck
                     var owners = new Dictionary<string, int>();
                     int lastRead;
                     double rawValue = 0;
-                    foreach (var x in Read(engineCounter))
+                    foreach (var x in PdhQuery.Read(engineCounter))
                         rawValue = Math.Max(rawValue, x.Value);
                     lastRead = ReadEngineLoad(gpus, r, engines, owners);
 
-                    foreach (var x in Read(processVramCounter))
+                    foreach (var x in PdhQuery.Read(processVramCounter))
                     {
                         int b = BusOf(x.Key, gpus);
                         if (b >= 0)
@@ -297,7 +252,7 @@ namespace NumaDeck
 
                     var sums = new Dictionary<int, double>();
                     double previous = 0, failures = 0;
-                    foreach (var x in Read(gpuMemCounter))
+                    foreach (var x in PdhQuery.Read(gpuMemCounter))
                     {
                         int b = BusOf(x.Key, gpus);
                         uint pid;
@@ -356,8 +311,8 @@ namespace NumaDeck
         {
             if (numa)
             {
-                var total = Read(totalCounter);
-                var freeCore = Read(freeCounter);
+                var total = PdhQuery.Read(totalCounter);
+                var freeCore = PdhQuery.Read(freeCounter);
                 foreach (var t in total)
                 {
                     int node;

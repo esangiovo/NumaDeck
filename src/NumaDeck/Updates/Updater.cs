@@ -69,6 +69,7 @@ namespace NumaDeck
             }
 
             Swap(fresh, programPath);
+            Installation.SetVersion(programPath, release.Version);
             RestartRequested = true;
         }
 

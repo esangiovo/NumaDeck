@@ -2,7 +2,7 @@ name: Build
 
 on:
   push:
-    branches: [main]
+    branches-ignore: ["dependabot/**"]
   pull_request:
 
 permissions:
@@ -24,10 +24,17 @@ jobs:
       - name: Open the program
         shell: pwsh
         run: build/smoke-test.ps1 src/NumaDeck/bin/Release/net48/NumaDeck.exe
+      - name: Installer
+        shell: pwsh
+        run: |
+          $version = ([xml](Get-Content Directory.Build.props)).Project.PropertyGroup.Version
+          build/installer.ps1 src/NumaDeck/bin/Release/net48/NumaDeck.exe $version
+          build/installer-test.ps1 artifacts/NumaDeck-Setup.exe $version
       - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: NumaDeck
           path: |
             src/NumaDeck/bin/Release/net48/NumaDeck.exe
+            artifacts/NumaDeck-Setup.exe
             screen.png

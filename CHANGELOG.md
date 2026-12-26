@@ -1,5 +1,43 @@
 # Changelog
 
+## 5.2.0
+
+NumaDeck now also shows **where the memory and the disk space go**, and comes with an **installer**.
+
+### New
+
+- **Memory page:** how much RAM, graphics card memory and card time each app uses, with its processes added up. From there you can open the
+  app's details or end it.
+- **Disk page,** with four tabs:
+  - **Folders:** a map and a list of what takes up space, one folder at a time.
+  - **Programs:** what is installed and the size measured in each folder, not just what the installer declared.
+  - **Largest files:** the 200 largest files of the drive, by type.
+  - **Cleanup:** how much is piled up in the Recycle Bin, temporary files, Windows Update, shader and browser caches and old downloads.
+- **Hibernation:** turn it off, reduce it by half or turn it back on. On PCs with a lot of RAM its file takes tens of GB.
+- **Installer** (`NumaDeck-Setup.exe`), in English and Portuguese, with a Start menu shortcut and an uninstaller.
+
+NumaDeck deletes no files. It measures, explains and opens the right place in Windows; the only change it makes to the disk is hibernation,
+and it asks first.
+
+### Which file to download
+
+- `NumaDeck-Setup.exe`: the installer, the best choice for most people.
+- `NumaDeck.exe`: the portable program, to run from any folder.
+
+Already have NumaDeck? It offers this version by itself when it opens. The program is not digitally signed yet, so Windows may show a
+warning.
+
+### Em português
+
+O NumaDeck agora também mostra **para onde vão a memória e o espaço em disco**, e ganhou um **instalador**.
+
+- **Memória:** quanto cada aplicativo usa de RAM, de memória da placa e de tempo da placa.
+- **Disco:** mapa das pastas, tamanho real de cada programa, maiores arquivos e o que dá para limpar.
+- **Hibernação:** desligar, reduzir pela metade ou religar. Em PCs com muita RAM, o arquivo dela ocupa dezenas de GB.
+- **Instalador:** `NumaDeck-Setup.exe`, em português e inglês. O `NumaDeck.exe` continua como versão portátil.
+
+O NumaDeck não apaga arquivos: ele mede, explica e abre o lugar certo do Windows. Quem já usa recebe o aviso da versão nova ao abrir.
+
 ## 5.1.0
 
 **Games on one processor, everything else on the other.** This is the first public download of NumaDeck, a Windows program for PCs with

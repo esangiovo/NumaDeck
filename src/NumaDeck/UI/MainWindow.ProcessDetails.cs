@@ -126,14 +126,7 @@ namespace NumaDeck
                 if (p.Path != null)
                     b.Add(new FlatButton(T("Open folder"), (s, e) =>
                     {
-                        try
-                        {
-                            Process.Start("explorer.exe", "/select,\"" + p.Path + "\"");
-                        }
-                        catch (Exception ignored)
-                        {
-                            Suppressed.Note(ignored);
-                        }
+                        WindowsShell.Show(p.Path);
                     }));
                 b.Add(new FlatButton(T("Copy everything"), (s, e) => CopyToClipboard()));
                 if (!isSystem && !p.Name.Equals("NumaDeck.exe", StringComparison.OrdinalIgnoreCase))

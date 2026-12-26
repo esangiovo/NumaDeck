@@ -25,6 +25,7 @@ add `-p:GitHubRepository=owner/NumaDeck` to turn them on.
 | `Hardware` | Reads processors, memory, cards, drivers and processes |
 | `Profiling` | Measures where each process really runs (ETW) |
 | `Updates` | GitHub releases |
+| `Storage` | Reads drives, installed programs and the places where files pile up |
 | `Diagnostics` | Log and crash reports |
 | `Photos` | Graphics card photos from Wikimedia Commons |
 | `Localization` | Texts in other languages |

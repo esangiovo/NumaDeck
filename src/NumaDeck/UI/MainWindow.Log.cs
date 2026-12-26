@@ -10,7 +10,7 @@ namespace NumaDeck
         {
             logTable = new DarkTable(T("Time"), 100, T("Type"), 110, T("What happened"), 700);
             showMovedBox = AddToggle(T("Also show every ordinary program that opened"), false);
-            var ab = new FlatButton(T("Open the log folder"), (s, e) => OpenFile(engine.Log.Folder));
+            var ab = new FlatButton(T("Open the log folder"), (s, e) => WindowsShell.Show(engine.Log.Folder));
             t.Controls.AddRange(new Control[] { logTable, showMovedBox, ab });
             t.Resize += (s, e) =>
             {

@@ -142,23 +142,11 @@ namespace NumaDeck
                 BackColor = Theme.Background,
                 Padding = new Padding(Px(20), Px(6), Px(20), Px(20))
             };
-            string[] names =
-            {
-                T("Map"),
-                T("Processes"),
-                T("Rules"),
-                T("Log"),
-                T("Settings")
-            };
-            Action<Panel>[] build =
-            {
-                BuildMapPage,
-                BuildProcessesPage,
-                BuildRulesPage,
-                BuildLogPage,
-                BuildSettingsPage
-            };
-            for (int i = 0; i < 5; i++)
+            // In the order of the Page enumeration.
+            string[] names = { T("Map"), T("Processes"), T("Memory"), T("Disk"), T("Rules"), T("Log"), T("Settings") };
+            Action<Panel>[] build = { BuildMapPage, BuildProcessesPage, BuildMemoryPage, BuildStoragePage, BuildRulesPage, BuildLogPage,
+                BuildSettingsPage };
+            for (int i = 0; i < build.Length; i++)
             {
                 var t = new Panel
                 {
@@ -275,25 +263,33 @@ namespace NumaDeck
             subtitleLabel.Width = measureTip.Text == "" ? w - x * 2 : w / 2 - x;
         }
 
-        private void GoToPage(int q)
+        private void GoToPage(int index)
         {
-            for (int i = 0; i < 5; i++)
-                pages[i].Visible = i == q;
-            sideNav.Current = q;
-            if (q > 1)
+            for (int i = 0; i < pages.Count; i++)
+                pages[i].Visible = i == index;
+            sideNav.Current = index;
+            var page = (Page)index;
+            isMemoryOpen = page == Page.Memory;
+            if (page != Page.Map && page != Page.Processes)
             {
                 viewStack.Clear();
                 UpdateDrawer(true);
             }
 
-            if (q == 4)
+            if (page == Page.Memory)
+                OnBackground(() =>
+                {
+                });
+            else if (page == Page.Storage)
+                storagePage.Open();
+            else if (page == Page.Settings)
                 ShowSettings();
-            if (q == 3)
+            else if (page == Page.Log)
                 logVersion = -1;
             RefreshView();
         }
 
-        private int CurrentPage => pages.FindIndex(t => t.Visible);
+        private Page CurrentPage => (Page)Math.Max(0, pages.FindIndex(t => t.Visible));
 
         private int bannerKind;
 
@@ -455,6 +451,7 @@ namespace NumaDeck
                     var r = engine.Summarize();
                     if (engine.Config.AutoReadTimings && !r.Processes.Exists(q => q.Role == ProcessRole.Game) && machine.ShouldRead())
                         RunInBackground(ReadTimings);
+                    ReadMemory(r);
                     BeginInvoke((Action)(() =>
                     {
                         last = r;
@@ -476,18 +473,6 @@ namespace NumaDeck
             finally
             {
                 isBusy = 0;
-            }
-        }
-
-        private static void OpenFile(string f)
-        {
-            try
-            {
-                Process.Start("explorer.exe", "\"" + f + "\"");
-            }
-            catch (Exception ignored)
-            {
-                Suppressed.Note(ignored);
             }
         }
 
@@ -536,14 +521,14 @@ namespace NumaDeck
                         r.VerifiedAt.ToString("HH:mm:ss"));
             }
 
-            int page = CurrentPage;
-            if (page == 0)
+            var page = CurrentPage;
+            if (page == Page.Map)
                 UpdateMap(r);
-            else if (page == 1)
+            else if (page == Page.Processes)
                 UpdateTable();
-            else if (page == 2)
+            else if (page == Page.Rules)
                 UpdateRules();
-            else if (page == 3)
+            else if (page == Page.Log)
                 UpdateLog();
             string tip = titleLabel.Text;
             icon.Text = tip.Length > 60 ? tip.Substring(0, 60) : tip;
@@ -607,6 +592,7 @@ namespace NumaDeck
                     engine.GpuPreferences.Undo();
             }
 
+            appMemory.Dispose();
             engine.Log.Add(LogKind.General, T("NumaDeck closed"));
             base.OnFormClosing(e);
         }

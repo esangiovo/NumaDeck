@@ -9,6 +9,10 @@ namespace NumaDeck
     /// </summary>
     internal class DarkTable : ListView
     {
+        /// <summary>Column with the sort arrow; -1 for none.</summary>
+        protected int SortColumn = -1;
+        protected bool IsDescending;
+
         public DarkTable(params object[] columnDefs)
         {
             View = View.Details;
@@ -32,7 +36,8 @@ namespace NumaDeck
             {
                 using (var b = new SolidBrush(Theme.Raised))
                     e.Graphics.FillRectangle(b, e.Bounds);
-                Theme.DrawText(e.Graphics, e.Header.Text, Theme.SmallFont,
+                string arrow = e.ColumnIndex != SortColumn ? "" : IsDescending ? "  \u25BE" : "  \u25B4";
+                Theme.DrawText(e.Graphics, e.Header.Text + arrow, Theme.SmallFont,
                     new Rectangle(e.Bounds.X + Theme.Px(8), e.Bounds.Y, e.Bounds.Width - Theme.Px(10), e.Bounds.Height), Theme.Muted,
                     Theme.LeftAlign | TextFormatFlags.NoPadding);
             };
@@ -44,10 +49,16 @@ namespace NumaDeck
                 bool selected = SelectedIndices.Count > 0 && SelectedIndices[0] == e.ItemIndex;
                 using (var b = new SolidBrush(selected ? Theme.Hover : Theme.Panel))
                     e.Graphics.FillRectangle(b, e.Bounds);
+                DrawBehindText(e);
                 Theme.DrawText(e.Graphics, e.SubItem.Text, Theme.NormalFont,
                     new Rectangle(e.Bounds.X + Theme.Px(8), e.Bounds.Y, e.Bounds.Width - Theme.Px(10), e.Bounds.Height),
                     e.SubItem.ForeColor, Theme.LeftAlign | TextFormatFlags.NoPadding);
             };
+        }
+
+        /// <summary>For tables that show a bar in a cell.</summary>
+        protected virtual void DrawBehindText(DrawListViewSubItemEventArgs e)
+        {
         }
 
         protected override void OnHandleCreated(EventArgs e)

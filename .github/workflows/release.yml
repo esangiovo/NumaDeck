@@ -34,14 +34,24 @@ jobs:
         run: build/smoke-test.ps1 src/NumaDeck/bin/Release/net48/NumaDeck.exe
       - name: Notes from the changelog
         run: build/release-notes.ps1 ("${{ github.ref_name }}".TrimStart("v")) | Set-Content notes.md
-      - name: Checksum
+      - name: Installer
         run: |
-          Copy-Item src/NumaDeck/bin/Release/net48/NumaDeck.exe .
-          $hash = (Get-FileHash NumaDeck.exe -Algorithm SHA256).Hash.ToLower()
-          Set-Content NumaDeck.exe.sha256 "$hash  NumaDeck.exe"
+          $version = "${{ github.ref_name }}".TrimStart("v")
+          build/installer.ps1 src/NumaDeck/bin/Release/net48/NumaDeck.exe $version
+          build/installer-test.ps1 artifacts/NumaDeck-Setup.exe $version
+      # Installed copies update themselves with NumaDeck.exe and its checksum: never rename those two.
+      - name: Checksums
+        run: |
+          Copy-Item src/NumaDeck/bin/Release/net48/NumaDeck.exe, artifacts/NumaDeck-Setup.exe .
+          foreach ($file in "NumaDeck.exe", "NumaDeck-Setup.exe") {
+            $hash = (Get-FileHash $file -Algorithm SHA256).Hash.ToLower()
+            Set-Content "$file.sha256" "$hash  $file"
+          }
       - uses: actions/attest-build-provenance@v4
         with:
-          subject-path: NumaDeck.exe
+          subject-path: |
+            NumaDeck.exe
+            NumaDeck-Setup.exe
       - name: Publish
         env:
           GH_TOKEN: ${{ github.token }}
@@ -49,11 +59,12 @@ jobs:
         run: |
           $tag = "${{ github.ref_name }}"
           $title = "NumaDeck " + $tag.TrimStart("v")
+          $files = "NumaDeck-Setup.exe", "NumaDeck-Setup.exe.sha256", "NumaDeck.exe", "NumaDeck.exe.sha256"
           gh release view $tag *> $null
           if ($LASTEXITCODE) {
-            gh release create $tag NumaDeck.exe NumaDeck.exe.sha256 --title $title --notes-file notes.md --verify-tag
+            gh release create $tag @files --title $title --notes-file notes.md --verify-tag
           } else {
-            gh release upload $tag NumaDeck.exe NumaDeck.exe.sha256 --clobber
+            gh release upload $tag @files --clobber
             if ($LASTEXITCODE) { exit $LASTEXITCODE }
             gh release edit $tag --title $title --notes-file notes.md
           }

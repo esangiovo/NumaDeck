@@ -134,7 +134,7 @@ namespace NumaDeck
         private void AutoMeasure()
         {
             if (isMeasuring || measuring || autoFailed || !engine.IsActive && engine.CanSplit || !engine.Config.AutoMeasure
-                && !drawer.Visible || CurrentPage > 1 || WindowState == FormWindowState.Minimized || Form.ActiveForm != this
+                && !drawer.Visible || CurrentPage != Page.Map && CurrentPage != Page.Processes || WindowState == FormWindowState.Minimized || Form.ActiveForm != this
                 && lastAutoMeasure > DateTime.MinValue || (DateTime.Now - lastAutoMeasure).TotalSeconds < (drawer.Visible ? 5 : 10))
                 return;
             measuring = true;

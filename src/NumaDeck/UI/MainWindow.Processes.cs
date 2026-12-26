@@ -56,7 +56,7 @@ namespace NumaDeck
             var report = new FlatButton(T("Save report"), (s, e) =>
             {
                 SaveReport();
-                OpenFile(Path.Combine(folder, "report.txt"));
+                WindowsShell.Show(Path.Combine(folder, "report.txt"));
             });
             t.Controls.Add(report);
             t.Resize += (s, e) =>
