@@ -808,7 +808,7 @@
   "Virtual memory (paging file)": "Memória virtual (arquivo de paginação)",
   "Virtualization": "Virtualização",
   "Voltage": "Tensão",
-  "Warn when another program keeps the disk of the game busy": "Avisar quando outro programa ocupar o disco do jogo",
+  "Warn when another program slows the game's disk": "Avisar quando outro programa ocupar o disco do jogo",
   "Warning": "Aviso",
   "Watch": "Vigiar",
   "What changed": "O que mudou",

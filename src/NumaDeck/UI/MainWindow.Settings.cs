@@ -123,7 +123,7 @@ namespace NumaDeck
             left.Controls.AddRange(new Control[] { startupToggle, onlyGamingToggle, fullscreenToggle, librariesToggle, dwmToggle,
                 autoMeasureToggle,
                 timingsToggle = AddToggle(T("Read the timings with CPU-Z when the PC starts"), engine.Config.AutoReadTimings),
-                diskWatchToggle = AddToggle(T("Warn when another program keeps the disk of the game busy"), engine.Config.WatchGameDisk),
+                diskWatchToggle = AddToggle(T("Warn when another program slows the game's disk"), engine.Config.WatchGameDisk),
                 title("Process Lasso"), lassoLabel });
         }
 
