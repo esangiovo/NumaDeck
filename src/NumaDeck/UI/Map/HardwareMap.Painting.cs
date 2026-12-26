@@ -280,6 +280,43 @@ namespace NumaDeck
             g.InterpolationMode = mode;
         }
 
+        private static void PaintLargeGpu(Graphics g, Rectangle r, GpuView v, string name)
+        {
+            int margin = Px(14), ring = Math.Min(r.Height - margin - Px(38), (int)(r.Width * 0.44));
+            bool hasRing = r.Width > Px(176) && ring > Px(56);
+            int width = r.Width - margin * 2 - (hasRing ? ring + Px(12) : 0);
+            DrawLabel(g, name, Theme.StrongFont, r.X + margin, r.Y + Px(9), r.Width - margin * 2, Px(22), Theme.VideoColor, false);
+            DrawLabel(g, FormatPercent(v.Load), Theme.NumberFont, r.X + margin, r.Y + Px(34), width, Px(36), Theme.Text, false);
+            if (r.Height > Px(104))
+                PaintGpuMemory(g, r.X + margin, r.Bottom - margin - Px(28), width, v);
+            if (hasRing)
+                PaintLoadRing(g, new Rectangle(r.Right - margin - ring, r.Y + Px(34) + (r.Height - Px(34) - margin - ring) / 2, ring, ring), v);
+        }
+
+        /// <summary>With several devices on the same processor: name and load in one line, memory below.</summary>
+        private static void PaintCompactGpu(Graphics g, Rectangle r, GpuView v, string name)
+        {
+            int x = r.X + Px(12), width = r.Width - Px(24);
+            string load = FormatPercent(v.Load);
+            DrawLabel(g, name, Theme.StrongFont, x, r.Y + Px(6), width - Theme.MeasureWidth(load, Theme.StrongFont) - Px(6), Px(20),
+                Theme.VideoColor, false);
+            DrawLabel(g, load, Theme.StrongFont, x, r.Y + Px(6), width, Px(20), Theme.Text, true);
+            PaintGpuMemory(g, x, r.Y + Px(26), width, v);
+        }
+
+        private static void PaintGpuMemory(Graphics g, int x, int y, int width, GpuView v)
+        {
+            if (v.Total <= 0)
+                return;
+            DrawLabel(g, T("{0} of {1} GB", v.Vram.ToString("0.0"), v.Total.ToString("0")), Theme.SmallFont, x, y, width + Px(10), Px(18),
+                Theme.Muted, false);
+            var bar = new Rectangle(x, y + Px(22), width, Px(6));
+            Theme.FillRounded(g, bar, Px(3), Theme.Raised);
+            bar.Width = (int)(width * Math.Min(1, v.Vram / v.Total));
+            if (bar.Width > Px(6))
+                Theme.FillRounded(g, bar, Px(3), Theme.VideoColor);
+        }
+
         private void PaintGpu(Graphics g, Rectangle r, GpuView v)
         {
             DrawPins(g, r, true, false, false, false);
@@ -287,25 +324,11 @@ namespace NumaDeck
             using (var p = Theme.RoundedPath(r, Px(16)))
             using (var n = new Pen(Mix(Theme.Line, Theme.VideoColor, 0.5), Theme.Scale * 1.4f))
                 g.DrawPath(n, p);
-            int m = Px(14), d = Math.Min(r.Height - m - Px(38), (int)(r.Width * 0.44));
-            bool hasFan = r.Width > Px(176) && d > Px(56);
-            int lt = r.Width - m * 2 - (hasFan ? d + Px(12) : 0);
             string name = v.Name.Replace("AMD ", "").Replace("NVIDIA ", "").Replace("Intel(R) ", "");
-            DrawLabel(g, name, Theme.StrongFont, r.X + m, r.Y + Px(9), r.Width - m * 2, Px(22), Theme.VideoColor, false);
-            DrawLabel(g, FormatPercent(v.Load), Theme.NumberFont, r.X + m, r.Y + Px(34), lt, Px(36), Theme.Text, false);
-            int yv = r.Bottom - m - Px(6);
-            if (v.Total > 0 && r.Height > Px(104))
-            {
-                DrawLabel(g, T("{0} of {1} GB", v.Vram.ToString("0.0"), v.Total.ToString("0")), Theme.SmallFont, r.X + m, yv - Px(22), lt + Px(10),
-                    Px(18), Theme.Muted, false);
-                Theme.FillRounded(g, new Rectangle(r.X + m, yv, lt, Px(6)), Px(3), Theme.Raised);
-                int lv = (int)(lt * Math.Min(1, v.Vram / v.Total));
-                if (lv > Px(6))
-                    Theme.FillRounded(g, new Rectangle(r.X + m, yv, lv, Px(6)), Px(3), Theme.VideoColor);
-            }
-
-            if (hasFan)
-                PaintLoadRing(g, new Rectangle(r.Right - m - d, r.Y + Px(34) + (r.Height - Px(34) - m - d) / 2, d, d), v);
+            if (r.Height > Px(CompactGpuHeight) * 3 / 2)
+                PaintLargeGpu(g, r, v, name);
+            else
+                PaintCompactGpu(g, r, v, name);
 
             tipZones.Add(new KeyValuePair<Rectangle, string>(r,
                 T("{0}{1}\n{2} in use{3}{4}\n\nClick to see everything", v.Name,

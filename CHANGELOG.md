@@ -1,5 +1,20 @@
 # Changelog
 
+## 5.7.1
+
+- **Several graphics cards and disks on the same processor:** the map now makes the cards and disks more compact instead of leaving some out.
+  Before, a disk could disappear from the map on PCs with two graphics cards, or in a small window.
+
+### Em português
+
+- **Várias placas de vídeo e discos no mesmo processador:** o mapa agora deixa as placas e os discos mais compactos, em vez de tirar alguns. Antes,
+  um disco podia sumir do mapa em PCs com duas placas de vídeo, ou em uma janela pequena.
+
+### Which file to download
+
+`NumaDeck-Setup.exe` is the installer, the best choice for most people. `NumaDeck.exe` is the portable program. Neither is digitally signed
+yet, so Windows may show a warning.
+
 ## 5.7.0
 
 ### New
