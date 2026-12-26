@@ -83,6 +83,9 @@ namespace NumaDeck
         }
 
         public string MemoryError;
+
+        /// <summary>For the report: what is above each disk.</summary>
+        private List<string> diskPaths = new List<string>();
         private int ghostSlots;
 
         /// <summary>No clue in the BIOS told which processor each slot belongs to; the order of the slots was used.</summary>
@@ -140,6 +143,8 @@ namespace NumaDeck
                         group.IsChipset ? "chipset" : "CPU" + group.Cpu, group.Lanes, group.Generation, group.Controller ?? "-"));
             }
 
+            foreach (var path in diskPaths)
+                s.Append("  ").Append(path).Append("\r\n");
             return s.ToString();
         }
     }

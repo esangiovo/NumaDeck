@@ -53,6 +53,36 @@ namespace NumaDeck
             return result;
         }
 
+        /// <summary>One line for each disk, with its number and the IDs from it up. Without the last part, which may have a serial number.</summary>
+        public static List<string> DescribePaths(List<Device> devices, Func<Device, int> numberOf)
+        {
+            var byNode = new Dictionary<uint, Device>();
+            devices.ForEach(x => byNode[x.NodeId] = x);
+            var lines = new List<string>();
+            foreach (var device in devices)
+            {
+                if (!"disk".Equals(device.Service, StringComparison.OrdinalIgnoreCase))
+                    continue;
+                var ids = new List<string>();
+                Device current = device, parent;
+                while (byNode.TryGetValue(current.Parent, out parent) && parent != current)
+                {
+                    ids.Add(WithoutInstance(parent.Id));
+                    current = parent;
+                }
+
+                lines.Add(numberOf(device) + " | " + WithoutInstance(device.Id) + " < " + string.Join(" < ", ids));
+            }
+
+            return lines;
+        }
+
+        private static string WithoutInstance(string id)
+        {
+            int end = id.LastIndexOf('\\');
+            return end > 0 ? id.Substring(0, end) : id;
+        }
+
         /// <summary>PCI devices above the disk, from its controller to the root port.</summary>
         private static List<Device> PciPathOf(Device device, Dictionary<uint, Device> byNode)
         {

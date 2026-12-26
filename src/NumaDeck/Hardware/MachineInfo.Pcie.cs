@@ -216,6 +216,7 @@ namespace NumaDeck
             l.Sort((a, b) => b.Lanes.CompareTo(a.Lanes));
             Lanes = l;
             var disks = PhysicalDisk.FindAll();
+            diskPaths = StorageMap.DescribePaths(all, device => PhysicalDisk.NumberOfDevice(device.Id));
             Storage = StorageMap.Build(all, l, device => disks.Find(x => x.Number == PhysicalDisk.NumberOfDevice(device.Id)));
         }
 
