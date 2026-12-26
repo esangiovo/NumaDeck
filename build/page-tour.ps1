@@ -21,6 +21,10 @@ function Save($name) {
     $image = New-Object Drawing.Bitmap $area.Width, $area.Height
     [Drawing.Graphics]::FromImage($image).CopyFromScreen(0, 0, 0, 0, $image.Size)
     $image.Save((Join-Path $PWD "screens\$name.png"))
+    # The texts on the page, so the log alone tells whether it worked.
+    $texts = $window.FindAll([Windows.Automation.TreeScope]::Descendants, [Windows.Automation.Condition]::TrueCondition) |
+        Where-Object { -not $_.Current.IsOffscreen -and $_.Current.Name } | ForEach-Object { $_.Current.Name -replace "\s+", " " }
+    Write-Host "[$name] $(($texts | Select-Object -First 90) -join " | ")"
 }
 
 function ClickButton($name) {
