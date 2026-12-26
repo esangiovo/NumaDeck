@@ -55,7 +55,7 @@ como jogo, dizer que não é, ou criar uma regra.
 | Um núcleo | Quais processos, tarefas e drivers rodaram nele, e o uso nos últimos minutos |
 | O nome de um processador | Uso, velocidade real, lanes PCI Express, modelo, cache e quem mais usa |
 | RAM | Canais, frequência, timings e cada pente |
-| Uma placa de vídeo | Lanes e geração em uso, o que a placa e o slot aceitam, e a foto |
+| Uma placa de vídeo | Driver, lanes e geração em uso, e o que a placa e o slot aceitam |
 | Um programa | Memória, disco, rede, tarefas, serviços, linha de comando, e botões para criar regra ou encerrar |
 | *Interrupções* | Os drivers que mais gastam CPU |
 | Um driver | Para que serve, os aparelhos que ele atende, e um atalho para desativar ou trocar no Windows |
@@ -66,8 +66,8 @@ porcentagem para ver os aparelhos dele. Se ele cuida de um controlador sem nada 
 **Timings da memória:** o Windows não informa os timings em uso. Se o CPU-Z estiver instalado, o NumaDeck pede um relatório a ele uma vez por
 inicialização, sem jogo rodando. Sem ele, aparecem os valores gravados nos pentes ou os comuns para o código da peça.
 
-**Foto da placa:** vem do Wikimedia Commons, pelo modelo, com autor e licença à mostra. *Outra foto* passa para a próxima, e *Usar a minha* ou *Colar*
-usa a sua imagem.
+**Ícone da placa:** o anel mostra o uso. Dentro dele fica o ícone do programa do driver (AMD Software, NVIDIA App ou Intel Graphics), lido do seu
+PC. Sem esse programa, aparece o nome do fabricante.
 
 ## Processos
 
@@ -184,6 +184,8 @@ configurações dele, traz os jogos para a sua lista e apaga só as regras de CP
 
 ## Sobre
 
+![Sobre](images/about.png)
+
 A versão, se é o programa instalado ou o portátil, atualizações, ajuda e licença.
 
 **Este PC** descreve a máquina, usando só o Windows e a BIOS:
@@ -232,7 +234,7 @@ instalado, copie o `settings.ini` com o NumaDeck fechado.
 | Arquivo | O que é |
 | --- | --- |
 | `settings.ini` | Suas opções, listas e regras. Edite só com o programa fechado |
-| `logs`, `crashes`, `images` | Registro, relatos de erro e fotos das placas |
+| `logs`, `crashes` | Registro e relatos de erro |
 | `report.txt` | Retrato do PC, refeito a cada minuto |
 | `original-power-plan.txt`, `original-gpu-preferences.txt` | O que devolver depois. Só existem enquanto algo está alterado |
 | `process-lasso-backup.ini` | Cópia das configurações do Process Lasso |

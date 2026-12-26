@@ -42,6 +42,11 @@ namespace NumaDeck
             public int Attr;
         }
 
+        [DllImport("user32", CharSet = CharSet.Unicode, EntryPoint = "PrivateExtractIconsW")]
+        public static extern uint PrivateExtractIcons(string file, int index, int width, int height, IntPtr[] icons, uint[] ids, uint count,
+            uint flags);
+        [DllImport("user32")]
+        public static extern bool DestroyIcon(IntPtr icon);
         [DllImport("kernel32", SetLastError = true)]
         public static extern IntPtr CreateToolhelp32Snapshot(uint flags, uint pid);
         [DllImport("kernel32", CharSet = CharSet.Unicode, EntryPoint = "Process32FirstW")]

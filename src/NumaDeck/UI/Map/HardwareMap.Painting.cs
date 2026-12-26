@@ -249,13 +249,35 @@ namespace NumaDeck
                     + (rv == null || rv.Tip == null ? "" : "\n\n" + rv.Tip)));
         }
 
-        private static Rectangle FitInside(Image f, Rectangle a)
+        /// <summary>Load of the card as a ring, with the icon of its maker inside. Without the icon, the name.</summary>
+        private static void PaintLoadRing(Graphics g, Rectangle area, GpuView v)
         {
-            if (a.Width < 5 || a.Height < 5)
-                return Rectangle.Empty;
-            double z = Math.Min((double)a.Width / f.Width, (double)a.Height / f.Height);
-            int w = (int)(f.Width * z), h = (int)(f.Height * z);
-            return new Rectangle(a.X + (a.Width - w) / 2, a.Y + (a.Height - h) / 2, w, h);
+            float thickness = Px(6);
+            var ring = new RectangleF(area.X + thickness / 2, area.Y + thickness / 2, area.Width - thickness, area.Height - thickness);
+            using (var pen = new Pen(Theme.Raised, thickness))
+                g.DrawEllipse(pen, ring);
+            if (v.Load > 0.5)
+            {
+                using (var pen = new Pen(Theme.VideoColor, thickness))
+                    g.DrawArc(pen, ring, -90, (float)(v.Load * 3.6));
+            }
+
+            if (v.Maker == null)
+                return;
+            // The largest square that fits inside the ring, with some air around.
+            int size = (int)(area.Width * 0.52);
+            var center = new Rectangle(area.X + (area.Width - size) / 2, area.Y + (area.Height - size) / 2, size, size);
+            var icon = Theme.LoadLargeIcon(GpuMaker.FindDriverProgram(v.Maker));
+            if (icon == null)
+            {
+                Theme.DrawText(g, v.Maker, Theme.MediumFont, area, Theme.Muted, Theme.CenterAlign | TextFormatFlags.NoPadding);
+                return;
+            }
+
+            var mode = g.InterpolationMode;
+            g.InterpolationMode = InterpolationMode.HighQualityBicubic;
+            g.DrawImage(icon, center);
+            g.InterpolationMode = mode;
         }
 
         private void PaintGpu(Graphics g, Rectangle r, GpuView v)
@@ -268,26 +290,13 @@ namespace NumaDeck
             int m = Px(14), d = Math.Min(r.Height - m - Px(38), (int)(r.Width * 0.44));
             bool hasFan = r.Width > Px(176) && d > Px(56);
             int lt = r.Width - m * 2 - (hasFan ? d + Px(12) : 0);
-            var lf = Rectangle.Empty;
-            if (v.Photo != null && r.Width > Px(110))
-            {
-                // The photo goes below the number or beside it, wherever it fits larger.
-                int ln = Theme.MeasureWidth(FormatPercent(v.Load), Theme.NumberFont) + Px(12);
-                var below = FitInside(v.Photo,
-                    new Rectangle(r.X + m, r.Y + Px(66), r.Width - m * 2, r.Height - Px(66) - m - Px(v.Total > 0 ? 30 : 0)));
-                var beside = FitInside(v.Photo,
-                    new Rectangle(r.X + m + ln, r.Y + Px(34), r.Width - m * 2 - ln, r.Height - Px(34) - m - Px(v.Total > 0 ? 30 : 0)));
-                lf = below.Width >= beside.Width ? below : beside;
-                lt = r.Width - m * 2;
-            }
-
             string name = v.Name.Replace("AMD ", "").Replace("NVIDIA ", "").Replace("Intel(R) ", "");
             DrawLabel(g, name, Theme.StrongFont, r.X + m, r.Y + Px(9), r.Width - m * 2, Px(22), Theme.VideoColor, false);
             DrawLabel(g, FormatPercent(v.Load), Theme.NumberFont, r.X + m, r.Y + Px(34), lt, Px(36), Theme.Text, false);
             int yv = r.Bottom - m - Px(6);
             if (v.Total > 0 && r.Height > Px(104))
             {
-                DrawLabel(g, T("{0} of {1} GB", v.Vram.ToString("0.0"), v.Total.ToString("0")), Theme.SmallFont, r.X + m, yv - Px(22), lt,
+                DrawLabel(g, T("{0} of {1} GB", v.Vram.ToString("0.0"), v.Total.ToString("0")), Theme.SmallFont, r.X + m, yv - Px(22), lt + Px(10),
                     Px(18), Theme.Muted, false);
                 Theme.FillRounded(g, new Rectangle(r.X + m, yv, lt, Px(6)), Px(3), Theme.Raised);
                 int lv = (int)(lt * Math.Min(1, v.Vram / v.Total));
@@ -295,47 +304,11 @@ namespace NumaDeck
                     Theme.FillRounded(g, new Rectangle(r.X + m, yv, lv, Px(6)), Px(3), Theme.VideoColor);
             }
 
-            if (lf.Width > 4)
-            {
-                g.InterpolationMode = InterpolationMode.HighQualityBicubic;
-                g.DrawImage(v.Photo, lf);
-            }
-            else if (hasFan)
-            {
-                float cx = r.Right - m - d / 2f, cy = r.Y + Px(34) + (r.Height - Px(34) - m) / 2f, e = Px(6);
-                var o = new RectangleF(cx - d / 2f + e / 2, cy - d / 2f + e / 2, d - e, d - e);
-                using (var n = new Pen(Theme.Raised, e))
-                    g.DrawEllipse(n, o);
-                if (v.Load > 0.5)
-                {
-                    using (var n = new Pen(Theme.VideoColor, e))
-                        g.DrawArc(n, o, -90, (float)(v.Load * 3.6));
-                }
-
-                float ra = d / 2f - Px(13);
-                using (var b = new SolidBrush(Theme.Raised))
-                    for (int i = 0; i < 9; i++)
-                    {
-                        var es = g.Save();
-                        g.TranslateTransform(cx, cy);
-                        g.RotateTransform(i * 40);
-                        using (var pa = new GraphicsPath())
-                        {
-                            pa.AddBezier(0, -ra * 0.28f, ra * 0.18f, -ra * 0.55f, ra * 0.2f, -ra * 0.8f, ra * 0.05f, -ra);
-                            pa.AddBezier(ra * 0.05f, -ra, ra * 0.4f, -ra * 0.92f, ra * 0.5f, -ra * 0.5f, ra * 0.26f, -ra * 0.16f);
-                            pa.CloseFigure();
-                            g.FillPath(b, pa);
-                        }
-
-                        g.Restore(es);
-                    }
-
-                using (var b = new SolidBrush(Theme.Line))
-                    g.FillEllipse(b, cx - ra * 0.26f, cy - ra * 0.26f, ra * 0.52f, ra * 0.52f);
-            }
+            if (hasFan)
+                PaintLoadRing(g, new Rectangle(r.Right - m - d, r.Y + Px(34) + (r.Height - Px(34) - m - d) / 2, d, d), v);
 
             tipZones.Add(new KeyValuePair<Rectangle, string>(r,
-                T("{0}{1}\n{2} in use{3}{4}\n\nClick to see everything and choose the photo", v.Name,
+                T("{0}{1}\n{2} in use{3}{4}\n\nClick to see everything", v.Name,
                     v.Cpu >= 0 && v.Cpu < scene.Cpus.Count
                         ? T("\nAttached to {0}", scene.Cpus[v.Cpu].Name)
                         : T("\nThe CPU it is attached to is unknown"),

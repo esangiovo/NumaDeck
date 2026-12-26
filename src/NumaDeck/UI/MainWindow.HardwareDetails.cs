@@ -346,15 +346,12 @@ namespace NumaDeck
             machine.GpuLinks.TryGetValue(bus, out e);
             var o = new DetailsList();
             v.Name = g.Name;
-            var ff = photos.GetRecord(g);
-            bool hasPhoto = photos.GetPhoto(g) != null;
-            string m1, m2, m3;
-            bool canSearch = PhotoStore.TryParseModel(g.Name, out m1, out m2, out m3);
-            SetGpuActions(isNew, g, ff, hasPhoto, canSearch);
-
-            drawer.SetHeader(g.Name, g.Cpu >= 0 ? T("Attached to CPU{0}, {1}", g.Cpu, g.CpuSource) : g.CpuSource, null);
+            if (isNew)
+                drawer.SetActions(new FlatButton(T("Copy everything"), (s, a) => CopyToClipboard()));
+            drawer.SetHeader(g.Name, g.Cpu >= 0 ? T("Attached to CPU{0}, {1}", g.Cpu, g.CpuSource) : g.CpuSource,
+                GpuMaker.FindDriverProgram(GpuMaker.OfChip(g.Id)));
             o.Heading(T("Now"));
-            o.Pair(T("Brand"), PhotoStore.BoardBrand(g));
+            o.Pair(T("Brand"), GpuMaker.OfBoard(g.Id));
             o.Pair("Driver", g.DriverVersion + (g.DriverDate == null ? "" : ", " + g.DriverDate));
             if (u != null)
             {
@@ -374,84 +371,8 @@ namespace NumaDeck
 
             var cs = machine.Lanes.FindAll(x => x.IsChipset);
             AddChipsetDevices(o, cs);
-            o.Heading(T("Photo"));
-            AddGpuPhoto(o, ff, hasPhoto, canSearch);
             drawer.SetItems(o, isNew);
-        }
-
-        private void AddGpuPhoto(DetailsList o, PhotoRecord ff, bool hasPhoto, bool canSearch)
-        {
-            if (photos.IsSearching)
-                o.Paragraph(T("Looking for a photo of this model on Wikimedia Commons."));
-            else if (ff.Source == "commons" && hasPhoto)
-            {
-                o.Row(ff.Title, ff.Author + ", " + ff.License + ", Wikimedia Commons", null, onClick: () =>
-                {
-                    if (ff.Page != null && ff.Page.StartsWith("https://commons.wikimedia.org/"))
-                    {
-                        try
-                        {
-                            Process.Start(ff.Page);
-                        }
-                        catch (Exception ignored)
-                        {
-                            Suppressed.Note(ignored);
-                        }
-                    }
-                });
-                o.Paragraph(T("{0}The background was removed by this program. Yours may be from another brand: use Another photo to switch.",
-                        ff.IsSimilarModel ? T("There was no free photo of this exact model, so this is a similar one. ")
-                            : T("Chosen automatically from the card's model. ")));
-            }
-            else
-                o.Paragraph(hasPhoto ? T("Photo chosen by you.") : !canSearch ? T("Integrated or laptop graphics have no card photo.")
-                        : ff.Source == "none" ? T("No free photo of this model was found. You can use your own.")
-                        : ff.Source == "drawing" ? T("You chose the drawing.") : engine.Config.DownloadPhotos
-                        ? T("No photo yet. Finding one needs internet.") : T("The internet search is turned off in Settings."));
             drawerItems = o;
-        }
-
-        private void SetGpuActions(bool isNew, GpuDevice g, PhotoRecord ff, bool hasPhoto, bool canSearch)
-        {
-            if (isNew)
-            {
-                var bt = new List<FlatButton>();
-                if (canSearch)
-                    bt.Add(new FlatButton(ff.Source == "commons" ? T("Another photo") : T("Find a photo"), (s, a) =>
-                    {
-                        bool another = photos.GetRecord(g).Source == "commons";
-                        photos.Search(g, another);
-                        UpdateDrawer(false);
-                    }));
-                bt.Add(new FlatButton(T("Use my own"), (s, a) => ChoosePhoto(g)));
-                bt.Add(new FlatButton(T("Paste"), (s, a) =>
-                {
-                    try
-                    {
-                        var i = Clipboard.GetImage();
-                        if (i == null)
-                        {
-                            MessageBox.Show(this, T("No image was copied."), Text);
-                            return;
-                        }
-
-                        using (i)
-                            SetOwnPhoto(g, i);
-                    }
-                    catch (Exception x)
-                    {
-                        MessageBox.Show(this, x.Message, Text);
-                    }
-                }));
-                if (hasPhoto)
-                    bt.Add(new FlatButton(T("No photo"), (s, a) =>
-                    {
-                        photos.UseDrawing(g);
-                        UpdateDrawer(true);
-                    }));
-                bt.Add(new FlatButton(T("Copy everything"), (s, a) => CopyToClipboard()));
-                drawer.SetActions(bt.ToArray());
-            }
         }
 
         private static void AddGpuLink(PcieLink e, DetailsList o)
@@ -498,36 +419,6 @@ namespace NumaDeck
                 foreach (var x in cs)
                     o.Row(x.Name, MachineInfo.FormatGeneration(x.Generation), "x" + x.Lanes, Theme.Muted);
             }
-        }
-
-        private void ChoosePhoto(GpuDevice g)
-        {
-            using (var d = new OpenFileDialog
-            {
-                Title = T("Photo of the {0}", g.Name),
-                Filter = T("Images|*.png;*.jpg;*.jpeg;*.bmp;*.gif")
-            }
-
-            )
-                if (d.ShowDialog(this) == DialogResult.OK)
-                {
-                    try
-                    {
-                        using (var i = Image.FromFile(d.FileName))
-                            SetOwnPhoto(g, i);
-                    }
-                    catch (Exception)
-                    {
-                        MessageBox.Show(this, T("Could not open that image. Use PNG or JPG."), Text);
-                    }
-                }
-        }
-
-        private void SetOwnPhoto(GpuDevice g, Image i)
-        {
-            photos.UseOwn(g, i);
-            UpdateDrawer(true);
-            UpdateMap(last);
         }
     }
 }

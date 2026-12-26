@@ -315,7 +315,7 @@ namespace NumaDeck
                 le.Gpus.TryGetValue(g.Bus, out u);
                 PcieLink el;
                 machine.GpuLinks.TryGetValue(g.Bus, out el);
-                c.Gpus.Add(new GpuView { Bus = g.Bus, Photo = photos.GetPhoto(g), Lanes = el == null ? 0 : el.Lanes,
+                c.Gpus.Add(new GpuView { Bus = g.Bus, Maker = GpuMaker.OfChip(g.Id), Lanes = el == null ? 0 : el.Lanes,
                     LanesMax = el == null ? 0 : Math.Max(el.Lanes, el.SlotLanes > 0 ? el.SlotLanes : el.MaxLanes),
                     LinkText = el == null
                         ? null

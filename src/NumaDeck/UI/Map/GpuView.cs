@@ -1,5 +1,3 @@
-using System.Drawing;
-
 namespace NumaDeck
 {
     /// <summary>
@@ -13,6 +11,8 @@ namespace NumaDeck
         public bool HostsGames, IsVramConsistent;
         public int Lanes, LanesMax, Bus;
         public string LinkText, LinkTip;
-        public Image Photo;
+
+        /// <summary>AMD, NVIDIA or Intel; null for others.</summary>
+        public string Maker;
     }
 }

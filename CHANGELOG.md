@@ -10,7 +10,13 @@
   dimmed.
 - **The model of the disk** appears under each drive on the Disk page.
 
-All of it comes from Windows and from the BIOS. It needs no other program and installs no driver. Serial numbers are never shown.
+### Changed
+
+- **The search for card photos is gone.** The map now shows the load of the card as a ring, with the icon of the driver's program (AMD Software,
+  NVIDIA App or Intel Graphics) inside it. NumaDeck only goes online to look for new versions. If you have an `images` folder in the program's
+  folder, you can delete it.
+
+All of the PC data comes from Windows and from the BIOS. It needs no other program and installs no driver. Serial numbers are never shown.
 
 ### Em português
 
@@ -20,7 +26,11 @@ All of it comes from Windows and from the BIOS. It needs no other program and in
 - **Recursos do processador** (AVX2, BMI2, AES-NI e outros), ali e nos detalhes de cada processador no mapa. Os que ele não tem ficam apagados.
 - **O modelo do disco** aparece em cada unidade, na página Disco.
 
-Tudo vem do Windows e da BIOS, sem outro programa e sem instalar driver. Números de série nunca aparecem.
+- **A busca de foto da placa saiu.** O mapa agora mostra o uso da placa em um anel, com o ícone do programa do driver (AMD Software, NVIDIA App
+  ou Intel Graphics) dentro. O NumaDeck só acessa a internet para procurar versões novas. Se existir uma pasta `images` na pasta do programa,
+  pode apagar.
+
+Os dados do PC vêm do Windows e da BIOS, sem outro programa e sem instalar driver. Números de série nunca aparecem.
 
 ### Which file to download
 

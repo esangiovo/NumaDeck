@@ -122,7 +122,6 @@ namespace NumaDeck
                 engine.Config.AutoMeasure);
             left.Controls.AddRange(new Control[] { startupToggle, onlyGamingToggle, fullscreenToggle, librariesToggle, dwmToggle,
                 autoMeasureToggle,
-                photosToggle = AddToggle(T("Look up the graphics card photo on the internet"), engine.Config.DownloadPhotos),
                 timingsToggle = AddToggle(T("Read the timings with CPU-Z when the PC starts"), engine.Config.AutoReadTimings),
                 title("Process Lasso"), lassoLabel });
         }
@@ -296,13 +295,6 @@ namespace NumaDeck
                 engine.WithLock(() => engine.Config.AutoMeasure = autoMeasureToggle.Checked);
                 engine.Config.Save();
             };
-            photosToggle.CheckedChanged += (s, e) =>
-            {
-                if (isBuilding)
-                    return;
-                engine.WithLock(() => engine.Config.DownloadPhotos = photosToggle.Checked);
-                engine.Config.Save();
-            };
             timingsToggle.CheckedChanged += (s, e) =>
             {
                 if (isBuilding)
@@ -382,7 +374,6 @@ namespace NumaDeck
             librariesToggle.Checked = engine.Config.DetectLibraries;
             dwmToggle.Checked = engine.Config.KeepDwmNearGpu;
             autoMeasureToggle.Checked = engine.Config.AutoMeasure;
-            photosToggle.Checked = engine.Config.DownloadPhotos;
             timingsToggle.Checked = engine.Config.AutoReadTimings;
             ShowLassoState();
             languageCombo.SelectedIndex = Math.Max(0, Array.IndexOf(Languages, engine.Config.Language));

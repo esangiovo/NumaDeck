@@ -149,8 +149,8 @@ namespace NumaDeck
         private void AddLicense()
         {
             left.Controls.Add(CreateHeading(T("License")));
-            left.Controls.Add(CreateText(T("Free and open source, under the GPL-3.0. It comes with no warranty. The photos of the cards are from Wikimedia Commons, with author and license on each one."),
-                Theme.NormalFont, Theme.Muted, 62));
+            left.Controls.Add(CreateText(T("Free and open source, under the GPL-3.0. It comes with no warranty."),
+                Theme.NormalFont, Theme.Muted, 24));
             left.Controls.Add(CreateButtons(new FlatButton(T("Open the program folder"), (s, e) => WindowsShell.Show(appFolder)),
                 new FlatButton(T("Read the license"),
                 (s, e) => Report(WindowsShell.Run("https://www.gnu.org/licenses/gpl-3.0.html"), "https://www.gnu.org/licenses/gpl-3.0.html"))));

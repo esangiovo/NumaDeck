@@ -53,7 +53,7 @@ one, or create a rule.
 | A core | Which processes, threads and drivers ran on it, and its load over the last minutes |
 | The name of a processor | Load, real speed, PCI Express lanes, model, cache and top users |
 | RAM | Channels, speed, timings and each module |
-| A graphics card | Lanes and generation in use, what the card and the slot support, and its photo |
+| A graphics card | Driver, lanes and generation in use, and what the card and the slot support |
 | A program | Memory, disk, network, threads, services, command line, and buttons to create a rule or end it |
 | *Interrupts* | The drivers that use the most CPU |
 | A driver | What it does, the devices it serves, and a shortcut to disable or change it in Windows |
@@ -64,8 +64,8 @@ highest percentage to see its devices. If it runs a controller with nothing conn
 **Memory timings:** Windows does not report the timings in use. If CPU-Z is installed, NumaDeck asks it for a report once per boot, with no game
 running. Without it, you see the values stored in the modules or usual for their part number.
 
-**Card photo:** comes from Wikimedia Commons, by model, with author and license shown. *Another photo* switches to the next one, and *Use my own* or
-*Paste* uses your image.
+**Card icon:** the ring shows the load. Inside it is the icon of the driver's program (AMD Software, NVIDIA App or Intel Graphics), read from your
+PC. Without that program, the name of the maker appears.
 
 ## Processes
 
@@ -180,6 +180,8 @@ backup, brings the games to your list and removes only the CPU rules. *Restore t
 
 ## About
 
+![About](images/about.png)
+
 The version, whether it is the installed or the portable program, updates, help and license.
 
 **This PC** describes the machine, using only Windows and the BIOS:
@@ -226,7 +228,7 @@ program to the installed one, copy `settings.ini` with NumaDeck closed.
 | File | What it is |
 | --- | --- |
 | `settings.ini` | Your settings, lists and rules. Edit only with the program closed |
-| `logs`, `crashes`, `images` | Log, crash reports and card photos |
+| `logs`, `crashes` | Log and crash reports |
 | `report.txt` | Snapshot of the PC, rewritten every minute |
 | `original-power-plan.txt`, `original-gpu-preferences.txt` | What to restore. Exist only while something is changed |
 | `process-lasso-backup.ini` | Copy of the Process Lasso settings |

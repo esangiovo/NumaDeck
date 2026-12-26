@@ -30,7 +30,6 @@ The installer needs [Inno Setup 6](https://jrsoftware.org/isdl.php): `build/inst
 | `Updates` | GitHub releases and the installed copy |
 | `Storage` | Reads drives, installed programs and the places where files pile up |
 | `Diagnostics` | Log and crash reports |
-| `Photos` | Graphics card photos from Wikimedia Commons |
 | `Localization` | Texts in other languages |
 | `UI` | Window, map, dialogs and controls |
 

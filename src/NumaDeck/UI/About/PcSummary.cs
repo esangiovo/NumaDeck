@@ -27,7 +27,7 @@ namespace NumaDeck
             list.ChipsOf(cpu.Features);
             if (cpu.FamilyFeatures.Count == 0)
                 return;
-            list.Heading(T("Common to this processor family"), T("Windows does not confirm these one by one"));
+            list.Heading(T("Common to this processor family"), T("not confirmed by Windows"));
             list.ChipsOf(cpu.FamilyFeatures);
         }
 
@@ -109,7 +109,7 @@ namespace NumaDeck
             {
                 list.Heading(cards.Count > 1 ? T("Graphics card on bus {0}", card.Bus) : T("Graphics card"));
                 list.Pair(T("Model"), card.Name);
-                list.Pair(T("Brand"), PhotoStore.BoardBrand(card));
+                list.Pair(T("Brand"), GpuMaker.OfBoard(card.Id));
                 list.Pair(T("Memory"), card.Memory > 0 ? SizeFormat.Format((long)card.Memory) : null);
                 list.Pair("Driver", Join(", ", card.DriverVersion, card.DriverDate));
             }

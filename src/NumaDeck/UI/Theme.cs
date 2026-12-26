@@ -105,6 +105,8 @@ namespace NumaDeck
 
         private static readonly Dictionary<string, Bitmap> icons = new Dictionary<string, Bitmap>(StringComparer.OrdinalIgnoreCase);
 
+        private const int LargeIconSize = 128;
+
         public static Bitmap LoadIcon(string path)
         {
             if (path == null)
@@ -125,6 +127,28 @@ namespace NumaDeck
 
             icons[path] = b;
             return b;
+        }
+
+        /// <summary>The icon of a program in a size good for enlarging; null if there is no program.</summary>
+        public static Bitmap LoadLargeIcon(string path)
+        {
+            if (path == null)
+                return null;
+            string key = path + "|large";
+            Bitmap picture;
+            if (icons.TryGetValue(key, out picture))
+                return picture;
+            var handles = new IntPtr[1];
+            var ids = new uint[1];
+            if (NativeMethods.PrivateExtractIcons(path, 0, LargeIconSize, LargeIconSize, handles, ids, 1, 0) == 1 && handles[0] != IntPtr.Zero)
+            {
+                using (var icon = Icon.FromHandle(handles[0]))
+                    picture = icon.ToBitmap();
+                NativeMethods.DestroyIcon(handles[0]);
+            }
+
+            icons[key] = picture;
+            return picture;
         }
 
         public static void DrawIcon(Graphics g, string path, string name, Rectangle r)

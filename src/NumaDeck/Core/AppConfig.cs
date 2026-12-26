@@ -24,7 +24,7 @@ namespace NumaDeck
         public bool OnlyWhileGaming = false;
         public bool DetectFullscreen = true;
         public bool KeepDwmNearGpu = true;
-        public bool AutoMeasure = true, DownloadPhotos = true, AutoReadTimings = true;
+        public bool AutoMeasure = true, AutoReadTimings = true;
         public bool DetectLibraries = true;
         public string Language = Localizer.Automatic;
         public bool CheckUpdates = true;
@@ -98,8 +98,6 @@ namespace NumaDeck
                         c.IdleMinutes = int.TryParse(v, out n) && n > 0 && n < 1441 ? n : 0;
                     if (k == "auto_measure")
                         c.AutoMeasure = yes;
-                    if (k == "download_photos")
-                        c.DownloadPhotos = yes;
                     if (k == "auto_read_timings")
                         c.AutoReadTimings = yes;
                     if (k == "detect_fullscreen")
@@ -149,7 +147,6 @@ namespace NumaDeck
             sb.AppendLine("keep_awake=" + (KeepAwake ? "yes" : "no"));
             sb.AppendLine("idle_saver_minutes=" + IdleMinutes);
             sb.AppendLine("auto_measure=" + (AutoMeasure ? "yes" : "no"));
-            sb.AppendLine("download_photos=" + (DownloadPhotos ? "yes" : "no"));
             sb.AppendLine("auto_read_timings=" + (AutoReadTimings ? "yes" : "no"));
             sb.AppendLine("detect_fullscreen=" + (DetectFullscreen ? "yes" : "no"));
             sb.AppendLine("detect_libraries=" + (DetectLibraries ? "yes" : "no")).AppendLine();

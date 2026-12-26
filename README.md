@@ -64,14 +64,12 @@ Some anti-cheats block even that; NumaDeck then says so and leaves the game alon
 
 ## Privacy
 
-NumaDeck has no telemetry. It goes online only to:
-
-- ask GitHub for the latest version when it opens, and download it if you agree;
-- look for a photo of your graphics card model on Wikimedia Commons.
+NumaDeck has no telemetry. It goes online only to ask GitHub for the latest version when it opens, and to download it if you agree. This can
+be turned off in Settings.
 
 What it reads from your drives and programs stays on your PC.
 
-Both can be turned off in Settings. Crash reports are never sent by the program: it opens a filled-in GitHub issue in your browser, and you
+Crash reports are never sent by the program: it opens a filled-in GitHub issue in your browser, and you
 decide whether to post it.
 
 ## License

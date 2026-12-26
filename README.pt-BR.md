@@ -65,14 +65,12 @@ anti-cheat reage.
 
 ## Privacidade
 
-O NumaDeck não coleta dados de uso. Ele só acessa a internet para:
-
-- perguntar ao GitHub qual é a versão mais nova quando abre, e baixar se você aceitar;
-- procurar uma foto do modelo da sua placa de vídeo no Wikimedia Commons.
+O NumaDeck não coleta dados de uso. Ele só acessa a internet para perguntar ao GitHub qual é a versão mais nova quando abre, e para baixar se
+você aceitar. Dá para desligar isso em Ajustes.
 
 O que ele lê dos seus discos e programas fica no seu PC.
 
-Os dois podem ser desligados em Ajustes. O programa nunca envia relatos de erro sozinho: ele abre uma issue do GitHub já preenchida no seu
+O programa nunca envia relatos de erro sozinho: ele abre uma issue do GitHub já preenchida no seu
 navegador, e você decide se publica.
 
 ## Licença

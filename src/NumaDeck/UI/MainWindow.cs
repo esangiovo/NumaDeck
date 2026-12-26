@@ -27,7 +27,6 @@ namespace NumaDeck
         private readonly HardwareMonitor hardware;
         private readonly string cpuName = HardwareMonitor.CpuName();
         private readonly MachineInfo machine;
-        private readonly PhotoStore photos;
         private SideNav sideNav;
         private DarkTable table, logTable;
         private TextBox searchBox;
@@ -43,7 +42,7 @@ namespace NumaDeck
         private List<PowerPlan> powerPlans = new List<PowerPlan>();
         private Label gpuInfoLabel, ramInfoLabel, lassoLabel;
         private ToggleSwitch startupToggle, onlyGamingToggle, fullscreenToggle, librariesToggle, dwmToggle, autoMeasureToggle,
-            photosToggle, timingsToggle;
+            timingsToggle;
         private ListBox gameList, folderList, ignoreList;
         private FlatButton lassoImportButton, lassoRestoreButton;
         private List<GpuDevice> otherGpus = new List<GpuDevice>();
@@ -75,24 +74,6 @@ namespace NumaDeck
             hardware = new HardwareMonitor(this.engine.Cpu);
             folder = appFolder;
             machine = new MachineInfo(folder, this.engine.Cpu.SocketMasks.Count, cpuName);
-            photos = new PhotoStore(folder);
-            photos.Notice += t => this.engine.Log.Add(LogKind.General, t);
-            photos.Changed += () =>
-            {
-                try
-                {
-                    BeginInvoke((Action)(() =>
-                    {
-                        UpdateMap(last);
-                        if (CurrentView != null && CurrentView.Part != null)
-                            UpdateDrawer(true);
-                    }));
-                }
-                catch (Exception ignored)
-                {
-                    Suppressed.Note(ignored);
-                }
-            };
             startHidden = trayOnly;
             lassoGames = new ProcessLassoImport(folder);
             Text = "NumaDeck";
@@ -450,8 +431,6 @@ namespace NumaDeck
                         Suppressed.Note(ignored);
                     }
 
-                    if (engine.Config.DownloadPhotos)
-                        photos.Step(engine.Gpus);
                     var r = engine.Summarize();
                     if (engine.Config.AutoReadTimings && !r.Processes.Exists(q => q.Role == ProcessRole.Game) && machine.ShouldRead())
                         RunInBackground(ReadTimings);
