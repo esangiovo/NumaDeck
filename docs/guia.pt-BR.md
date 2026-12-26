@@ -6,6 +6,8 @@
 - [Mapa](#mapa)
 - [Painel de detalhes](#painel-de-detalhes)
 - [Processos](#processos)
+- [Memória](#memória)
+- [Disco](#disco)
 - [Regras](#regras)
 - [Registro](#registro)
 - [Ajustes](#ajustes)
@@ -79,6 +81,51 @@ A lista completa, com onde cada processo pode rodar, se isso foi confirmado com 
 | Bloqueado ou Protegido | O Windows ou um anti-cheat não permite a mudança |
 
 **Salvar relatório** grava o `report.txt`, útil para anexar em uma issue. Ele lista os programas abertos, então leia antes de publicar.
+
+## Memória
+
+![Memória](images/memory.png)
+
+Quanto cada aplicativo usa de RAM, de memória da placa de vídeo e de tempo da placa, lido de novo a cada poucos segundos enquanto a página está
+aberta.
+
+- **RAM** conta só o que é do aplicativo, como o Gerenciador de Tarefas. No Windows 10 inclui também bibliotecas divididas com outros programas,
+  então fica um pouco maior.
+- **Memória da placa** é o que o aplicativo mantém na placa de vídeo. **RAM emprestada à placa** é o que não coube nela, ou ficou na RAM por escolha.
+- **Somar os processos de cada aplicativo** junta, por exemplo, as dezenas de processos de um navegador. Desligue para ver um por um.
+
+Clique no título de uma coluna para ordenar. Duplo clique abre os detalhes do aplicativo. **Encerrar aplicativo** fecha todos os processos dele,
+depois de perguntar: o que não foi salvo se perde.
+
+## Disco
+
+![Disco](images/disk.png)
+
+Escolha uma unidade à esquerda e clique em *Analisar*, ou escolha uma pasta só. Ler uma unidade inteira leva de segundos a alguns minutos. O
+resultado fica guardado até você fechar o NumaDeck; *Ler de novo* atualiza.
+
+O NumaDeck **não apaga nada** aqui. Ele mede, explica e abre o lugar certo do Windows. A única coisa que ele muda é a hibernação.
+
+- **Pastas:** quanto maior o bloco, mais espaço ele ocupa. Duplo clique entra na pasta, e o caminho acima do mapa volta. Arquivos do sistema,
+  como o `pagefile.sys`, vêm com uma explicação.
+- **Programas:** o que está instalado, com o tamanho medido na pasta do programa. O sinal ~ marca um tamanho declarado pelo instalador, usado
+  quando ele não disse onde o programa está. *Desinstalar* abre o desinstalador do próprio programa.
+- **Maiores arquivos:** os 200 maiores arquivos da unidade, com filtro por tipo. Com um tipo escolhido, uma pasta
+  com centenas de arquivos grandes pode não ter todos na conta.
+- **Limpeza:** quanto está acumulado nos lugares de sempre e se é seguro limpar cada um. *Limpeza de Disco do Windows* e *Sensor de
+  Armazenamento* são as ferramentas do Windows que fazem a limpeza.
+
+A **hibernação** grava a RAM no `hiberfil.sys` quando o PC hiberna, e o Windows reserva cerca de 40% da RAM para esse arquivo: uns 100 GB em um
+PC com 256 GB. Três botões, em *Pastas* e em *Limpeza*, mudam isso depois de perguntar:
+
+| Botão | Efeito |
+| --- | --- |
+| Desativar hibernação | Libera todo o espaço. A opção *Hibernar* e a Inicialização Rápida deixam de existir |
+| Reduzir pela metade | O arquivo cai para cerca de 20% da RAM. A Inicialização Rápida continua, *Hibernar* some |
+| Reativar | Volta ao padrão do Windows |
+
+Arquivos que só existem na nuvem, como os do OneDrive não baixados, não ocupam espaço e não são contados. Atalhos de pasta (junções) também não,
+então nada é contado duas vezes.
 
 ## Regras
 
@@ -159,7 +206,8 @@ fechou o programa, a oferta aparece na próxima abertura. As cópias ficam na pa
 
 ## Arquivos
 
-Tudo fica na pasta do programa.
+Tudo fica na pasta do programa: `C:\Program Files\NumaDeck` se você usou o instalador. Para levar os seus ajustes do portátil para o
+instalado, copie o `settings.ini` com o NumaDeck fechado.
 
 | Arquivo | O que é |
 | --- | --- |

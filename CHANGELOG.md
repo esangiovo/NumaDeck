@@ -38,6 +38,10 @@ O NumaDeck agora também mostra **para onde vão a memória e o espaço em disco
 
 O NumaDeck não apaga arquivos: ele mede, explica e abre o lugar certo do Windows. Quem já usa recebe o aviso da versão nova ao abrir.
 
+### Under the hood
+
+- Before each release, the build machine opens every page, reads a whole drive, and installs and uninstalls the program for real.
+
 ## 5.1.0
 
 **Games on one processor, everything else on the other.** This is the first public download of NumaDeck, a Windows program for PCs with

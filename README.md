@@ -23,25 +23,34 @@ It then checks the result: it asks Windows where each process is allowed to run 
 - Shows a live map of the PC: RAM, cores, PCI Express lanes, graphics cards and programs.
 - Tells what is running on each core, down to the driver behind the interrupts.
 - Sets rules per program: processor, priorities, usage limit, instances, and what to do if it uses too much.
+- Shows how much RAM and graphics card memory each app uses.
+- Shows what takes up space on your drives: folders, programs, largest files and leftovers. It deletes nothing, and can turn hibernation off or
+  reduce it, which frees tens of GB on PCs with a lot of RAM.
 - Changes the power plan during games and puts the previous one back afterwards.
-- Undoes everything when you pause or exit.
+- Undoes the changes to processors and power when you pause or exit.
 
 The [guide](docs/guide.md) explains each feature.
 
-With **one processor**, NumaDeck only observes: the map, the measurements and the power plan work, and no process is moved. The same goes
+With **one processor**, NumaDeck only observes: the map, the measurements, the memory and disk pages and the power plan work, and no process is moved. The same goes
 for PCs with more than two processors or more than 64 logical processors.
+
+![The Disk page: a map of the folders and their sizes](docs/images/disk.png)
 
 ## Install
 
-1. Download `NumaDeck.exe` from the [latest release](../../releases/latest) and put it in a folder of its own.
-2. Open it. Windows asks for administrator rights, needed to change the processor of other programs.
+1. Download `NumaDeck-Setup.exe` from the [latest release](../../releases/latest) and run it.
+2. Open NumaDeck from the Start menu. Windows asks for administrator rights, needed to change the processor of other programs.
 3. For the best result, enable NUMA in the BIOS (on many boards the option is called *NUMA* or *Memory Interleaving*).
 
-The program is not digitally signed yet, so Windows SmartScreen or your antivirus may warn about it. You can check the file against
-`NumaDeck.exe.sha256` in the release, confirm that GitHub built it from this code with `gh attestation verify NumaDeck.exe --repo
+Prefer not to install? `NumaDeck.exe`, in the same release, is the portable program: put it in a folder of its own and open it. Both update
+themselves, after asking.
+
+The program is not digitally signed yet, so Windows SmartScreen or your antivirus may warn about it. You can check each file against
+its `.sha256` in the release, confirm that GitHub built it from this code with `gh attestation verify NumaDeck-Setup.exe --repo
 esangiovo/NumaDeck`, or [build it yourself](CONTRIBUTING.md).
 
-To remove it, turn off *Start with Windows*, choose *Exit and undo everything* in the tray icon and delete the folder.
+To remove it, choose *Exit and undo everything* in the tray icon and uninstall NumaDeck in the Windows settings. If you use the portable
+program, turn off *Start with Windows* before exiting and delete the folder.
 
 ### Requirements
 
@@ -59,6 +68,8 @@ NumaDeck has no telemetry. It goes online only to:
 
 - ask GitHub for the latest version when it opens, and download it if you agree;
 - look for a photo of your graphics card model on Wikimedia Commons.
+
+What it reads from your drives and programs stays on your PC.
 
 Both can be turned off in Settings. Crash reports are never sent by the program: it opens a filled-in GitHub issue in your browser, and you
 decide whether to post it.

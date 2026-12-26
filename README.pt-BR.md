@@ -23,25 +23,34 @@ Depois ele confere: pergunta ao Windows onde cada processo pode rodar e mede ond
 - Mostra um mapa ao vivo do PC: RAM, núcleos, lanes PCI Express, placas de vídeo e programas.
 - Diz o que está rodando em cada núcleo, até o driver por trás das interrupções.
 - Cria regras por programa: processador, prioridades, limite de uso, número de cópias e o que fazer se ele pesar demais.
+- Mostra quanto cada aplicativo usa de RAM e de memória da placa de vídeo.
+- Mostra o que ocupa espaço nos discos: pastas, programas, maiores arquivos e sobras. Ele não apaga nada, e pode desligar ou reduzir a
+  hibernação, o que libera dezenas de GB em PCs com muita RAM.
 - Troca o plano de energia durante os jogos e devolve o anterior depois.
-- Desfaz tudo quando você pausa ou sai.
+- Desfaz as mudanças de processador e energia quando você pausa ou sai.
 
 O [guia](docs/guia.pt-BR.md) explica cada função.
 
-Com **um processador**, o NumaDeck só observa: o mapa, as medições e o plano de energia funcionam, e nenhum processo é movido. O mesmo vale
+Com **um processador**, o NumaDeck só observa: o mapa, as medições, as páginas de memória e disco e o plano de energia funcionam, e nenhum processo é movido. O mesmo vale
 para PCs com mais de dois processadores ou mais de 64 processadores lógicos.
+
+![A página Disco: um mapa das pastas e seus tamanhos](docs/images/disk.png)
 
 ## Instalar
 
-1. Baixe o `NumaDeck.exe` da [versão mais nova](../../releases/latest) e coloque em uma pasta só dele.
-2. Abra. O Windows pede permissão de administrador, necessária para mudar o processador de outros programas.
+1. Baixe o `NumaDeck-Setup.exe` da [versão mais nova](../../releases/latest) e execute.
+2. Abra o NumaDeck pelo menu Iniciar. O Windows pede permissão de administrador, necessária para mudar o processador de outros programas.
 3. Para o melhor resultado, ligue o NUMA na BIOS (em muitas placas a opção se chama *NUMA* ou *Memory Interleaving*).
 
-O programa ainda não tem assinatura digital, então o SmartScreen do Windows ou o antivírus podem avisar. Você pode conferir o arquivo com o
-`NumaDeck.exe.sha256` da versão, confirmar que o GitHub o compilou a partir deste código com `gh attestation verify NumaDeck.exe --repo
+Prefere não instalar? O `NumaDeck.exe`, na mesma versão, é o programa portátil: coloque em uma pasta só dele e abra. Os dois se atualizam
+sozinhos, depois de perguntar.
+
+O programa ainda não tem assinatura digital, então o SmartScreen do Windows ou o antivírus podem avisar. Você pode conferir cada arquivo com o
+`.sha256` dele na versão, confirmar que o GitHub o compilou a partir deste código com `gh attestation verify NumaDeck-Setup.exe --repo
 esangiovo/NumaDeck`, ou [compilar você mesmo](CONTRIBUTING.md).
 
-Para remover, desligue *Iniciar com o Windows*, escolha *Sair e desfazer tudo* no ícone ao lado do relógio e apague a pasta.
+Para remover, escolha *Sair e desfazer tudo* no ícone ao lado do relógio e desinstale o NumaDeck nas configurações do Windows. Se usar o
+portátil, desligue *Iniciar com o Windows* antes de sair e apague a pasta.
 
 ### Requisitos
 
@@ -60,6 +69,8 @@ O NumaDeck não coleta dados de uso. Ele só acessa a internet para:
 
 - perguntar ao GitHub qual é a versão mais nova quando abre, e baixar se você aceitar;
 - procurar uma foto do modelo da sua placa de vídeo no Wikimedia Commons.
+
+O que ele lê dos seus discos e programas fica no seu PC.
 
 Os dois podem ser desligados em Ajustes. O programa nunca envia relatos de erro sozinho: ele abre uma issue do GitHub já preenchida no seu
 navegador, e você decide se publica.

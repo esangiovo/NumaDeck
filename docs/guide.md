@@ -6,6 +6,8 @@
 - [Map](#map)
 - [Details panel](#details-panel)
 - [Processes](#processes)
+- [Memory](#memory)
+- [Disk](#disk)
 - [Rules](#rules)
 - [Log](#log)
 - [Settings](#settings)
@@ -77,6 +79,49 @@ The full list, with where each process may run, whether that was confirmed with 
 | Blocked or Protected | Windows or an anti-cheat does not allow the change |
 
 **Save report** writes `report.txt`, useful to attach to an issue. It lists your open programs, so read it before publishing.
+
+## Memory
+
+![Memory](images/memory.png)
+
+How much RAM, graphics card memory and card time each app uses, read again every few seconds while the page is open.
+
+- **RAM** counts only what belongs to the app, as Task Manager does. On Windows 10 it also includes libraries shared with other programs, so it
+  is a little higher.
+- **Card memory** is what the app keeps on the graphics card. **RAM lent to the card** is what did not fit there, or was left in RAM by choice.
+- **Add up the processes of each app** joins, for example, the dozens of processes of a browser. Turn it off to see them one by one.
+
+Click a column title to sort. Double click opens the app's details. **End app** closes all of its processes, after asking: unsaved work is lost.
+
+## Disk
+
+![Disk](images/disk.png)
+
+Choose a drive on the left and click *Analyze*, or choose a single folder. Reading a whole drive takes from seconds to a few minutes. The
+result is kept until you close NumaDeck; *Read again* updates it.
+
+NumaDeck **deletes nothing** here. It measures, explains and opens the right place in Windows. The only thing it changes is hibernation.
+
+- **Folders:** the larger the block, the more space it takes. Double click opens a folder, and the path above the map goes back. System files
+  such as `pagefile.sys` come with an explanation.
+- **Programs:** what is installed, with the size measured in the program's folder. The sign ~ marks a size declared by the installer, used when
+  it did not say where the program is. *Uninstall* opens the program's own uninstaller.
+- **Largest files:** the 200 largest files of the drive, with a filter by type. With a type chosen, a folder with
+  hundreds of large files may not have all of them considered.
+- **Cleanup:** how much is piled up in the usual places and whether each one is safe to clear. *Windows Disk Cleanup* and *Storage Sense* are
+  the Windows tools that do the cleaning.
+
+**Hibernation** writes the RAM to `hiberfil.sys` when the PC hibernates, and Windows reserves about 40% of the RAM for that file: around
+100 GB on a PC with 256 GB. Three buttons, in *Folders* and in *Cleanup*, change it after asking:
+
+| Button | Effect |
+| --- | --- |
+| Turn off hibernation | Frees all of the space. The *Hibernate* option and Fast Startup are lost |
+| Reduce by half | The file drops to about 20% of the RAM. Fast Startup stays, *Hibernate* is lost |
+| Turn on again | Back to the Windows default |
+
+Files that exist only in the cloud, such as OneDrive files not downloaded, take no space and are not counted. Neither are folder shortcuts
+(junctions), so nothing is counted twice.
 
 ## Rules
 
@@ -156,7 +201,8 @@ crash closed the program, the offer appears the next time it opens. Copies stay 
 
 ## Files
 
-Everything stays in the program's folder.
+Everything stays in the program's folder: `C:\Program Files\NumaDeck` if you used the installer. To bring your settings from the portable
+program to the installed one, copy `settings.ini` with NumaDeck closed.
 
 | File | What it is |
 | --- | --- |

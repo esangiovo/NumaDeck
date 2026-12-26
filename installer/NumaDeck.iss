@@ -76,6 +76,7 @@ begin
   DeleteFile(ExpandConstant('{app}\report.txt'));
   DeleteFile(ExpandConstant('{app}\selftest.txt'));
   DeleteFile(ExpandConstant('{app}\cpu-z.txt'));
+  DeleteFile(ExpandConstant('{app}\process-lasso-backup.ini'));
   DeleteFile(ExpandConstant('{app}\original-power-plan.txt'));
   DeleteFile(ExpandConstant('{app}\original-gpu-preferences.txt'));
   DelTree(ExpandConstant('{app}\logs'), True, True, True);
