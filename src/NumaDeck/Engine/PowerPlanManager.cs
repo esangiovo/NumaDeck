@@ -49,8 +49,9 @@ namespace NumaDeck
                 applied = new Guid(c[1]);
                 Restore(); // Left over from a crash.
             }
-            catch
+            catch (Exception ignored)
             {
+                Suppressed.Note(ignored);
                 original = applied = Guid.Empty;
             }
         }
@@ -217,8 +218,9 @@ namespace NumaDeck
                     {
                         File.WriteAllText(filePath, original + "|" + applied);
                     }
-                    catch
+                    catch (Exception ignored)
                     {
+                        Suppressed.Note(ignored);
                     }
                 }
 
@@ -233,8 +235,9 @@ namespace NumaDeck
             {
                 File.Delete(filePath);
             }
-            catch
+            catch (Exception ignored)
             {
+                Suppressed.Note(ignored);
             }
         }
 

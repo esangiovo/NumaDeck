@@ -39,14 +39,16 @@ namespace NumaDeck
             {
                 ServicePointManager.SecurityProtocol = (SecurityProtocolType)(3072 | 12288);
             }
-            catch
+            catch (Exception ignored)
             {
+                Suppressed.Note(ignored);
                 try
                 {
                     ServicePointManager.SecurityProtocol = (SecurityProtocolType)3072;
                 }
-                catch
+                catch (Exception inner)
                 {
+                    Suppressed.Note(inner);
                 }
             }
         }
@@ -77,8 +79,9 @@ namespace NumaDeck
                             i = new Bitmap(x);
                     }
                 }
-                catch
+                catch (Exception ignored)
                 {
+                    Suppressed.Note(ignored);
                     i = null;
                 }
 
@@ -129,8 +132,9 @@ namespace NumaDeck
                     else if (File.Exists(FileFor(g, ".png")))
                         f.Source = "own";
                 }
-                catch
+                catch (Exception ignored)
                 {
+                    Suppressed.Note(ignored);
                 }
 
                 return records[a] = f;
@@ -429,7 +433,7 @@ namespace NumaDeck
 
             if (l.Count == 0)
             {
-                Store(g, new PhotoRecord { Source = T("nothing"), ChoiceIndex = 37 }, null);
+                Store(g, new PhotoRecord { Source = "none", ChoiceIndex = 37 }, null);
                 Notice(T("No free photo found for the {0}.{1}", g.Name, searchTrace));
                 return;
             }
@@ -476,7 +480,7 @@ namespace NumaDeck
             foreach (var g in gpus)
             {
                 var f = GetRecord(g);
-                if (GetPhoto(g) != null || f.Source == "drawing" || f.Source == T("nothing") && (DateTime.Now - f.When).TotalDays < 7
+                if (GetPhoto(g) != null || f.Source == "drawing" || f.Source == "none" && (DateTime.Now - f.When).TotalDays < 7
                     && f.ChoiceIndex == 37 || !attempted.Add(KeyFor(g)))
                     continue;
                 string a, b, c;

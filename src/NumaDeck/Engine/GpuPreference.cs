@@ -72,8 +72,9 @@ namespace NumaDeck
                     return true;
                 }
             }
-            catch
+            catch (Exception ignored)
             {
+                Suppressed.Note(ignored);
                 return false;
             }
         }
@@ -105,8 +106,9 @@ namespace NumaDeck
                 if (File.Exists(filePath))
                     File.Delete(filePath);
             }
-            catch
+            catch (Exception ignored)
             {
+                Suppressed.Note(ignored);
             }
 
             return n;

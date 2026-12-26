@@ -168,8 +168,9 @@ namespace NumaDeck
             {
                 File.WriteAllText(FilePath, sb.ToString(), Encoding.UTF8);
             }
-            catch
+            catch (Exception ignored)
             {
+                Suppressed.Note(ignored);
             }
         }
     }

@@ -118,8 +118,9 @@ namespace NumaDeck
                     System.Globalization.CultureInfo.InvariantCulture, out ghz))
                     p.BaseGhz = ghz;
             }
-            catch
+            catch (Exception ignored)
             {
+                Suppressed.Note(ignored);
             }
 
             var instructions = new List<string>();
@@ -149,8 +150,9 @@ namespace NumaDeck
             {
                 p.ReadCaches(t.SocketMasks[cpu]);
             }
-            catch
+            catch (Exception ignored)
             {
+                Suppressed.Note(ignored);
             }
 
             return p;

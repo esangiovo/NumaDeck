@@ -82,8 +82,9 @@ namespace NumaDeck
                     if (l.Count > 0)
                         return l[0];
                 }
-                catch
+                catch (Exception ignored)
                 {
+                    Suppressed.Note(ignored);
                 }
             }
 
@@ -171,8 +172,9 @@ namespace NumaDeck
                             {
                                 p.Kill();
                             }
-                            catch
+                            catch (Exception ignored)
                             {
+                                Suppressed.Note(ignored);
                             }
 
                             return;
@@ -200,8 +202,9 @@ namespace NumaDeck
                 {
                     File.Delete(found);
                 }
-                catch
+                catch (Exception ignored)
                 {
+                    Suppressed.Note(ignored);
                 }
 
                 ParseCpuZReport();
@@ -235,8 +238,9 @@ namespace NumaDeck
                             return f;
                     }
                 }
-                catch
+                catch (Exception ignored)
                 {
+                    Suppressed.Note(ignored);
                 }
             }
 

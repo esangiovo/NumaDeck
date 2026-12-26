@@ -158,8 +158,9 @@ namespace NumaDeck
                 int v = 1;
                 NativeMethods.DwmSetWindowAttribute(Handle, 20, ref v, 4);
             }
-            catch
+            catch (Exception ignored)
             {
+                Suppressed.Note(ignored);
             }
         }
 

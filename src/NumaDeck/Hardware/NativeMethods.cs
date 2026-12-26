@@ -141,8 +141,9 @@ namespace NumaDeck
 
                 CloseHandle(tok);
             }
-            catch
+            catch (Exception ignored)
             {
+                Suppressed.Note(ignored);
             }
         }
     }

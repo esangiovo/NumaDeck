@@ -101,8 +101,9 @@ namespace NumaDeck
                     {
                         p.Kill();
                     }
-                    catch
+                    catch (Exception ignored)
                     {
+                        Suppressed.Note(ignored);
                     }
 
                     error = T("the measurement did not finish");
@@ -525,8 +526,9 @@ namespace NumaDeck
                     foreach (var x in sum)
                         extra.Append("u ").Append(x.Value).Append(' ').Append(x.Key).Append('\n');
                 }
-                catch
+                catch (Exception ignored)
                 {
+                    Suppressed.Note(ignored);
                 }
             }
 

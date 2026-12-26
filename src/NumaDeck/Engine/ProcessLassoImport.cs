@@ -83,8 +83,9 @@ namespace NumaDeck
             {
                 return File.Exists(IniPath) ? ExtractLine(File.ReadAllText(IniPath, Encoding.Unicode)) : new List<AffinityRule>();
             }
-            catch
+            catch (Exception ignored)
             {
+                Suppressed.Note(ignored);
                 return new List<AffinityRule>();
             }
         }

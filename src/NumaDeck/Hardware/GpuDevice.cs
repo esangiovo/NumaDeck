@@ -124,8 +124,9 @@ namespace NumaDeck
                         if (v is long)
                             g.Memory = (ulong)(long)v;
                     }
-                    catch
+                    catch (Exception ignored)
                     {
+                        Suppressed.Note(ignored);
                     }
 
                     l.Add(g);
@@ -147,8 +148,9 @@ namespace NumaDeck
 
                 l.Sort((a, b) => b.Memory.CompareTo(a.Memory));
             }
-            catch
+            catch (Exception ignored)
             {
+                Suppressed.Note(ignored);
             }
 
             return l;

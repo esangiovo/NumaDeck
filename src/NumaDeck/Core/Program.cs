@@ -58,6 +58,7 @@ namespace NumaDeck
             using (var g = Graphics.FromHwnd(IntPtr.Zero))
                 Theme.Scale = g.DpiX / 96f;
             var log = new ActivityLog(Path.Combine(folder, "logs"));
+            Suppressed.Log = log;
             var crashes = new CrashReporter(folder, log);
             crashes.Attach();
             Updater.CleanUp(Application.ExecutablePath);

@@ -28,8 +28,9 @@ namespace NumaDeck
                         File.Delete(f);
                 }
             }
-            catch
+            catch (Exception e) when (e is IOException || e is UnauthorizedAccessException)
             {
+                // The log is optional: without the folder, the window still shows this session.
             }
         }
 
@@ -47,13 +48,24 @@ namespace NumaDeck
                 if (lines.Count > 4000)
                     lines.RemoveRange(0, 1000);
                 Version++;
+                AddToFile(t.ToString().ToUpperInvariant(), s);
+            }
+        }
+
+        /// <summary>Writes to today's file only, without showing the line in the window.</summary>
+        public void AddToFile(string kind, string text)
+        {
+            var now = DateTime.Now;
+            lock (gate)
+            {
                 try
                 {
-                    File.AppendAllText(Path.Combine(folder, l.When.ToString("yyyy-MM-dd") + ".log"),
-                        l.When.ToString("HH:mm:ss") + "  " + t.ToString().ToUpperInvariant().PadRight(9) + s + "\r\n", Encoding.UTF8);
+                    File.AppendAllText(Path.Combine(folder, now.ToString("yyyy-MM-dd") + ".log"),
+                        now.ToString("HH:mm:ss") + "  " + kind.PadRight(9) + text + "\r\n", Encoding.UTF8);
                 }
-                catch
+                catch (Exception e) when (e is IOException || e is UnauthorizedAccessException)
                 {
+                    // Disk full or file locked. There is nowhere else to write it.
                 }
             }
         }

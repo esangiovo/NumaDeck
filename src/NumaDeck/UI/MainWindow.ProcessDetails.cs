@@ -21,7 +21,7 @@ namespace NumaDeck
                 return;
             }
 
-            var l = new List<DrawerItem>();
+            var l = new DetailsList();
             var le = hardware.Last;
             double cpu = 0;
             foreach (var p in ps)
@@ -31,8 +31,7 @@ namespace NumaDeck
                 drawer.SetActions(new FlatButton(T("Create rule"), (s, e) => OpenRuleEditor(v.Name, path)));
             drawer.SetHeader(ps.Count > 0 && ps[0].Title != null ? ps[0].Title : v.Name, T("{0}, {1} processes", v.Name, ps.Count),
                 path ?? "");
-            l.Add(new DrawerItem { Kind = BlockKind.Heading, A = T("Processes of this program"),
-                B = T("{0} of the PC in total", FormatPercent(cpu)) });
+            l.Heading(T("Processes of this program"), T("{0} of the PC in total", FormatPercent(cpu)));
             ps.Sort((a, b) => b.CpuPercent.CompareTo(a.CpuPercent));
             foreach (var p in ps)
             {
@@ -45,15 +44,14 @@ namespace NumaDeck
                         memory += x;
                 }
 
-                l.Add(new DrawerItem { Kind = BlockKind.Row, A = "PID " + pid,
-                    B = AllowedCpuText(p) + ", " + SituationOf(p).ToLowerInvariant()
-                        + (memory >= 1 ? T(", {0} of the card", FormatMegabytes(memory)) : ""),
-                    C = FormatPercent(p.CpuPercent), Color = p.Role == ProcessRole.Game ? Theme.GameColor : Theme.AppColor,
-                    OnClick = () => ShowView(new DrawerView { Pid = pid, Name = v.Name }, true) });
+                l.Row("PID " + pid, AllowedCpuText(p) + ", " + SituationOf(p).ToLowerInvariant()
+                        + (memory >= 1 ? T(", {0} of the card", FormatMegabytes(memory)) : ""), FormatPercent(p.CpuPercent),
+                            p.Role == ProcessRole.Game ? Theme.GameColor : Theme.AppColor,
+                            onClick: () => ShowView(new DrawerView { Pid = pid, Name = v.Name }, true));
             }
 
             if (ps.Count == 0)
-                l.Add(new DrawerItem { Kind = BlockKind.Text, A = T("This program was closed.") });
+                l.Paragraph(T("This program was closed."));
             drawerItems = l;
             drawer.SetItems(l, isNew);
         }
@@ -90,8 +88,9 @@ namespace NumaDeck
                         {
                             Process.Start("explorer.exe", "/select,\"" + p.Path + "\"");
                         }
-                        catch
+                        catch (Exception ignored)
                         {
+                            Suppressed.Note(ignored);
                         }
                     }));
                 b.Add(new FlatButton(T("Copy everything"), (s, e) => CopyToClipboard()));
@@ -103,12 +102,7 @@ namespace NumaDeck
             var md = CoreProfiler.Last;
             double bs = md.Base;
             var f = processDetails != null && processDetails.Pid == p.Pid ? processDetails : null;
-            var l = new List<DrawerItem>();
-            Action<string, string> pair = (a, b) =>
-            {
-                if (!string.IsNullOrEmpty(b))
-                    l.Add(new DrawerItem { Kind = BlockKind.Pair, A = a, B = b });
-            };
+            var l = new DetailsList();
             drawer.SetHeader(p.Title ?? p.Name, p.Name + ", PID " + p.Pid, p.Path ?? "");
             // Now.
             var le = hardware.Last;
@@ -127,30 +121,30 @@ namespace NumaDeck
             }
 
             int total = Engine.CountBits(engine.Cpu.AllCores);
-            l.Add(new DrawerItem { Kind = BlockKind.Heading, A = T("Now") });
-            pair(T("Processor"),
+            l.Heading(T("Now"));
+            l.Pair(T("Processor"),
                 T("{0} of the PC, equal to {1} logical cores", FormatPercent(p.CpuPercent), (p.CpuPercent / 100 * total).ToString("0.0")));
-            pair(T("Graphics card"),
+            l.Pair(T("Graphics card"),
                 up < 0.05 && mp < 0.5 ? T("Not used") : FormatPercent(up) + (mp >= 0.5 ? T(", {0} of memory", FormatMegabytes(mp)) : ""));
             if (f != null)
             {
-                pair("RAM", T("{0} in use, {1} private, peak of {2}", FormatMegabytes(f.Ram), FormatMegabytes(f.PrivateMemory),
+                l.Pair("RAM", T("{0} in use, {1} private, peak of {2}", FormatMegabytes(f.Ram), FormatMegabytes(f.PrivateMemory),
                     FormatMegabytes(f.PeakRam)));
-                pair(T("Read and write"),
+                l.Pair(T("Read and write"),
                     T("{0}In total, {1} read and {2} written",
                         f.ReadRate < 0 ? "" : T("Reading {0}/s and writing {1}/s now. ", FormatMegabytes(f.ReadRate),
                             FormatMegabytes(f.WriteRate)),
                         FormatMegabytes(f.TotalRead), FormatMegabytes(f.TotalWritten)));
                 if (f.Network >= 0)
-                    pair(T("Network"), f.Network == 0
+                    l.Pair(T("Network"), f.Network == 0
                         ? T("No open connections")
                         : f.Network == 1
                         ? T("1 open connection")
                         : T("{0} open connections", f.Network));
-                pair(T("Threads"), T("{0} threads and {1} open Windows resources (handles)", f.Threads, f.Handles));
+                l.Pair(T("Threads"), T("{0} threads and {1} open Windows resources (handles)", f.Threads, f.Handles));
             }
             else
-                pair("RAM", T("Reading"));
+                l.Pair("RAM", T("Reading"));
             // Where it runs.
             var byCore = new int[64];
             var ownerByThread = new Dictionary<uint, int[]>();
@@ -185,13 +179,12 @@ namespace NumaDeck
                 }
             }
 
-            l.Add(new DrawerItem { Kind = BlockKind.Heading, A = T("Where it runs"),
-                B = sum == 0 ? T("Idle in the last measurement") : T("Ran on {0} cores", used) });
-            l.Add(new DrawerItem { Kind = BlockKind.CoreGrid, Values = d1.ToArray(), Highlight = d2.ToArray() });
-            pair(T("May use"), p.AllowedMask == 0
+            l.Heading(T("Where it runs"), sum == 0 ? T("Idle in the last measurement") : T("Ran on {0} cores", used));
+            l.Grid(d1.ToArray(), d2.ToArray());
+            l.Pair(T("May use"), p.AllowedMask == 0
                 ? T("Not reported by Windows")
                 : T("Cores {0}, {1}", CpuTopology.FormatRange(p.AllowedMask), AllowedCpuText(p)));
-            pair(T("Status"), SituationOf(p) + ". " + p.Reason);
+            l.Pair(T("Status"), SituationOf(p) + ". " + p.Reason);
             // Threads.
             if (ownerByThread.Count > 0)
             {
@@ -204,7 +197,7 @@ namespace NumaDeck
                     return s;
                 };
                 o.Sort((a, b) => sm(b.Value).CompareTo(sm(a.Value)));
-                l.Add(new DrawerItem { Kind = BlockKind.Heading, A = T("Busiest threads"), B = T("100% = one whole core") });
+                l.Heading(T("Busiest threads"), T("100% = one whole core"));
                 for (int i = 0; i < o.Count && i < 12; i++)
                 {
                     var t = o[i];
@@ -219,9 +212,8 @@ namespace NumaDeck
                     if (f == null || !f.ThreadNames.TryGetValue(t.Key, out name))
                         name = T("Unnamed thread");
                     int s = sm(t.Value);
-                    l.Add(new DrawerItem { Kind = BlockKind.Row, A = name, B = T("Number {0}, mostly on core {1}", t.Key, largestVersion),
-                        C = FormatPercent(s * 100.0 / bs), Percent = s * 100.0 / bs,
-                        Color = p.Role == ProcessRole.Game ? Theme.GameColor : Theme.AppColor });
+                    l.Row(name, T("Number {0}, mostly on core {1}", t.Key, largestVersion), FormatPercent(s * 100.0 / bs),
+                        p.Role == ProcessRole.Game ? Theme.GameColor : Theme.AppColor, percent: s * 100.0 / bs);
                 }
             }
 
@@ -232,50 +224,49 @@ namespace NumaDeck
                 double s = 0;
                 foreach (var x in o)
                     s += x.Value;
-                l.Add(new DrawerItem { Kind = BlockKind.Heading, A = T("Parts of the program that use CPU"), B = T("Of its own time") });
+                l.Heading(T("Parts of the program that use CPU"), T("Of its own time"));
                 for (int i = 0; i < o.Count && i < 8; i++)
-                    l.Add(new DrawerItem { Kind = BlockKind.Row, A = o[i].Key,
-                        B = o[i].Key.Equals(p.Name, StringComparison.OrdinalIgnoreCase) ? T("The program itself") : T("Library it loaded"),
-                        C = FormatPercent(o[i].Value * 100 / s), Percent = o[i].Value * 100 / s, Color = Theme.Muted });
+                    l.Row(o[i].Key, o[i].Key.Equals(p.Name, StringComparison.OrdinalIgnoreCase) ? T("The program itself")
+                        : T("Library it loaded"),
+                        FormatPercent(o[i].Value * 100 / s), Theme.Muted, percent: o[i].Value * 100 / s);
             }
 
             // Identity.
-            l.Add(new DrawerItem { Kind = BlockKind.Heading, A = T("Who it is") });
+            l.Heading(T("Who it is"));
             if (f != null)
             {
-                pair(T("Company"), f.Company);
-                pair(T("Product"), f.Product);
-                pair(T("Version"), f.Version);
+                l.Pair(T("Company"), f.Company);
+                l.Pair(T("Product"), f.Product);
+                l.Pair(T("Version"), f.Version);
             }
 
-            pair(T("File"), p.Path ?? T("Not reported by Windows"));
+            l.Pair(T("File"), p.Path ?? T("Not reported by Windows"));
             if (f != null)
             {
-                pair(T("Command line"), f.CommandLine);
-                pair(T("Windows services"), f.Services);
-                pair(T("Opened by"), f.Parent);
-                pair(T("User"), f.User == null ? null : f.User + (f.IsElevated ? T(", as administrator") : ""));
+                l.Pair(T("Command line"), f.CommandLine);
+                l.Pair(T("Windows services"), f.Services);
+                l.Pair(T("Opened by"), f.Parent);
+                l.Pair(T("User"), f.User == null ? null : f.User + (f.IsElevated ? T(", as administrator") : ""));
                 if (f.StartedAt > DateTime.MinValue)
                 {
                     var ha = DateTime.Now - f.StartedAt;
-                    pair(T("Opened at"),
+                    l.Pair(T("Opened at"),
                         T("{0}, {1} ago", f.StartedAt.ToString("dd/MM HH:mm:ss"),
                             ha.TotalDays >= 1 ? (int)ha.TotalDays + " d " + ha.Hours + " h" : ha.TotalHours >= 1
                                 ? (int)ha.TotalHours + " h " + ha.Minutes + " min" : (int)ha.TotalMinutes + " min"));
                 }
 
-                pair(T("CPU time"), T("{0} h {1} min {2} s since it opened", (int)f.CpuTime.TotalHours, f.CpuTime.Minutes,
+                l.Pair(T("CPU time"), T("{0} h {1} min {2} s since it opened", (int)f.CpuTime.TotalHours, f.CpuTime.Minutes,
                     f.CpuTime.Seconds));
-                l.Add(new DrawerItem { Kind = BlockKind.Heading, A = T("Priorities") });
-                pair(T("Processor"), f.Priority);
-                pair(T("Disk"), f.Disk);
-                pair(T("Memory"), f.Memory);
+                l.Heading(T("Priorities"));
+                l.Pair(T("Processor"), f.Priority);
+                l.Pair(T("Disk"), f.Disk);
+                l.Pair(T("Memory"), f.Memory);
             }
 
             ProcessRule rg = p.Rule;
-            pair(T("Rule"), rg == null ? T("None|feminine") : rg.Describe());
-            l.Add(new DrawerItem { Kind = BlockKind.Text,
-                A = T("Measured at {0}. Updates by itself while this panel is open.", md.When.ToString("HH:mm:ss")) });
+            l.Pair(T("Rule"), rg == null ? T("None|feminine") : rg.Describe());
+            l.Paragraph(T("Measured at {0}. Updates by itself while this panel is open.", md.When.ToString("HH:mm:ss")));
             drawerItems = l;
             drawer.SetItems(l, isNew);
             if (loadingDetails || f != null && (DateTime.Now - f.ReadAt).TotalSeconds < 2.5)
@@ -309,8 +300,9 @@ namespace NumaDeck
                             UpdateDrawer(false);
                     }));
                 }
-                catch
+                catch (Exception ignored)
                 {
+                    Suppressed.Note(ignored);
                 }
             });
         }
@@ -335,8 +327,9 @@ namespace NumaDeck
             {
                 Clipboard.SetText(sb.ToString());
             }
-            catch
+            catch (Exception ignored)
             {
+                Suppressed.Note(ignored);
             }
         }
 

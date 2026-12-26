@@ -84,8 +84,9 @@ namespace NumaDeck
             {
                 NativeMethods.SetWindowTheme(c.Handle, which, null);
             }
-            catch
+            catch (Exception ignored)
             {
+                Suppressed.Note(ignored);
             }
         }
 
@@ -95,8 +96,9 @@ namespace NumaDeck
             {
                 typeof(Control).GetProperty("DoubleBuffered", BindingFlags.NonPublic | BindingFlags.Instance).SetValue(c, true, null);
             }
-            catch
+            catch (Exception ignored)
             {
+                Suppressed.Note(ignored);
             }
         }
 
@@ -114,8 +116,9 @@ namespace NumaDeck
                 using (var i = Icon.ExtractAssociatedIcon(path))
                     b = i == null ? null : i.ToBitmap();
             }
-            catch
+            catch (Exception ignored)
             {
+                Suppressed.Note(ignored);
                 b = null;
             }
 

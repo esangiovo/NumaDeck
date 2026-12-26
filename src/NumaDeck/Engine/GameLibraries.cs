@@ -27,8 +27,9 @@ namespace NumaDeck
             {
                 a();
             }
-            catch
+            catch (Exception ignored)
             {
+                Suppressed.Note(ignored);
             }
         }
 

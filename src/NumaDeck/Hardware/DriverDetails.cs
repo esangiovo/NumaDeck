@@ -424,14 +424,16 @@ namespace NumaDeck
                                     l.Add(n);
                             }
                         }
-                        catch
+                        catch (Exception ignored)
                         {
+                            Suppressed.Note(ignored);
                         }
                     }
                 }
             }
-            catch
+            catch (Exception ignored)
             {
+                Suppressed.Note(ignored);
             }
 
             return l;
@@ -463,8 +465,9 @@ namespace NumaDeck
                 else
                     f.Path = null;
             }
-            catch
+            catch (Exception ignored)
             {
+                Suppressed.Note(ignored);
             }
 
             sv = before != null ? before.services : FindServices(name);
@@ -483,8 +486,9 @@ namespace NumaDeck
                                 : (int)st == 2 ? T("Automatic") : (int)st == 3 ? T("When a device needs it") : T("Disabled");
                     }
                 }
-                catch
+                catch (Exception ignored)
                 {
+                    Suppressed.Note(ignored);
                 }
             }
 
@@ -511,8 +515,9 @@ namespace NumaDeck
                             f.PackageDate = d.ToString("dd/MM/yyyy");
                     }
                 }
-                catch
+                catch (Exception ignored)
                 {
+                    Suppressed.Note(ignored);
                 }
             }
 

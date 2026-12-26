@@ -24,8 +24,9 @@ namespace NumaDeck
                     return p.HasExited ? p.ExitCode : -1;
                 }
             }
-            catch
+            catch (Exception ignored)
             {
+                Suppressed.Note(ignored);
                 return -1;
             }
         }
@@ -56,8 +57,9 @@ namespace NumaDeck
                 File.WriteAllText(f, BuildXml(WindowsIdentity.GetCurrent().Name, Application.ExecutablePath), Encoding.Unicode);
                 return RunSchtasks("/Create /F /TN " + TaskName + " /XML \"" + f + "\"") == 0;
             }
-            catch
+            catch (Exception ignored)
             {
+                Suppressed.Note(ignored);
                 return false;
             }
             finally
@@ -66,8 +68,9 @@ namespace NumaDeck
                 {
                     File.Delete(f);
                 }
-                catch
+                catch (Exception ignored)
                 {
+                    Suppressed.Note(ignored);
                 }
             }
         }

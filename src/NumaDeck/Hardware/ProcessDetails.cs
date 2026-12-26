@@ -66,8 +66,9 @@ namespace NumaDeck
             {
                 return f();
             }
-            catch
+            catch (Exception ignored)
             {
+                Suppressed.Note(ignored);
                 return p;
             }
         }
@@ -363,8 +364,9 @@ namespace NumaDeck
                         d = (string.IsNullOrEmpty(d) ? n : d) + ", " + i.CompanyName;
                     break;
                 }
-                catch
+                catch (Exception ignored)
                 {
+                    Suppressed.Note(ignored);
                 }
             }
 

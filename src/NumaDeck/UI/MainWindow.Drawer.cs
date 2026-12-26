@@ -140,7 +140,7 @@ namespace NumaDeck
 
         private void ShowCore(DrawerView v, bool isNew)
         {
-            var l = new List<DrawerItem>();
+            var l = new DetailsList();
             var md = CoreProfiler.Last;
             bool isMeasured = md.Cores.Count > 0;
             double b = md.Base;
@@ -151,8 +151,8 @@ namespace NumaDeck
             drawer.SetHeader(T("Core {0} of CPU{1}", v.Index, v.Cpu),
                 T("In Windows: {0}. {1}", JoinNames(v.Threads), v.Cpu == engine.GameSocket ? T("Games CPU") : T("Windows and apps CPU")),
                 null);
-            l.Add(new DrawerItem { Kind = BlockKind.Heading, A = T("Load over the last minutes"),
-                B = v.Threads.Length > 1 ? T("Colored: {0}. Gray: {1}", v.Threads[0], v.Threads[1]) : null });
+            l.Heading(T("Load over the last minutes"),
+                v.Threads.Length > 1 ? T("Colored: {0}. Gray: {1}", v.Threads[0], v.Threads[1]) : null);
             l.Add(new DrawerItem { Kind = BlockKind.History,
                 Values = coreHistory[v.Threads[0]] == null ? null : coreHistory[v.Threads[0]].ToArray(),
                 Highlight = v.Threads.Length > 1 && coreHistory[v.Threads[1]] != null ? coreHistory[v.Threads[1]].ToArray() : null,
@@ -162,9 +162,8 @@ namespace NumaDeck
             {
                 double interrupts = InterruptsOf(lp);
                 largestInterrupt = Math.Max(largestInterrupt, interrupts);
-                l.Add(new DrawerItem { Kind = BlockKind.Heading, A = T("Logical core {0}", lp),
-                    B = T("{0} in use{1}", FormatPercent(LoadOf(lp)),
-                        interrupts >= 0.5 ? T(", {0} in interrupts", FormatPercent(interrupts)) : "") });
+                l.Heading(T("Logical core {0}", lp), T("{0} in use{1}", FormatPercent(LoadOf(lp)),
+                        interrupts >= 0.5 ? T(", {0} in interrupts", FormatPercent(interrupts)) : ""));
                 var info = new Dictionary<uint, List<Sample>>();
                 List<Sample> z;
                 if (md.Cores.TryGetValue(lp, out z))
@@ -189,7 +188,7 @@ namespace NumaDeck
 
                 order.Sort((p, q) => q.Value.CompareTo(p.Value));
                 int n = 0;
-                var here = new List<DrawerItem>();
+                var here = new DetailsList();
                 foreach (var x in order)
                 {
                     if (++n > 10)
@@ -203,15 +202,12 @@ namespace NumaDeck
                         ? T("Process that already closed")
                         : p.Title ?? p.Name;
                     int threadsTable = info[pid].Count;
-                    here.Add(new DrawerItem { Kind = BlockKind.Row, A = name,
-                        B = (isHelper ? "NumaDeck.exe, " : p == null ? "" : p.Name + ", ") + "PID " + pid + ", "
-                            + (threadsTable == 1 ? T("1 thread") : T("{0} threads", threadsTable)),
-                        C = FormatPercent(x.Value * 100.0 / b), Percent = x.Value * 100.0 / b,
-                        Color = p != null && p.Role == ProcessRole.Game ? Theme.GameColor : Theme.AppColor,
-                        Icon = p == null ? "" : p.Path ?? "",
-                        OnClick = p == null || isHelper
+                    here.Row(name, (isHelper ? "NumaDeck.exe, " : p == null ? "" : p.Name + ", ") + "PID " + pid + ", "
+                            + (threadsTable == 1 ? T("1 thread") : T("{0} threads", threadsTable)), FormatPercent(x.Value * 100.0 / b),
+                                p != null && p.Role == ProcessRole.Game ? Theme.GameColor : Theme.AppColor, percent: x.Value * 100.0 / b,
+                                icon: p == null ? "" : p.Path ?? "", onClick: p == null || isHelper
                             ? (Action)null
-                            : () => ShowView(new DrawerView { Pid = pid, Name = p.Name }, true) });
+                            : () => ShowView(new DrawerView { Pid = pid, Name = p.Name }, true));
                 }
 
                 Dictionary<string, int> dr;
@@ -225,9 +221,8 @@ namespace NumaDeck
                         if (++n > 6 || x.Value * 100.0 / b < 0.1 && n > 2)
                             break;
                         string which = x.Key;
-                        here.Add(new DrawerItem { Kind = BlockKind.Row, A = ProcessDetails.DescribeDriver(x.Key), B = "Driver " + x.Key,
-                            C = FormatPercent(x.Value * 100.0 / b), Percent = x.Value * 100.0 / b, Color = Theme.Amber, Icon = "",
-                            OnClick = () => ShowView(new DrawerView { Driver = which }, true) });
+                        here.Row(ProcessDetails.DescribeDriver(x.Key), "Driver " + x.Key, FormatPercent(x.Value * 100.0 / b), Theme.Amber,
+                            percent: x.Value * 100.0 / b, icon: "", onClick: () => ShowView(new DrawerView { Driver = which }, true));
                     }
                 }
 
@@ -242,22 +237,19 @@ namespace NumaDeck
                 }
 
                 if (weak > 0)
-                    l.Add(new DrawerItem { Kind = BlockKind.Text,
-                        A = T("And {0} more{1}", weak, weak == 1 ? T(" that barely used it.") : T(" that barely used it.|plural")) });
+                    l.Paragraph(T("And {0} more{1}", weak, weak == 1 ? T(" that barely used it.") : T(" that barely used it.|plural")));
                 if (!isMeasured)
-                    l.Add(new DrawerItem { Kind = BlockKind.Text, A = T("Measuring who is here.") });
+                    l.Paragraph(T("Measuring who is here."));
                 else if (order.Count == 0 && dr == null)
-                    l.Add(new DrawerItem { Kind = BlockKind.Text, A = T("Nobody worked here in the last measurement.") });
+                    l.Paragraph(T("Nobody worked here in the last measurement."));
             }
 
             if (largestInterrupt >= 10)
-                l.Add(new DrawerItem { Kind = BlockKind.Text,
-                    A = T("Interrupts are calls from the hardware, such as graphics card, network, USB and sound, answered by drivers. The driver in yellow with the highest percentage is the main suspect. Click it to see the devices it serves."),
-                    Color = Theme.Amber });
+                l.Paragraph(T("Interrupts are calls from the hardware, such as graphics card, network, USB and sound, answered by drivers. The driver in yellow with the highest percentage is the main suspect. Click it to see the devices it serves."),
+                    Theme.Amber);
             if (isMeasured)
-                l.Add(new DrawerItem { Kind = BlockKind.Text,
-                    A = T("Measured at {0}. Each core is sampled about a thousand times per second. The percentage is the share of those samples in which the process or driver was on it.",
-                        md.When.ToString("HH:mm:ss")) });
+                l.Paragraph(T("Measured at {0}. Each core is sampled about a thousand times per second. The percentage is the share of those samples in which the process or driver was on it.",
+                        md.When.ToString("HH:mm:ss")));
             drawerItems = l;
             drawer.SetItems(l, isNew);
         }
@@ -266,28 +258,26 @@ namespace NumaDeck
         private void ShowInterrupts(DrawerView v, bool isNew)
         {
             var md = CoreProfiler.Last;
-            var l = new List<DrawerItem>();
+            var l = new DetailsList();
             if (isNew)
                 drawer.SetActions();
             drawer.SetHeader(T("Interrupts and drivers"), T("Calls from the hardware, such as graphics card, network, USB and sound"),
                 null);
             var o = new List<KeyValuePair<string, double>>(md.ByDriver());
             o.Sort((a, b) => b.Value.CompareTo(a.Value));
-            l.Add(new DrawerItem { Kind = BlockKind.Heading, A = T("Drivers using the most CPU"), B = T("100% = one whole core") });
+            l.Heading(T("Drivers using the most CPU"), T("100% = one whole core"));
             int n = 0;
             foreach (var x in o)
             {
                 if (++n > 25 || x.Value < 0.05 && n > 5)
                     break;
                 string q = x.Key;
-                l.Add(new DrawerItem { Kind = BlockKind.Row, A = ProcessDetails.DescribeDriver(q), B = "Driver " + q,
-                    C = FormatPercent(x.Value), Percent = x.Value, Color = Theme.Amber, Icon = "",
-                    OnClick = () => ShowView(new DrawerView { Driver = q }, true) });
+                l.Row(ProcessDetails.DescribeDriver(q), "Driver " + q, FormatPercent(x.Value), Theme.Amber, percent: x.Value, icon: "",
+                    onClick: () => ShowView(new DrawerView { Driver = q }, true));
             }
 
-            l.Add(new DrawerItem { Kind = BlockKind.Text,
-                A = o.Count == 0 ? T("Measuring the drivers.")
-                    : T("Click a driver to see the devices it serves. Measured at {0}.", md.When.ToString("HH:mm:ss")) });
+            l.Paragraph(o.Count == 0 ? T("Measuring the drivers.")
+                    : T("Click a driver to see the devices it serves. Measured at {0}.", md.When.ToString("HH:mm:ss")));
             drawerItems = l;
             drawer.SetItems(l, isNew);
         }
@@ -299,11 +289,11 @@ namespace NumaDeck
             var md = CoreProfiler.Last;
             double b = md.Base;
             var f = driverDetails != null && driverDetails.Name == name ? driverDetails : null;
-            var l = new List<DrawerItem>();
+            var l = new DetailsList();
             Action<string, string> pair = (x, y) =>
             {
                 if (!string.IsNullOrEmpty(y))
-                    l.Add(new DrawerItem { Kind = BlockKind.Pair, A = x, B = y });
+                    l.Pair(x, y);
             };
             drawer.SetHeader(ProcessDetails.DescribeDriver(name), "Driver " + name, "");
             if (isNew)
@@ -313,8 +303,9 @@ namespace NumaDeck
                     {
                         Process.Start("devmgmt.msc");
                     }
-                    catch
+                    catch (Exception ignored)
                     {
+                        Suppressed.Note(ignored);
                     }
                 }), new FlatButton(T("Open folder"), (s, e) =>
                 {
@@ -324,8 +315,9 @@ namespace NumaDeck
                         {
                             Process.Start("explorer.exe", "/select,\"" + driverDetails.Path + "\"");
                         }
-                        catch
+                        catch (Exception ignored)
                         {
+                            Suppressed.Note(ignored);
                         }
                     }
                 }), new FlatButton(T("Copy everything"), (s, e) => CopyToClipboard()));
@@ -351,34 +343,32 @@ namespace NumaDeck
             }
 
             where.Sort((x, y) => y.Value.CompareTo(x.Value));
-            l.Add(new DrawerItem { Kind = BlockKind.Heading, A = T("Now"), B = T("100% = one whole core") });
+            l.Heading(T("Now"), T("100% = one whole core"));
             pair(T("What it does"), DriverDetails.PurposeOf(name));
-            l.Add(new DrawerItem { Kind = BlockKind.Pair, A = T("Uses"),
-                B = total <= 0 ? T("Nothing in the last measurement") : T("{0} of one core", FormatPercent(total)),
-                Color = total >= 25 ? Theme.Amber : Theme.Text });
+            l.Pair(T("Uses"), total <= 0 ? T("Nothing in the last measurement") : T("{0} of one core", FormatPercent(total)),
+                total >= 25 ? Theme.Amber : Theme.Text);
             if (where.Count > 0)
                 pair(T("Mostly on core"),
                     string.Join(", ", where.GetRange(0,
                         Math.Min(4, where.Count)).ConvertAll(x => x.Key + " (" + FormatPercent(x.Value) + ")").ToArray()));
-            l.Add(new DrawerItem { Kind = BlockKind.CoreGrid, Values = d1.ToArray(), Highlight = d2.ToArray() });
+            l.Grid(d1.ToArray(), d2.ToArray());
             var histogram = CoreProfiler.HistoryOf(name);
             if (histogram != null && histogram.Length > 1)
             {
-                l.Add(new DrawerItem { Kind = BlockKind.Heading, A = T("Use over the last measurements"), B = T("Top = one whole core") });
+                l.Heading(T("Use over the last measurements"), T("Top = one whole core"));
                 l.Add(new DrawerItem { Kind = BlockKind.History, Values = histogram, Color = Theme.Amber });
             }
 
             // Devices.
             if (f == null)
-                l.Add(new DrawerItem { Kind = BlockKind.Text, A = T("Looking for the devices that use this driver.") });
+                l.Paragraph(T("Looking for the devices that use this driver."));
             else
             {
                 int link = f.Devices.FindAll(x => x.IsStarted).Count, idleControllers = 0;
-                l.Add(new DrawerItem { Kind = BlockKind.Heading, A = T("Devices it serves"),
-                    B = f.Devices.Count == 0
+                l.Heading(T("Devices it serves"), f.Devices.Count == 0
                         ? null
                         : link + (link == 1 ? T(" active") : T(" active|plural"))
-                            + (f.Devices.Count > link ? T(", {0} not working", f.Devices.Count - link) : "") });
+                            + (f.Devices.Count > link ? T(", {0} not working", f.Devices.Count - link) : ""));
                 int n = 0;
                 foreach (var a in f.Devices)
                 {
@@ -389,9 +379,8 @@ namespace NumaDeck
                     if (++n > 10)
                         continue;
                     string id = a.Id;
-                    l.Add(new DrawerItem { Kind = BlockKind.Row, A = a.Name, B = a.State + (a.Location == null ? "" : ", " + a.Location),
-                        C = a.IsStarted ? T("Active") : T("Inactive"), Color = a.IsStarted ? Theme.GameColor : Theme.Muted, Icon = "",
-                        OnClick = () => OpenDeviceProperties(id) });
+                    l.Row(a.Name, a.State + (a.Location == null ? "" : ", " + a.Location), a.IsStarted ? T("Active") : T("Inactive"),
+                        a.IsStarted ? Theme.GameColor : Theme.Muted, icon: "", onClick: () => OpenDeviceProperties(id));
                     pair(T("Interrupt"), DriverDetails.DescribeInterrupt(a));
                     if (attached.Count > 0)
                         pair(T("Connected to it"),
@@ -402,19 +391,17 @@ namespace NumaDeck
                 }
 
                 if (n > 10)
-                    l.Add(new DrawerItem { Kind = BlockKind.Text, A = T("And {0} more.", n - 10) });
-                l.Add(new DrawerItem { Kind = BlockKind.Text,
-                    A = n == 0 ? T("No device points directly to it. It is usually a part used by other drivers.")
-                        : T("Click a device to open its properties in Windows, where you can disable it, enable it or change its driver.") });
+                    l.Paragraph(T("And {0} more.", n - 10));
+                l.Paragraph(n == 0 ? T("No device points directly to it. It is usually a part used by other drivers.")
+                        : T("Click a device to open its properties in Windows, where you can disable it, enable it or change its driver."));
                 if (total >= 25 && idleControllers > 0)
-                    l.Add(new DrawerItem { Kind = BlockKind.Text, Color = Theme.Amber,
-                        A = T("It uses CPU {0} nothing connected. To test, {1} and see if the chart drops. The USB ports attached to it stop working until you enable it again.",
+                    l.Paragraph(T("It uses CPU {0} nothing connected. To test, {1} and see if the chart drops. The USB ports attached to it stop working until you enable it again.",
                             idleControllers == 1 ? T("on a controller that has") : T("on {0} controllers that have", idleControllers),
-                            idleControllers == 1 ? T("disable that controller") : T("disable them one at a time")) });
+                            idleControllers == 1 ? T("disable that controller") : T("disable them one at a time")), Theme.Amber);
                 else if (total >= 25)
-                    l.Add(new DrawerItem { Kind = BlockKind.Text, Color = Theme.Amber,
-                        A = T("That is a lot for a driver. It can be normal with a game or a file copy. With the PC idle, look for a newer driver or test without the device.") });
-                l.Add(new DrawerItem { Kind = BlockKind.Heading, A = T("Who it is") });
+                    l.Paragraph(T("That is a lot for a driver. It can be normal with a game or a file copy. With the PC idle, look for a newer driver or test without the device."),
+                        Theme.Amber);
+                l.Heading(T("Who it is"));
                 pair(T("Company"), f.Company);
                 pair(T("Product"), f.Product);
                 pair(T("File version"), f.Version);
@@ -431,9 +418,8 @@ namespace NumaDeck
                 pair(T("In memory"), f.IsLoaded ? T("Yes") : T("No, Windows has unloaded it"));
             }
 
-            l.Add(new DrawerItem { Kind = BlockKind.Text,
-                A = T("{0}Updates by itself while this panel is open.",
-                    md.Drivers.Count == 0 ? "" : T("Measured at {0}. ", md.When.ToString("HH:mm:ss"))) });
+            l.Paragraph(T("{0}Updates by itself while this panel is open.",
+                    md.Drivers.Count == 0 ? "" : T("Measured at {0}. ", md.When.ToString("HH:mm:ss"))));
             drawerItems = l;
             drawer.SetItems(l, isNew);
             if (loadingDriver || f != null && (DateTime.Now - f.When).TotalSeconds < 5)
@@ -471,8 +457,9 @@ namespace NumaDeck
                             UpdateDrawer(false);
                     }));
                 }
-                catch
+                catch (Exception ignored)
                 {
+                    Suppressed.Note(ignored);
                 }
             });
         }

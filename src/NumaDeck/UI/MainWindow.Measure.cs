@@ -108,8 +108,9 @@ namespace NumaDeck
                     System.Text.Encoding.UTF8);
                 File.WriteAllText(Path.Combine(folder, "logs\\running.txt"), DateTime.Now.ToString("dd/MM HH:mm:ss"));
             }
-            catch
+            catch (Exception ignored)
             {
+                Suppressed.Note(ignored);
             }
         }
 
@@ -234,8 +235,9 @@ namespace NumaDeck
                         measureTip.ForeColor = r == null ? Theme.Amber : Theme.Text;
                     }));
                 }
-                catch
+                catch (Exception ignored)
                 {
+                    Suppressed.Note(ignored);
                 }
 
                 Tick(true);

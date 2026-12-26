@@ -88,8 +88,9 @@ namespace NumaDeck
                             UpdateDrawer(true);
                     }));
                 }
-                catch
+                catch (Exception ignored)
                 {
+                    Suppressed.Note(ignored);
                 }
             };
             startHidden = trayOnly;
@@ -388,8 +389,9 @@ namespace NumaDeck
                 int v = 1;
                 NativeMethods.DwmSetWindowAttribute(Handle, 20, ref v, 4);
             }
-            catch
+            catch (Exception ignored)
             {
+                Suppressed.Note(ignored);
             }
 
             if (timer != null)
@@ -415,8 +417,9 @@ namespace NumaDeck
                     {
                         cpuClock.Step(engine.Cpu, openCpu);
                     }
-                    catch
+                    catch (Exception ignored)
                     {
+                        Suppressed.Note(ignored);
                     }
 
                     if (engine.Config.DownloadPhotos)
@@ -454,8 +457,9 @@ namespace NumaDeck
             {
                 Process.Start("explorer.exe", "\"" + f + "\"");
             }
-            catch
+            catch (Exception ignored)
             {
+                Suppressed.Note(ignored);
             }
         }
 

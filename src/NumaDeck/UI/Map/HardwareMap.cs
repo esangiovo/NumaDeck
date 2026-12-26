@@ -93,8 +93,9 @@ namespace NumaDeck
             {
                 SystemParametersInfo(0x1042, 0, ref v, 0);
             }
-            catch
+            catch (Exception ignored)
             {
+                Suppressed.Note(ignored);
             }
 
             isAnimating = v != 0;

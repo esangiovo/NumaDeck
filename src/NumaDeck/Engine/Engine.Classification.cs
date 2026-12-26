@@ -203,8 +203,9 @@ namespace NumaDeck
                 if (t == "")
                     t = null;
             }
-            catch
+            catch (Exception ignored)
             {
+                Suppressed.Note(ignored);
                 t = null;
             }
 
@@ -269,8 +270,9 @@ namespace NumaDeck
                             return true;
                     }
             }
-            catch
+            catch (Exception ignored)
             {
+                Suppressed.Note(ignored);
             }
 
             return false;

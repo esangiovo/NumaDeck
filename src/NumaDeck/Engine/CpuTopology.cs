@@ -196,8 +196,9 @@ namespace NumaDeck
                 )
                     sb.Append(sb.Length > 0 ? " | " : "").Append(Registry.GetValue(k, n, null) as string ?? "?");
             }
-            catch
+            catch (Exception ignored)
             {
+                Suppressed.Note(ignored);
             }
 
             return sb.ToString();
