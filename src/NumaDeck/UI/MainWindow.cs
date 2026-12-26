@@ -77,7 +77,7 @@ namespace NumaDeck
             this.engine = engine;
             hardware = new HardwareMonitor(this.engine.Cpu);
             folder = appFolder;
-            machine = new MachineInfo(folder, this.engine.Cpu.SocketMasks.Count, cpuName);
+            machine = new MachineInfo(folder, this.engine.Cpu.SocketMasks.Count);
             startHidden = trayOnly;
             lassoGames = new ProcessLassoImport(folder);
             Text = "NumaDeck";

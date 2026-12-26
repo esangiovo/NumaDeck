@@ -165,6 +165,8 @@ namespace NumaDeck
                     ?? machine.SpdTimings
                     ?? MachineInfo.JedecTimings(ch[0].Kind, speed)
                     ?? T("not reported|plural"));
+            if (cpus > 1 && machine.IsModuleCpuEstimated)
+                v.Tip += T("\n\nThis BIOS does not say which CPU each slot belongs to, so it was estimated from the order of the slots.");
             int installed = 0;
             l.ForEach(p => installed += p.Megabytes);
             if (cpus > 1 && MachineInfo.IsMemoryMissing(installed / 1024.0, memory.Total))

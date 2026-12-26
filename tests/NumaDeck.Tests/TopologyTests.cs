@@ -45,7 +45,7 @@ namespace NumaDeck.Tests
         public void TrustsWindowsOverTheBusWhenNumaIsOn()
         {
             var card = new GpuDevice { Id = "a", Bus = 3 };
-            card.ResolveCpus(TestData.DualXeon(), true, TestData.Socket1);
+            card.ResolveCpus(TestData.DualXeon(), TestData.Socket1, 128);
             Assert.Equal(1, card.Cpu);
         }
     }

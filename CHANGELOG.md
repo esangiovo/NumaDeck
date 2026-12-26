@@ -1,5 +1,32 @@
 # Changelog
 
+## 5.6.0
+
+NumaDeck now recognizes **more kinds of PC** without depending on the names each maker chose.
+
+- **Memory:** the processor of each slot comes from the way the BIOS groups the slots, and only then from their names. It was checked with the
+  names used by Dell, HP, Supermicro, Intel, Gigabyte, Asus and generic boards. If the BIOS gives no clue, NumaDeck estimates from the order of
+  the slots and says so.
+- **Graphics card with NUMA off:** its processor comes from the PCI Express buses the board really has, instead of a fixed number.
+- **Processors:** knows the code names from the first Core 2 and Xeon 5500 to the current ones. Others work the same, shown by family and model.
+- **DDR to DDR5,** including modules faster than the original BIOS field allows.
+
+### Em português
+
+O NumaDeck agora reconhece **mais tipos de PC**, sem depender dos nomes que cada fabricante escolheu.
+
+- **Memória:** a CPU de cada slot vem de como a BIOS agrupa os slots, e só depois dos nomes. Foi conferido com os nomes usados por Dell, HP,
+  Supermicro, Intel, Gigabyte, Asus e placas genéricas. Se a BIOS não der pista, ele estima pela ordem dos slots e avisa.
+- **Placa de vídeo com o NUMA desligado:** a CPU dela vem dos barramentos PCI Express que a placa-mãe tem de verdade, e não de um número fixo.
+- **Processadores:** conhece os codinomes desde os primeiros Core 2 e Xeon 5500 até os atuais. Os outros funcionam igual, mostrados por família
+  e modelo.
+- **De DDR a DDR5,** incluindo pentes mais rápidos do que o campo original da BIOS permite.
+
+### Which file to download
+
+`NumaDeck-Setup.exe` is the installer, the best choice for most people. `NumaDeck.exe` is the portable program. Neither is digitally signed
+yet, so Windows may show a warning.
+
 ## 5.5.1
 
 - **RAM with NUMA off:** the map keeps the slots next to each processor, inside a single frame, instead of a loose block with curved lines.

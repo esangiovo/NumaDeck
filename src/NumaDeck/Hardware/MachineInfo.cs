@@ -3,7 +3,6 @@ using System.Collections.Generic;
 using System.IO;
 using System.Runtime.InteropServices;
 using System.Text;
-using System.Text.RegularExpressions;
 using static NumaDeck.Localizer;
 
 namespace NumaDeck
@@ -13,9 +12,6 @@ namespace NumaDeck
     /// </summary>
     internal partial class MachineInfo
     {
-        [DllImport("kernel32", EntryPoint = "GetSystemFirmwareTable")]
-        private static extern uint Firmware(uint who, uint id, byte[] b, uint n);
-
         [StructLayout(LayoutKind.Sequential)]
         private struct DEVPROPKEY
         {
@@ -59,13 +55,13 @@ namespace NumaDeck
         public DateTime CpuZReadAt;
         public volatile bool IsReading;
 
-        public MachineInfo(string p, int n, string cpu)
+        public MachineInfo(string p, int n)
         {
             folder = p;
             cpus = n;
-            if (Regex.IsMatch(cpu, "E5-[1246]6\\d\\d"))
-                LanesPerCpu = 40;
-            CpuPcieGeneration = GpuLinkReader.CpuPcieGeneration(cpu);
+            var platform = ProcessorInfo.ReadPlatform();
+            LanesPerCpu = platform.Lanes;
+            CpuPcieGeneration = platform.PcieGeneration;
             try
             {
                 ReadModules();
@@ -87,6 +83,10 @@ namespace NumaDeck
 
         public string MemoryError;
         private int ghostSlots;
+
+        /// <summary>No clue in the BIOS told which processor each slot belongs to; the order of the slots was used.</summary>
+        public bool IsModuleCpuEstimated { get; private set; }
+
         public bool KnowsModuleCpu => Modules.Exists(p => p.IsPopulated) && Modules.TrueForAll(p => p.Cpu >= 0 || !p.IsPopulated);
         private string ReportPath => Path.Combine(folder, "cpu-z.txt");
 

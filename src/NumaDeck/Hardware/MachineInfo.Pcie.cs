@@ -23,6 +23,9 @@ namespace NumaDeck
             return e;
         }
 
+        /// <summary>PCI bus of a device, or a negative number if it has none.</summary>
+        internal static int BusOf(uint node) => ReadNumber(node, DeviceGuid, 23);
+
         private static int ReadNumber(uint node, Guid g, uint pid)
         {
             uint t, n;

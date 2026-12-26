@@ -7,6 +7,7 @@
   "\n\nMemory: {0} used by programs and {1} by Windows and the driver": "\n\nMemória: {0} dos programas e {1} do Windows e do driver",
   "\n\nPCIe lanes in use": "\n\nLanes PCIe em uso",
   "\n\nPCIe lanes in use: {0}{1}\n{2}": "\n\nLanes PCIe em uso: {0}{1}\n{2}",
+  "\n\nThis BIOS does not say which CPU each slot belongs to, so it was estimated from the order of the slots.": "\n\nEsta BIOS não diz a qual CPU cada slot pertence, então isso foi estimado pela ordem dos slots.",
   "\nAttached to {0}": "\nLigada na {0}",
   "\nThe CPU it is attached to is unknown": "\nNão sei em qual CPU ela está ligada",
   "\nThe slot offers: {0} lanes, {1}": "\nO slot oferece: {0} lanes, {1}",

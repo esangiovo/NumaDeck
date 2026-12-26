@@ -19,7 +19,7 @@ namespace NumaDeck.Tests
         public static GpuDevice Card(CpuTopology cpu, string id, int bus)
         {
             var card = new GpuDevice { Id = id, Bus = bus };
-            card.ResolveCpus(cpu, false, 0);
+            card.ResolveCpus(cpu, 0, 128);
             return card;
         }
 

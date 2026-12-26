@@ -20,6 +20,14 @@ namespace NumaDeck
         public string L1, L2, L3;
         private static readonly string[] KnownFamilies =
         {
+            "6 15 Merom/Conroe/Clovertown|65 nm",
+            "6 23 Penryn/Harpertown|45 nm",
+            "6 26 Nehalem-EP|45 nm",
+            "6 30 Lynnfield|45 nm",
+            "6 46 Nehalem-EX|45 nm",
+            "6 37 Westmere|32 nm",
+            "6 44 Westmere-EP|32 nm",
+            "6 47 Westmere-EX|32 nm",
             "6 42 Sandy Bridge|32 nm",
             "6 45 Sandy Bridge-E/EP|32 nm",
             "6 58 Ivy Bridge|22 nm",
@@ -30,6 +38,7 @@ namespace NumaDeck
             "6 63 Haswell-E/EP|22 nm",
             "6 61 Broadwell|14 nm",
             "6 71 Broadwell|14 nm",
+            "6 86 Broadwell-DE|14 nm",
             "6 79 Broadwell-E/EP|14 nm",
             "6 78 Skylake|14 nm",
             "6 94 Skylake|14 nm",
@@ -38,13 +47,22 @@ namespace NumaDeck
             "6 158 Kaby Lake or Coffee Lake|14 nm",
             "6 165 Comet Lake|14 nm",
             "6 167 Rocket Lake|14 nm",
+            "6 125 Ice Lake|10 nm",
             "6 126 Ice Lake|10 nm",
+            "6 106 Ice Lake-SP|10 nm",
             "6 140 Tiger Lake|10 nm",
+            "6 141 Tiger Lake|10 nm",
             "6 151 Alder Lake|Intel 7",
             "6 154 Alder Lake|Intel 7",
             "6 183 Raptor Lake|Intel 7",
             "6 186 Raptor Lake|Intel 7",
             "6 191 Raptor Lake|Intel 7",
+            "6 143 Sapphire Rapids|Intel 7",
+            "6 207 Emerald Rapids|Intel 7",
+            "6 170 Meteor Lake|Intel 4",
+            "6 173 Granite Rapids|Intel 3",
+            "6 189 Lunar Lake|",
+            "6 197 Arrow Lake|",
             "6 198 Arrow Lake|",
             "23 1 Zen|14 nm",
             "23 8 Zen+|12 nm",
@@ -52,16 +70,47 @@ namespace NumaDeck
             "23 24 Zen+|12 nm",
             "23 49 Zen 2|7 nm",
             "23 96 Zen 2|7 nm",
+            "23 104 Zen 2|7 nm",
             "23 113 Zen 2|7 nm",
             "25 1 Zen 3|7 nm",
+            "25 8 Zen 3|7 nm",
             "25 33 Zen 3|7 nm",
             "25 80 Zen 3|7 nm",
             "25 68 Zen 3+|6 nm",
             "25 17 Zen 4|5 nm",
+            "25 24 Zen 4|5 nm",
             "25 97 Zen 4|5 nm",
             "25 116 Zen 4|4 nm",
+            "25 160 Zen 4c|5 nm",
+            "26 2 Zen 5|4 nm",
+            "26 36 Zen 5|4 nm",
             "26 68 Zen 5|4 nm"
         };
+
+        /// <summary>PCI Express of the processors of this PC.</summary>
+        public static CpuPlatform ReadPlatform()
+        {
+            using (var key = Registry.LocalMachine.OpenSubKey(@"HARDWARE\DESCRIPTION\System\CentralProcessor\0"))
+            {
+                if (key == null)
+                    return new CpuPlatform();
+                int family, model;
+                ParseIdentifier(key.GetValue("Identifier") as string, out family, out model);
+                return CpuPlatform.Find(VendorOf(key.GetValue("VendorIdentifier") as string), family, model,
+                    key.GetValue("ProcessorNameString") as string);
+            }
+        }
+
+        private static string VendorOf(string id) => id == "GenuineIntel" ? "Intel" : id == "AuthenticAMD" ? "AMD" : id;
+
+        /// <summary>Such as "Intel64 Family 6 Model 79 Stepping 1".</summary>
+        private static bool ParseIdentifier(string text, out int family, out int model)
+        {
+            var match = Regex.Match(text ?? "", "Family (\\d+) Model (\\d+)");
+            family = match.Success ? int.Parse(match.Groups[1].Value) : 0;
+            model = match.Success ? int.Parse(match.Groups[2].Value) : 0;
+            return match.Success;
+        }
 
         public static ProcessorInfo Read(CpuTopology t, int cpu)
         {
@@ -80,8 +129,7 @@ namespace NumaDeck
                     if (k != null)
                     {
                         p.Name = (k.GetValue("ProcessorNameString") as string ?? "").Trim();
-                        string v = k.GetValue("VendorIdentifier") as string;
-                        p.Vendor = v == "GenuineIntel" ? "Intel" : v == "AuthenticAMD" ? "AMD" : v;
+                        p.Vendor = VendorOf(k.GetValue("VendorIdentifier") as string);
                         object z = k.GetValue("~MHz");
                         if (z is int)
                             p.BaseGhz = (int)z / 1000.0;
@@ -90,8 +138,7 @@ namespace NumaDeck
                         if (m.Success)
                         {
                             p.Signature = T("Family {0}, model {1}, stepping {2}", m.Groups[1].Value, m.Groups[2].Value, m.Groups[3].Value);
-                            family = int.Parse(m.Groups[1].Value);
-                            model = int.Parse(m.Groups[2].Value);
+                            ParseIdentifier(id, out family, out model);
                             string q = m.Groups[1].Value + " " + m.Groups[2].Value + " ";
                             foreach (var f in KnownFamilies)
                             {

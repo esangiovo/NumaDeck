@@ -147,6 +147,7 @@ namespace NumaDeck
                 uint largest;
                 if (!GetNumaHighestNodeNumber(out largest))
                     largest = 0;
+                int secondCpu = 0;
                 foreach (var g in l)
                 {
                     GROUP_AFFINITY m;
@@ -154,7 +155,9 @@ namespace NumaDeck
                     if (largest > 0 && g.Node >= 0 && g.Node <= largest && GetNumaNodeProcessorMaskEx((ushort)g.Node, out m)
                         && m.Group == 0)
                         mask = m.Mask;
-                    g.ResolveCpus(t, largest > 0, mask);
+                    if (mask == 0 && secondCpu == 0 && t.SocketMasks.Count == 2)
+                        secondCpu = PciRoots.ReadStartOfSecondCpu();
+                    g.ResolveCpus(t, mask, secondCpu);
                 }
 
                 l.Sort((a, b) => b.Memory.CompareTo(a.Memory));
@@ -167,15 +170,15 @@ namespace NumaDeck
             return l;
         }
 
-        // 1) the NUMA node Windows reports; 2) without NUMA, the PCI bus number:
-        // On dual-socket Xeons the second processor usually owns buses 128 to 255.
-        public void ResolveCpus(CpuTopology t, bool hasNuma, ulong maskOfNode)
+        /// <param name="maskOfNode">Cores of the NUMA node Windows reports for the card, or 0.</param>
+        /// <param name="secondCpuStart">Without the node: first PCI bus of the second processor.</param>
+        public void ResolveCpus(CpuTopology t, ulong maskOfNode, int secondCpuStart)
         {
             Cpu = -1;
             CpuSource = T("Windows does not report which CPU it is on");
             if (t.SocketMasks.Count != 2)
                 return;
-            if (hasNuma && maskOfNode != 0)
+            if (maskOfNode != 0)
             {
                 Cpu = (t.SocketMasks[1] & maskOfNode) != 0 ? 1 : 0;
                 CpuSource = T("reported by Windows");
@@ -184,7 +187,7 @@ namespace NumaDeck
 
             if (Bus >= 0)
             {
-                Cpu = Bus >= 128 ? 1 : 0;
+                Cpu = Bus >= secondCpuStart ? 1 : 0;
                 CpuSource = T("estimated from PCI bus {0}", Bus);
             }
         }
