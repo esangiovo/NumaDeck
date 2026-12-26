@@ -35,14 +35,16 @@ namespace NumaDeck.Tests
         public void EveryTextHasAPortugueseTranslation()
         {
             var translations = Localizer.Load(Localizer.Portuguese);
-            Assert.Empty(TextsInTheCode().Where(x => !translations.ContainsKey(x)));
+            string[] missing = TextsInTheCode().Where(x => !translations.ContainsKey(x)).ToArray();
+            Assert.Empty(missing);
         }
 
         [Fact]
         public void NoTranslationIsLeftOver()
         {
             var texts = TextsInTheCode();
-            Assert.Empty(Localizer.Load(Localizer.Portuguese).Keys.Where(x => !texts.Contains(x)));
+            string[] unused = Localizer.Load(Localizer.Portuguese).Keys.Where(x => !texts.Contains(x)).ToArray();
+            Assert.Empty(unused);
         }
 
         [Fact]
