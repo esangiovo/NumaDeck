@@ -37,4 +37,4 @@ jobs:
           path: |
             src/NumaDeck/bin/Release/net48/NumaDeck.exe
             artifacts/NumaDeck-Setup.exe
-            screen.png
+            screens

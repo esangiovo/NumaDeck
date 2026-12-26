@@ -18,13 +18,7 @@ foreach ($arguments in @("/open"), @("/tray")) {
     $app.Refresh()
     if ($app.HasExited) { throw "The program closed by itself with $($app.ExitCode)" }
     Write-Host "Window: '$($app.MainWindowTitle)', $([math]::Round($app.WorkingSet64 / 1MB)) MB, $([math]::Round($app.TotalProcessorTime.TotalSeconds, 1)) s of CPU"
-    if ($arguments -eq "/open") {
-        Add-Type -AssemblyName System.Windows.Forms, System.Drawing
-        $area = [Windows.Forms.Screen]::PrimaryScreen.Bounds
-        $image = New-Object Drawing.Bitmap $area.Width, $area.Height
-        [Drawing.Graphics]::FromImage($image).CopyFromScreen(0, 0, 0, 0, $image.Size)
-        $image.Save((Join-Path $PWD "screen.png"))
-    }
+    if ($arguments -eq "/open") { & (Join-Path $PSScriptRoot "page-tour.ps1") $app }
     Stop-Process $app
     $app.WaitForExit()
 }

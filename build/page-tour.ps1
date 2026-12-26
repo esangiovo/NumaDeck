@@ -1,0 +1,60 @@
+# Clicks through the pages of the open program, like a person would, and saves a picture of each one in "screens".
+param([Parameter(Mandatory)][Diagnostics.Process]$App)
+
+Add-Type -AssemblyName System.Windows.Forms, System.Drawing, UIAutomationClient, UIAutomationTypes
+Add-Type -Namespace Native -Name Mouse -MemberDefinition @"
+[DllImport("user32.dll")] public static extern void mouse_event(uint flags, uint x, uint y, uint data, System.IntPtr extra);
+"@
+New-Item screens -ItemType Directory -Force | Out-Null
+$window = [Windows.Automation.AutomationElement]::FromHandle($App.MainWindowHandle)
+
+function Click($x, $y) {
+    [Windows.Forms.Cursor]::Position = New-Object Drawing.Point ([int]$x), ([int]$y)
+    [Native.Mouse]::mouse_event(2, 0, 0, 0, [IntPtr]::Zero)
+    [Native.Mouse]::mouse_event(4, 0, 0, 0, [IntPtr]::Zero)
+}
+
+function Save($name) {
+    $App.Refresh()
+    if ($App.HasExited) { throw "The program closed on page $name" }
+    $area = [Windows.Forms.Screen]::PrimaryScreen.Bounds
+    $image = New-Object Drawing.Bitmap $area.Width, $area.Height
+    [Drawing.Graphics]::FromImage($image).CopyFromScreen(0, 0, 0, 0, $image.Size)
+    $image.Save((Join-Path $PWD "screens\$name.png"))
+}
+
+function ClickButton($name) {
+    $condition = New-Object Windows.Automation.PropertyCondition ([Windows.Automation.AutomationElement]::NameProperty), $name
+    foreach ($found in $window.FindAll([Windows.Automation.TreeScope]::Descendants, $condition)) {
+        $box = $found.Current.BoundingRectangle
+        if (-not $found.Current.IsOffscreen -and $box.Width -gt 0) {
+            Click ($box.X + $box.Width / 2) ($box.Y + $box.Height / 2)
+            return
+        }
+    }
+    throw "Button not found: $name"
+}
+
+function OpenPage($page, $name) {
+    $origin = $script:menu
+    Click ($origin.X + $origin.Width / 2) ($origin.Y + 78 + 70 * $page + 31)
+    Start-Sleep 5
+    Save $name
+}
+
+# The menu is drawn by the program; it is the narrow control at the left edge.
+$all = $window.FindAll([Windows.Automation.TreeScope]::Children, [Windows.Automation.Condition]::TrueCondition)
+$script:menu = ($all | ForEach-Object { $_.Current.BoundingRectangle } | Where-Object { $_.Width -lt 150 -and $_.Height -gt 400 } | Select-Object -First 1)
+if (-not $script:menu.Height) { throw "Menu not found" }
+
+$names = "map", "processes", "memory", "disk", "rules", "log", "settings"
+for ($i = 0; $i -lt $names.Count; $i++) { OpenPage $i $names[$i] }
+OpenPage 3 "disk"
+ClickButton "Analyze C:"
+Start-Sleep 60
+Save "disk-folders"
+foreach ($tab in "Programs", "Largest files", "Cleanup") {
+    ClickButton $tab
+    Start-Sleep 15
+    Save ("disk-" + $tab.ToLower().Replace(" ", "-"))
+}
