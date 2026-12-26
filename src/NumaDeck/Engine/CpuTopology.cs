@@ -177,30 +177,6 @@ namespace NumaDeck
             return a && b ? 2 : a ? 0 : b ? 1 : -1;
         }
 
-        /// <summary>Everything about the board and its BIOS in one line, for the report.</summary>
-        public static string Motherboard()
-            => string.Join(" | ", ReadBoard("BaseBoardManufacturer") ?? "?", ReadBoard("BaseBoardProduct") ?? "?",
-                ReadBoard("BaseBoardVersion") ?? "?", ReadBoard("BIOSVendor") ?? "?", ReadBoard("BIOSVersion") ?? "?",
-                ReadBoard("BIOSReleaseDate") ?? "?");
-
-        /// <summary>Joins the values of the board that Windows knows, such as "BaseBoardProduct".</summary>
-        public static string DescribeBoard(params string[] names)
-            => string.Join(" ", Array.FindAll(Array.ConvertAll(names, ReadBoard), x => x != null));
-
-        private static string ReadBoard(string name)
-        {
-            try
-            {
-                var value = Registry.GetValue(@"HKEY_LOCAL_MACHINE\HARDWARE\DESCRIPTION\System\BIOS", name, null) as string;
-                return string.IsNullOrWhiteSpace(value) ? null : value.Trim();
-            }
-            catch (Exception e) when (e is System.Security.SecurityException || e is System.IO.IOException)
-            {
-                Suppressed.Note(e);
-                return null;
-            }
-        }
-
         public static string FormatRange(ulong m)
         {
             // 28, 30, 32 ... 54 becomes "28-54 even".

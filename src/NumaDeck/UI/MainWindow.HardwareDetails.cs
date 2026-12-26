@@ -271,10 +271,10 @@ namespace NumaDeck
             o.Pair(T("L1 cache"), pr.L1);
             o.Pair(T("L2 cache"), pr.L2);
             o.Pair(T("L3 cache"), pr.L3 == null ? null : T("{0}, shared by the cores", pr.L3));
-            o.Pair(T("Instructions"), pr.Instructions);
             o.Pair(T("Virtualization"), pr.IsVirtualizationEnabled ? T("Enabled in the BIOS") : T("Disabled, or in use by Windows itself"));
             o.Pair(T("Signature"), pr.Signature);
             o.Pair(T("Microcode"), pr.Microcode);
+            PcSummary.AddFeatures(o, pr);
         }
 
         // Who works most on it.
@@ -355,6 +355,7 @@ namespace NumaDeck
             drawer.SetHeader(g.Name, g.Cpu >= 0 ? T("Attached to CPU{0}, {1}", g.Cpu, g.CpuSource) : g.CpuSource, null);
             o.Heading(T("Now"));
             o.Pair(T("Brand"), PhotoStore.BoardBrand(g));
+            o.Pair("Driver", g.DriverVersion + (g.DriverDate == null ? "" : ", " + g.DriverDate));
             if (u != null)
             {
                 o.Pair(T("Load"), FormatPercent(u.Load));

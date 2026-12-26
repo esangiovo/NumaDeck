@@ -63,7 +63,7 @@ namespace NumaDeck
             {
                 drawer.SetActions();
                 drawer.SetHeader(v.Name, T("PID {0}, already closed", v.Pid), "");
-                drawerItems = new List<DrawerItem>
+                drawerItems = new DetailsList
                 {
                     new DrawerItem
                     {
@@ -343,16 +343,7 @@ namespace NumaDeck
             var v = CurrentView;
             if (v != null)
                 sb.AppendLine(v.Driver != null ? "Driver " + v.Driver : v.Part != null ? v.Name : v.Name + ", PID " + v.Pid);
-            foreach (var p in drawerItems)
-            {
-                if (p.Kind == BlockKind.Heading)
-                    sb.AppendLine().AppendLine(p.A + (p.B == null ? "" : " (" + p.B + ")"));
-                else if (p.Kind == BlockKind.Pair)
-                    sb.AppendLine("  " + p.A + ": " + p.B);
-                else if (p.Kind == BlockKind.Row)
-                    sb.AppendLine("  " + p.C + "  " + p.A + ", " + p.B);
-            }
-
+            sb.Append(drawerItems.ToText());
             try
             {
                 Clipboard.SetText(sb.ToString());

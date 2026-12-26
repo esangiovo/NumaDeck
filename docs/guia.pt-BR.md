@@ -184,8 +184,19 @@ configurações dele, traz os jogos para a sua lista e apaga só as regras de CP
 
 ## Sobre
 
-A versão, se é o programa instalado ou o portátil, atualizações, ajuda, licença e um resumo do seu PC. **Copiar** põe o resumo na área de
-transferência, pronto para um relato de problema, sem o seu nome de usuário nem o nome do PC.
+A versão, se é o programa instalado ou o portátil, atualizações, ajuda e licença.
+
+**Este PC** descreve a máquina, usando só o Windows e a BIOS:
+
+- **Sistema operacional:** edição, compilação, como ele inicia (UEFI ou BIOS antiga), Secure Boot, TPM, integridade da memória (HVCI) e
+  agendamento da GPU (HAGS). Alguns jogos online só abrem com TPM 2.0 e Secure Boot. A integridade da memória protege o Windows e pode custar
+  um pouco de desempenho nos jogos.
+- **Placa-mãe, processadores, memória, placa de vídeo e discos.** O chipset vem do nome dos dispositivos dele, então não aparece se os drivers
+  não estiverem instalados.
+- **Recursos do processador:** o Windows confirma o primeiro grupo um a um, e os que o processador não tem ficam apagados. O segundo grupo é
+  comum a toda a família; o Windows não confirma, e a BIOS pode ter desligado algum.
+
+**Copiar** põe tudo na área de transferência, pronto para um relato de problema, sem o seu nome de usuário, o nome do PC ou números de série.
 
 A versão também fica no rodapé do menu, em todas as páginas. Quando sai uma nova, esse texto fica verde; clique nele para abrir esta página.
 

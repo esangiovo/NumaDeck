@@ -132,7 +132,7 @@ namespace NumaDeck
             sb.AppendLine("CPU0: " + CpuTopology.FormatRange(Cpu.SocketMasks.Count > 0 ? Cpu.SocketMasks[0] : 0) + "   CPU1: "
                 + CpuTopology.FormatRange(Cpu.SocketMasks.Count > 1 ? Cpu.SocketMasks[1] : 0) + "   NUMA: "
                 + (Cpu.IsNumaEnabled ? T("on") : T("off")));
-            sb.AppendLine(T("Motherboard: {0}", CpuTopology.Motherboard()));
+            sb.AppendLine(T("Motherboard: {0}", Motherboard.Read().ToReport()));
             foreach (var g in Gpus)
                 sb.AppendLine(T("Card: {0} | bus {1} | node {2} | CPU{3} ({4}){5}", g.Name, g.Bus, g.Node, g.Cpu, g.CpuSource,
                     g == GamesGpu ? T(" <- games") : ""));

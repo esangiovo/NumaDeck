@@ -10,11 +10,11 @@ namespace NumaDeck
     /// <summary>
     /// Data of each CPU, read from Windows itself.
     /// </summary>
-    internal class ProcessorInfo
+    internal partial class ProcessorInfo
     {
         [DllImport("kernel32")]
         private static extern bool IsProcessorFeaturePresent(uint f);
-        public string Name, Vendor, Codename, Process, Signature, Microcode, Instructions;
+        public string Name, Vendor, Codename, Process, Signature, Microcode;
         public double BaseGhz;
         public bool IsVirtualizationEnabled;
         public string L1, L2, L3;
@@ -66,6 +66,7 @@ namespace NumaDeck
         public static ProcessorInfo Read(CpuTopology t, int cpu)
         {
             var p = new ProcessorInfo();
+            int family = 0, model = 0;
             int lp = 0;
             for (int b = 63; b >= 0; b--)
             {
@@ -89,6 +90,8 @@ namespace NumaDeck
                         if (m.Success)
                         {
                             p.Signature = T("Family {0}, model {1}, stepping {2}", m.Groups[1].Value, m.Groups[2].Value, m.Groups[3].Value);
+                            family = int.Parse(m.Groups[1].Value);
+                            model = int.Parse(m.Groups[2].Value);
                             string q = m.Groups[1].Value + " " + m.Groups[2].Value + " ";
                             foreach (var f in KnownFamilies)
                             {
@@ -123,28 +126,7 @@ namespace NumaDeck
                 Suppressed.Note(ignored);
             }
 
-            var instructions = new List<string>();
-            uint[] fs =
-            {
-                38,
-                39,
-                40,
-                41
-            };
-            string[] ns =
-            {
-                "SSE4.2",
-                "AVX",
-                "AVX2",
-                "AVX-512"
-            };
-            for (int i = 0; i < 4; i++)
-            {
-                if (IsProcessorFeaturePresent(fs[i]))
-                    instructions.Add(ns[i]);
-            }
-
-            p.Instructions = instructions.Count == 0 ? null : string.Join(", ", instructions.ToArray());
+            p.ReadFeatures(family, model);
             p.IsVirtualizationEnabled = IsProcessorFeaturePresent(21);
             try
             {

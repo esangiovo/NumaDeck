@@ -158,6 +158,7 @@ namespace NumaDeck
         {
             var l = new List<LaneUsage>();
             var all = DriverDetails.ReadAllDevices();
+            Chipset = Motherboard.FindChipset(all.ConvertAll(x => x.Name));
             var ids = new HashSet<uint>();
             foreach (var a in all)
             {

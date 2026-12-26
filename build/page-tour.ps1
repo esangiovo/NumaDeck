@@ -69,7 +69,7 @@ Save "disk-canceled"
 
 # The build machine takes many minutes to read C:, so the complete reading uses D:, the second card on the left.
 $tab = FindButton "Folders"
-Click ($tab.X - 100) ($tab.Y + 84 + 30)
+Click ($tab.X - 100) ($tab.Y + 102 + 30)
 Start-Sleep 1
 ClickButton "Analyze D:"
 $watch = [Diagnostics.Stopwatch]::StartNew()

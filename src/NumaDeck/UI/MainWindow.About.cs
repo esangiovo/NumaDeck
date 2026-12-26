@@ -1,5 +1,4 @@
 using System;
-using System.Collections.Generic;
 using System.Drawing;
 using System.Threading;
 using System.Windows.Forms;
@@ -10,7 +9,7 @@ namespace NumaDeck
     // About page, language, updates and problem reports.
     internal partial class MainWindow
     {
-        private const int UpdateTimeoutMs = 15000, FirstWindows11Build = 22000;
+        private const int UpdateTimeoutMs = 15000;
         private static readonly string[] Languages = { Localizer.Automatic, Localizer.Portuguese, Localizer.English };
 
         private DropDown languageCombo;
@@ -77,26 +76,14 @@ namespace NumaDeck
             sideNav.SetVersion(release == null ? "v" + AppInfo.VersionText : T("Update to {0}", release.Version), release != null);
         }
 
-        /// <summary>What describes the PC. Read when the page opens; processors and cards do not change while the program runs.</summary>
-        private List<KeyValuePair<string, string>> DescribePc()
+        /// <summary>Asks the drivers of all devices, so it does not run on the window's thread.</summary>
+        private void ReadPc()
         {
-            var values = new List<KeyValuePair<string, string>>();
-            Action<string, string> add = (name, value) => values.Add(new KeyValuePair<string, string>(name, value));
-            var cpus = new List<string>();
-            for (int i = 0; i < engine.Cpu.SocketMasks.Count; i++)
-                cpus.Add((engine.Cpu.SocketMasks.Count > 1 ? "CPU" + i + ": " : "") + ProcessorInfo.Read(engine.Cpu, i).Name);
-            var windows = Environment.OSVersion.Version;
-            add("Windows", T("Windows {0}, build {1}", windows.Build >= FirstWindows11Build ? 11 : windows.Major, windows.Build));
-            add(cpus.Count > 1 ? T("Processors") : T("Processor"), string.Join("\n", cpus));
-            add("NUMA", engine.Cpu.IsNumaEnabled ? T("On") : T("Off"));
-            add("RAM", SizeFormat.Format(SystemMemory.Read().Total));
-            if (engine.Gpus.Count > 0)
-                add(engine.Gpus.Count > 1 ? T("Graphics cards") : T("Graphics card"), string.Join("\n", engine.Gpus.ConvertAll(g => g.Name)));
-            add(T("Motherboard"), CpuTopology.DescribeBoard("BaseBoardManufacturer", "BaseBoardProduct"));
-            add("BIOS", CpuTopology.DescribeBoard("BIOSVendor", "BIOSVersion", "BIOSReleaseDate"));
-            add(T("Program folder"), folder);
-            values.RemoveAll(x => string.IsNullOrWhiteSpace(x.Value));
-            return values;
+            RunInBackground(() =>
+            {
+                var summary = PcSummary.Build(engine, machine);
+                BeginInvoke((Action)(() => aboutPage.ShowPc(summary)));
+            });
         }
 
         /// <summary>Started in the tray: checks quietly and only shows a notice.</summary>

@@ -9,6 +9,9 @@ namespace NumaDeck
     {
         public string Title, Value, Detail;
 
+        /// <summary>Second line of details, only in the vertical form.</summary>
+        public string Note = "";
+
         /// <summary>From 0 to 100; negative hides the bar.</summary>
         public double Percent = -1;
 

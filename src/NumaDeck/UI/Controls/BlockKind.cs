@@ -11,6 +11,7 @@ namespace NumaDeck
         Row,
         Text,
         CoreGrid,
+        Chips,
         History
     }
 }

@@ -1,5 +1,32 @@
 # Changelog
 
+## 5.4.0
+
+### New
+
+- **This PC,** on the About page, now describes the whole machine: operating system and build, UEFI, Secure Boot, TPM, memory integrity (HVCI),
+  GPU scheduling (HAGS), motherboard, chipset, BIOS, processors, memory modules, graphics card with its driver, and disks. One click copies it.
+- **Processor features** (AVX2, BMI2, AES-NI and others), there and in the details of each processor on the map. The ones it does not have are
+  dimmed.
+- **The model of the disk** appears under each drive on the Disk page.
+
+All of it comes from Windows and from the BIOS. It needs no other program and installs no driver. Serial numbers are never shown.
+
+### Em português
+
+- **Este PC,** na página Sobre, agora descreve a máquina inteira: sistema e compilação, UEFI, Secure Boot, TPM, integridade da memória (HVCI),
+  agendamento da GPU (HAGS), placa-mãe, chipset, BIOS, processadores, módulos de memória, placa de vídeo com o driver e discos. Um clique
+  copia tudo.
+- **Recursos do processador** (AVX2, BMI2, AES-NI e outros), ali e nos detalhes de cada processador no mapa. Os que ele não tem ficam apagados.
+- **O modelo do disco** aparece em cada unidade, na página Disco.
+
+Tudo vem do Windows e da BIOS, sem outro programa e sem instalar driver. Números de série nunca aparecem.
+
+### Which file to download
+
+`NumaDeck-Setup.exe` is the installer, the best choice for most people. `NumaDeck.exe` is the portable program. Neither is digitally signed
+yet, so Windows may show a warning.
+
 ## 5.3.0
 
 ### New

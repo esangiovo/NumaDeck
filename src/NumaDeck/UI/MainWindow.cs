@@ -287,7 +287,7 @@ namespace NumaDeck
             else if (page == Page.Settings)
                 ShowSettings();
             else if (page == Page.About)
-                aboutPage.ShowPc(DescribePc());
+                ReadPc();
             else if (page == Page.Log)
                 logVersion = -1;
             RefreshView();
@@ -370,7 +370,7 @@ namespace NumaDeck
         private volatile uint focusPid;
         private ProcessDetails processDetails;
         private bool loadingDetails;
-        private List<DrawerItem> drawerItems = new List<DrawerItem>();
+        private DetailsList drawerItems = new DetailsList();
         private readonly List<double>[] coreHistory = new List<double>[64];
 
         private static string FormatPercent(double v) => v > 0 && v < 10 ? v.ToString("0.0") + "%" : v.ToString("0") + "%";

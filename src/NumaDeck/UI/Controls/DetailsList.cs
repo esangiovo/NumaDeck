@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Drawing;
+using System.Text;
 
 namespace NumaDeck
 {
@@ -9,6 +10,25 @@ namespace NumaDeck
     /// </summary>
     internal class DetailsList : List<DrawerItem>
     {
+        /// <summary>The whole list as text, for the clipboard.</summary>
+        public string ToText()
+        {
+            var text = new StringBuilder();
+            foreach (var p in this)
+            {
+                if (p.Kind == BlockKind.Heading)
+                    text.AppendLine().AppendLine(p.A + (p.B == null ? "" : " (" + p.B + ")"));
+                else if (p.Kind == BlockKind.Pair)
+                    text.AppendLine("  " + p.A + ": " + p.B);
+                else if (p.Kind == BlockKind.Row)
+                    text.AppendLine("  " + p.C + "  " + p.A + ", " + p.B);
+                else if (p.Kind == BlockKind.Chips)
+                    text.AppendLine("  " + p.A);
+            }
+
+            return text.ToString();
+        }
+
         /// <summary>Section title, with an optional note on the right.</summary>
         public void Heading(string title, string note = null)
         {
@@ -34,6 +54,14 @@ namespace NumaDeck
         {
             Add(new DrawerItem { Kind = BlockKind.Row, A = title, B = subtitle, C = value, Color = color ?? Theme.Text, Percent = percent,
                 Icon = icon, OnClick = onClick });
+        }
+
+        /// <summary>Short names side by side, dimmed when absent. Only the present ones are copied as text.</summary>
+        public void ChipsOf(List<CpuFeature> chips)
+        {
+            if (chips.Count > 0)
+                Add(new DrawerItem { Kind = BlockKind.Chips, Chips = chips,
+                    A = string.Join(", ", chips.FindAll(x => x.IsPresent).ConvertAll(x => x.Name)) });
         }
 
         /// <summary>One square for each value, brighter for larger ones.</summary>

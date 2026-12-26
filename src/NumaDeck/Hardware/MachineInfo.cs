@@ -49,6 +49,10 @@ namespace NumaDeck
         public Dictionary<int, PcieLink> GpuLinks = new Dictionary<int, PcieLink>();
         public List<LaneUsage> Lanes = new List<LaneUsage>();
         public int LanesPerCpu, CpuPcieGeneration;
+
+        /// <summary>Such as "C610 series/X99"; null while it was not read or if no device names it.</summary>
+        public string Chipset { get; private set; }
+
         private DateTime lanesReadAt = DateTime.MinValue;
         public string CurrentTimings, CommandLine, CpuZFrequency, SpdTimings, CpuZError;
         public List<string> Jedec = new List<string>(), Xmp = new List<string>();

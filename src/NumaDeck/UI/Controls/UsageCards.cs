@@ -10,7 +10,7 @@ namespace NumaDeck
     /// </summary>
     internal class UsageCards : Control
     {
-        private const int CardHeight = 76, Gap = 8;
+        private const int CardHeight = 76, NoteHeight = 18, Gap = 8;
 
         private readonly bool isVertical;
         private List<UsageCard> cards = new List<UsageCard>();
@@ -49,7 +49,7 @@ namespace NumaDeck
             }
         }
 
-        public int NeededHeight => isVertical ? cards.Count * Theme.Px(CardHeight + Gap) : Theme.Px(CardHeight);
+        public int NeededHeight => isVertical ? cards.Count * Theme.Px(CardHeight + NoteHeight + Gap) : Theme.Px(CardHeight);
 
         public void SetCards(List<UsageCard> list)
         {
@@ -59,7 +59,7 @@ namespace NumaDeck
 
         private Rectangle BoundsOf(int i)
         {
-            int height = Theme.Px(CardHeight), gap = Theme.Px(Gap);
+            int height = Theme.Px(isVertical ? CardHeight + NoteHeight : CardHeight), gap = Theme.Px(Gap);
             if (isVertical)
                 return new Rectangle(0, i * (height + gap), Width, height);
             int width = (Width - gap * (cards.Count - 1)) / Math.Max(1, cards.Count);
@@ -149,6 +149,8 @@ namespace NumaDeck
             }
 
             Theme.DrawText(g, card.Detail, Theme.SmallFont, new Rectangle(x, r.Y + Theme.Px(48), width, Theme.Px(18)), Theme.Muted,
+                Theme.LeftAlign | TextFormatFlags.NoPadding);
+            Theme.DrawText(g, card.Note, Theme.SmallFont, new Rectangle(x, r.Y + Theme.Px(66), width, Theme.Px(18)), Theme.Muted,
                 Theme.LeftAlign | TextFormatFlags.NoPadding);
         }
 

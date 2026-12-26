@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.Runtime.InteropServices;
 using System.Text;
 using System.Text.RegularExpressions;
@@ -13,7 +14,7 @@ namespace NumaDeck
     /// </summary>
     internal class GpuDevice
     {
-        public string Name, Id, CpuSource;
+        public string Name, Id, CpuSource, DriverVersion, DriverDate;
         public int Bus = -1, Node = -1, Cpu = -1;
         public ulong Memory;
 
@@ -92,6 +93,14 @@ namespace NumaDeck
 
         private static int ReadNumber(byte[] b) => b == null || b.Length < 4 ? -1 : BitConverter.ToInt32(b, 0);
 
+        /// <summary>Windows stores it as month-day-year; shown in the format of the user.</summary>
+        internal static string FormatDriverDate(string text)
+        {
+            DateTime date;
+            return DateTime.TryParseExact(text, "M-d-yyyy", CultureInfo.InvariantCulture, DateTimeStyles.None, out date)
+                ? date.ToShortDateString() : null;
+        }
+
         public static List<GpuDevice> FindAll(CpuTopology t)
         {
             var l = new List<GpuDevice>();
@@ -118,9 +127,11 @@ namespace NumaDeck
                     g.Node = ReadNumber(Read(h, ref d, Numa, 3));
                     try
                     {
-                        object v = Registry.GetValue(@"HKEY_LOCAL_MACHINE\SYSTEM\CurrentControlSet\Control\Class\"
-                            + ReadString(Read(h, ref d, DeviceKeys, 11)),
-                            "HardwareInformation.qwMemorySize", null);
+                        string driverKey = @"HKEY_LOCAL_MACHINE\SYSTEM\CurrentControlSet\Control\Class\"
+                            + ReadString(Read(h, ref d, DeviceKeys, 11));
+                        object v = Registry.GetValue(driverKey, "HardwareInformation.qwMemorySize", null);
+                        g.DriverVersion = Registry.GetValue(driverKey, "DriverVersion", null) as string;
+                        g.DriverDate = FormatDriverDate(Registry.GetValue(driverKey, "DriverDate", null) as string);
                         if (v is long)
                             g.Memory = (ulong)(long)v;
                     }

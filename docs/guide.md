@@ -180,8 +180,18 @@ backup, brings the games to your list and removes only the CPU rules. *Restore t
 
 ## About
 
-The version, whether it is the installed or the portable program, updates, help, license and a summary of your PC. **Copy** puts the summary
-in the clipboard, ready for a problem report, without your user name or PC name.
+The version, whether it is the installed or the portable program, updates, help and license.
+
+**This PC** describes the machine, using only Windows and the BIOS:
+
+- **Operating system:** edition, build, how it starts (UEFI or legacy BIOS), Secure Boot, TPM, memory integrity (HVCI) and GPU scheduling
+  (HAGS). Some online games only open with TPM 2.0 and Secure Boot. Memory integrity protects Windows and can cost some performance in games.
+- **Motherboard, processors, memory, graphics card and disks.** The chipset comes from the names of its devices, so it is missing if its
+  drivers are not installed.
+- **Processor features:** Windows confirms the first group one by one, and the ones the processor does not have are dimmed. The second group
+  is common to the whole processor family; Windows does not confirm it, and the BIOS may have turned something off.
+
+**Copy** puts all of it in the clipboard, ready for a problem report, without your user name, PC name or serial numbers.
 
 The version is also at the bottom of the menu, on every page. When there is a new one, that text turns green; click it to open this page.
 

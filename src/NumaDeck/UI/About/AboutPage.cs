@@ -1,8 +1,6 @@
 using System;
-using System.Collections.Generic;
 using System.Drawing;
 using System.Runtime.InteropServices;
-using System.Text;
 using System.Windows.Forms;
 using static NumaDeck.Localizer;
 
@@ -13,14 +11,17 @@ namespace NumaDeck
     /// </summary>
     internal class AboutPage : Panel
     {
-        private const int CardWidth = 464, TextWidth = 420, NameWidth = 130;
+        private const int CardWidth = 464, TextWidth = 420;
 
         private readonly string appFolder;
-        private readonly FlowLayoutPanel left = CreateCard(), right = CreateCard();
-        private readonly FlowLayoutPanel details = CreateColumn();
+        private readonly FlowLayoutPanel left = CreateCard();
+        private readonly Panel right = new Panel { BackColor = Theme.Panel };
+        private readonly DetailsView details = new DetailsView();
+        private readonly Label pcTitle = CreateText(T("This PC"), Theme.MediumFont, Theme.Text, 26);
+        private readonly FlatButton copy;
         private readonly Label updateStatus = CreateText("", Theme.NormalFont, Theme.Muted, 22);
         private readonly FlatButton updateButton;
-        private List<KeyValuePair<string, string>> pc = new List<KeyValuePair<string, string>>();
+        private DetailsList pc = new DetailsList();
 
         /// <summary>The user wants to look for a new version, or to see the one already found.</summary>
         public event Action UpdateRequested = delegate
@@ -41,7 +42,8 @@ namespace NumaDeck
             AddUpdates();
             AddHelp();
             AddLicense();
-            AddPc();
+            copy = new FlatButton(T("Copy"), (s, e) => Copy());
+            right.Controls.AddRange(new Control[] { pcTitle, copy, details });
             Controls.Add(left);
             Controls.Add(right);
         }
@@ -56,35 +58,21 @@ namespace NumaDeck
             updateButton.Measure();
         }
 
-        /// <summary>Names and values that describe the PC.</summary>
-        public void ShowPc(List<KeyValuePair<string, string>> values)
+        /// <summary>What describes the PC.</summary>
+        public void ShowPc(DetailsList values)
         {
             pc = values;
-            details.SuspendLayout();
-            while (details.Controls.Count > 0)
-                details.Controls[0].Dispose();
-            foreach (var x in values)
-                details.Controls.Add(CreateRow(x.Key, x.Value));
-            details.ResumeLayout();
+            details.SetItems(values, true);
         }
 
-        private static FlowLayoutPanel CreateColumn() => new FlowLayoutPanel
+        private static FlowLayoutPanel CreateCard() => new FlowLayoutPanel
         {
             FlowDirection = FlowDirection.TopDown,
             WrapContents = false,
-            AutoSize = true,
-            Margin = Padding.Empty,
+            AutoScroll = true,
+            Padding = new Padding(Theme.Px(20), Theme.Px(18), Theme.Px(12), Theme.Px(10)),
             BackColor = Theme.Panel
         };
-
-        private static FlowLayoutPanel CreateCard()
-        {
-            var card = CreateColumn();
-            card.AutoSize = false;
-            card.AutoScroll = true;
-            card.Padding = new Padding(Theme.Px(20), Theme.Px(18), Theme.Px(12), Theme.Px(10));
-            return card;
-        }
 
         private static Label CreateText(string text, Font font, Color color, int height, int width = TextWidth) => new Label
         {
@@ -163,50 +151,34 @@ namespace NumaDeck
             left.Controls.Add(CreateHeading(T("License")));
             left.Controls.Add(CreateText(T("Free and open source, under the GPL-3.0. It comes with no warranty. The photos of the cards are from Wikimedia Commons, with author and license on each one."),
                 Theme.NormalFont, Theme.Muted, 62));
-            left.Controls.Add(CreateButtons(new FlatButton(T("Read the license"),
+            left.Controls.Add(CreateButtons(new FlatButton(T("Open the program folder"), (s, e) => WindowsShell.Show(appFolder)),
+                new FlatButton(T("Read the license"),
                 (s, e) => Report(WindowsShell.Run("https://www.gnu.org/licenses/gpl-3.0.html"), "https://www.gnu.org/licenses/gpl-3.0.html"))));
         }
 
-        private void AddPc()
+        private void Copy()
         {
-            FlatButton copy = null;
-            copy = new FlatButton(T("Copy"), (s, e) => copy.Text = Copy() ? T("Copied") : T("Copy"));
-            var buttons = CreateButtons(copy, new FlatButton(T("Open the program folder"), (s, e) => WindowsShell.Show(appFolder)));
-            buttons.Margin = new Padding(0, Theme.Px(12), 0, 0);
-            var heading = CreateHeading(T("This PC"));
-            heading.Margin = new Padding(0, 0, 0, Theme.Px(8));
-            right.Controls.Add(heading);
-            right.Controls.Add(details);
-            right.Controls.Add(buttons);
-        }
-
-        private Panel CreateRow(string name, string value)
-        {
-            int lines = value.Split('\n').Length, height = 20 * lines + 8;
-            int width = Math.Max(200, (int)(right.Width / Theme.Scale) - NameWidth - 50);
-            var row = new Panel { Size = new Size(Theme.Px(NameWidth + width), Theme.Px(height)), Margin = Padding.Empty, BackColor = Theme.Panel };
-            row.Controls.Add(CreateText(name, Theme.NormalFont, Theme.Muted, height, NameWidth - 10));
-            var text = CreateText(value, Theme.NormalFont, Theme.Text, height, width);
-            text.Location = new Point(Theme.Px(NameWidth), 0);
-            row.Controls.Add(text);
-            return row;
-        }
-
-        private bool Copy()
-        {
-            var text = new StringBuilder(AppInfo.Name + " " + AppInfo.VersionText + "\r\n");
-            foreach (var x in pc)
-                text.AppendLine(x.Key + ": " + x.Value.Replace("\n", ", "));
             try
             {
-                // Meant to be pasted in public: a portable program may be inside the user's folder.
-                Clipboard.SetText(CrashReport.Sanitize(text.ToString(), null));
-                return true;
+                // Meant to be pasted in public.
+                Clipboard.SetText(CrashReport.Sanitize(AppInfo.Name + " " + AppInfo.VersionText + "\r\n" + pc.ToText(), null));
+                copy.Text = T("Copied");
             }
             catch (ExternalException)
             {
-                return false; // Another program is holding the clipboard.
+                copy.Text = T("Try again"); // Another program is holding the clipboard.
             }
+
+            copy.Measure();
+            ArrangePc();
+        }
+
+        private void ArrangePc()
+        {
+            int margin = Theme.Px(18);
+            pcTitle.Location = new Point(margin, Theme.Px(18));
+            copy.Location = new Point(right.Width - margin - copy.Width, Theme.Px(12));
+            details.SetBounds(0, Theme.Px(50), right.Width - Theme.Px(2), Math.Max(10, right.Height - Theme.Px(54)));
         }
 
         protected override void OnResize(EventArgs e)
@@ -217,6 +189,7 @@ namespace NumaDeck
             int width = Theme.Px(CardWidth), gap = Theme.Px(16), top = Theme.Px(4);
             left.SetBounds(0, top, width, Height - top);
             right.SetBounds(width + gap, top, Math.Max(Theme.Px(200), Width - width - gap), Height - top);
+            ArrangePc();
         }
     }
 }

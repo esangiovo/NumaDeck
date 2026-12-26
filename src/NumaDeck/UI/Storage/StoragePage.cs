@@ -96,18 +96,23 @@ namespace NumaDeck
         {
             string selected = SelectedDrive == null ? null : SelectedDrive.Path;
             drives = StorageDrive.FindAll();
+            var disks = PhysicalDisk.FindAll();
             driveCards.SetCards(drives.ConvertAll(d => new UsageCard
             {
                 Title = d.Name + "  " + d.Label,
                 Value = d.UsedPercent.ToString("0") + "%",
                 Percent = d.UsedPercent,
-                Detail = T("{0} free of {1}", SizeFormat.Format(d.Free), SizeFormat.Format(d.Total))
+                Detail = T("{0} free of {1}", SizeFormat.Format(d.Free), SizeFormat.Format(d.Total)),
+                Note = DescribeDisk(disks.Find(x => x.Number == PhysicalDisk.NumberOf(d.Path)))
             }));
             int index = drives.FindIndex(d => d.Path == selected);
             driveCards.SelectedIndex = index >= 0 ? index : FullestDrive();
             Arrange();
             UpdateButtons();
         }
+
+        private static string DescribeDisk(PhysicalDisk disk)
+            => disk == null ? "" : disk.Model + (disk.Kind == "" ? "" : ", " + disk.Kind);
 
         /// <summary>The fullest drive is usually where the problem is.</summary>
         private int FullestDrive()
