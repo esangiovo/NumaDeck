@@ -364,18 +364,16 @@ namespace NumaDeck
             }
         }
 
-        private const int ColumnWidth = 58;
-
         /// <summary>In MB. Less than this is not worth showing.</summary>
         private const double LeastRam = 1;
 
-        /// <summary>In a narrow window the name of the program matters more. The RAM is still in the text of the mouse.</summary>
-        private bool ShowsRam(int width) => width >= Px(300) || Order == ProgramOrder.Ram;
+        /// <summary>In a narrow window the columns shrink, to leave room for the names.</summary>
+        private static int ColumnWidthIn(int row) => Px(row < Px(400) ? 46 : 58);
 
         /// <summary>Returns where they start.</summary>
         private int PaintColumnTitles(Graphics g, Rectangle r)
         {
-            int right = r.Right - Px(12), width = Px(ColumnWidth);
+            int right = r.Right - Px(12), width = ColumnWidthIn(r.Width);
             Action<ProgramOrder, string> paint = (order, name) =>
             {
                 bool isActive = Order == order;
@@ -390,8 +388,7 @@ namespace NumaDeck
             };
             if (scene.Gpus.Count > 0)
                 paint(ProgramOrder.Gpu, "GPU");
-            if (ShowsRam(r.Width))
-                paint(ProgramOrder.Ram, "RAM");
+            paint(ProgramOrder.Ram, "RAM");
             paint(ProgramOrder.Cpu, "CPU");
             return right;
         }
@@ -424,7 +421,7 @@ namespace NumaDeck
             int ic = Px(26), x = r.X + Px(12);
             Theme.DrawIcon(g, p.Path, p.Name == "*" ? p.Title : p.Name, new Rectangle(x, r.Y + (r.Height - ic) / 2, ic, ic));
             x += ic + Px(12);
-            int end = r.Right - Px(12), column = Px(ColumnWidth);
+            int end = r.Right - Px(12), column = ColumnWidthIn(r.Width);
             double cpu = p.CpuTotal, pl = p.GpuBusiest;
             if (scene.Gpus.Count > 0)
             {
@@ -436,13 +433,10 @@ namespace NumaDeck
                 end -= column;
             }
 
-            if (ShowsRam(r.Width))
-            {
-                if (p.Ram >= LeastRam)
-                    DrawLabel(g, FormatMegabytes(p.Ram), Theme.SmallFont, end - column, r.Y, column, r.Height,
-                        Order == ProgramOrder.Ram ? Theme.Text : Mix(Theme.Text, Theme.Muted, 0.5), true);
-                end -= column;
-            }
+            if (p.Ram >= LeastRam)
+                DrawLabel(g, FormatMegabytes(p.Ram), Theme.SmallFont, end - column, r.Y, column, r.Height,
+                    Order == ProgramOrder.Ram ? Theme.Text : Mix(Theme.Text, Theme.Muted, 0.5), true);
+            end -= column;
 
             DrawLabel(g, cpu < 0.05 ? "0%" : FormatPercent(cpu), Theme.SmallNumberFont, end - column, r.Y, column, r.Height,
                 cpu < 0.05 ? Theme.Muted : p.Target < 0 ? Theme.Text : ColorOfCpu(p.Target), true);
