@@ -88,6 +88,27 @@ namespace NumaDeck.Tests
         }
 
         [Fact]
+        public void ClockRunsOnlyWhenAsked()
+        {
+            if (Environment.OSVersion.Platform != PlatformID.Win32NT)
+                return;
+            int frames = 0;
+            using (var clock = new DisplayClock(seconds => Interlocked.Increment(ref frames)))
+            {
+                Thread.Sleep(200);
+                Assert.Equal(0, frames);
+                clock.SetRunning(true);
+                Thread.Sleep(2000);
+                clock.SetRunning(false);
+                Thread.Sleep(100);
+                int stopped = frames;
+                Assert.InRange(stopped, 30, 170);
+                Thread.Sleep(200);
+                Assert.Equal(stopped, frames);
+            }
+        }
+
+        [Fact]
         public void ClimbsFromStartToEnd()
         {
             Assert.Equal(0, FlowStream.HeightAt(0), 3);
