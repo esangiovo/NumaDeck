@@ -10,10 +10,14 @@ namespace NumaDeck
     // Memory and Storage pages.
     internal partial class MainWindow
     {
+        private readonly ProcessRam processRam = new ProcessRam();
         private readonly AppMemoryReader appMemory = new AppMemoryReader();
         private MemoryPage memoryPage;
         private StoragePage storagePage;
         private volatile bool isMemoryOpen;
+
+        /// <summary>In bytes; replaced as a whole on each reading.</summary>
+        private volatile Dictionary<uint, long> ramByProcess = new Dictionary<uint, long>();
 
         private void BuildMemoryPage(Panel t)
         {
@@ -32,12 +36,13 @@ namespace NumaDeck
             t.Controls.Add(storagePage);
         }
 
-        /// <summary>Runs in the background, with each reading of the engine, only while the page is open.</summary>
+        /// <summary>Runs in the background, with each reading of the engine. The rest is only for the Memory page.</summary>
         private void ReadMemory(EngineSummary summary)
         {
+            ramByProcess = processRam.Read();
             if (!isMemoryOpen)
                 return;
-            var apps = appMemory.Read(summary.Processes, hardware.Last, memoryPage.IsGrouped);
+            var apps = appMemory.Read(summary.Processes, ramByProcess, hardware.Last, memoryPage.IsGrouped);
             var ram = SystemMemory.Read();
             BeginInvoke((Action)(() => memoryPage.Show(apps, ram, hardware.Last, engine.Gpus)));
         }

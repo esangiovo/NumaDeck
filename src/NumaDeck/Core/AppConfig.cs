@@ -14,6 +14,7 @@ namespace NumaDeck
         public List<string> Games = new List<string>();
         public List<string> Folders = new List<string>();
         public List<string> Ignored = new List<string>();
+        public ProgramOrder MapOrder;
         public readonly GameList Installed = new GameList();
         public int GameSocketSetting = -1; // -1 = follow the graphics card.
         public string GamesGpuId = "", AppsGpuId = "auto"; // GamesGpuId: card id or empty. AppsGpuId: auto, off or card id.
@@ -103,6 +104,9 @@ namespace NumaDeck
                         c.KeepAwake = yes;
                     if (k == "idle_saver_minutes")
                         c.IdleMinutes = int.TryParse(v, out n) && n > 0 && n < 1441 ? n : 0;
+                    ProgramOrder order;
+                    if (k == "map_order" && Enum.TryParse(v, true, out order))
+                        c.MapOrder = order;
                     if (k == "auto_measure")
                         c.AutoMeasure = yes;
                     if (k == "auto_read_timings")
@@ -157,6 +161,7 @@ namespace NumaDeck
             sb.AppendLine("auto_balance=" + (AutoBalance ? "yes" : "no"));
             sb.AppendLine("keep_awake=" + (KeepAwake ? "yes" : "no"));
             sb.AppendLine("idle_saver_minutes=" + IdleMinutes);
+            sb.AppendLine("map_order=" + MapOrder.ToString().ToLowerInvariant());
             sb.AppendLine("auto_measure=" + (AutoMeasure ? "yes" : "no"));
             sb.AppendLine("auto_read_timings=" + (AutoReadTimings ? "yes" : "no"));
             sb.AppendLine("watch_game_disk=" + (WatchGameDisk ? "yes" : "no"));

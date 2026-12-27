@@ -39,6 +39,7 @@ namespace NumaDeck
             tipZones.Clear();
             cells.Clear();
             hotspots.Clear();
+            columnTitles.Clear();
             storage.Clear();
             covers.Clear();
             int n = scene.Cpus.Count;
@@ -361,7 +362,8 @@ namespace NumaDeck
             {
                 if (i == (n + 1) / 2 && n > 1)
                 {
-                    var all = scene.Programs.FindAll(p => p.Target < 0 && p.AddUp >= 0.05);
+                    var all = scene.Programs.FindAll(p => p.Target < 0
+                        && (p.AddUp >= 0.05 || Order == ProgramOrder.Ram && p.Ram >= LeastRam));
                     if (all.Count > 0)
                     {
                         section.Add(new KeyValuePair<string, List<ProgramCard>>(T("Using more than one CPU"), all));
@@ -377,11 +379,7 @@ namespace NumaDeck
             }
 
             foreach (var s in section)
-                s.Value.Sort((a, b) => Math.Abs(a.AddUp - b.AddUp) > 0.05
-                    ? b.AddUp.CompareTo(a.AddUp)
-                    : Math.Abs(a.MemoryTotal - b.MemoryTotal) > 5
-                    ? b.MemoryTotal.CompareTo(a.MemoryTotal)
-                    : string.Compare(a.Title ?? a.Name, b.Title ?? b.Name, StringComparison.CurrentCultureIgnoreCase));
+                s.Value.Sort((a, b) => ProgramCard.Compare(a, b, Order));
             int free = Math.Max(section.Count, (h - section.Count * (header + gap)) / lh);
             var fits = new int[section.Count];
             for (int i = 0; i < fits.Length; i++)

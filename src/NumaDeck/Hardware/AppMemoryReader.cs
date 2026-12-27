@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.ComponentModel;
 using System.Diagnostics;
 using System.IO;
 
@@ -16,14 +15,14 @@ namespace NumaDeck
 
         private readonly Dictionary<string, string> friendlyNames = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
         private PdhQuery query;
-        private IntPtr ramCounter, sharedCounter;
+        private IntPtr sharedCounter;
         private bool isOpen;
 
+        /// <param name="ram">RAM of each process, in bytes.</param>
         /// <param name="byApp">True to add up the processes of the same program.</param>
-        public List<AppMemory> Read(List<TrackedProcess> processes, HardwareSnapshot hardware, bool byApp)
+        public List<AppMemory> Read(List<TrackedProcess> processes, Dictionary<uint, long> ram, HardwareSnapshot hardware, bool byApp)
         {
             Open();
-            var ram = ReadRam();
             var shared = ReadShared();
             var apps = new Dictionary<string, AppMemory>(StringComparer.OrdinalIgnoreCase);
             foreach (var p in processes)
@@ -55,53 +54,14 @@ namespace NumaDeck
             query = PdhQuery.Open();
             if (query == null)
                 return;
-            // "Process V2" names each instance as "name:pid". It exists from Windows 11 on.
-            ramCounter = query.Add(@"\Process V2(*)\Working Set - Private");
             sharedCounter = query.Add(@"\GPU Process Memory(*)\Shared Usage");
-        }
-
-        private Dictionary<uint, long> ReadRam()
-        {
-            var ram = new Dictionary<uint, long>();
-            if (query != null && query.Collect())
-            {
-                foreach (var x in PdhQuery.Read(ramCounter))
-                {
-                    uint pid;
-                    int colon = x.Key.LastIndexOf(':');
-                    if (colon >= 0 && uint.TryParse(x.Key.Substring(colon + 1), out pid))
-                        ram[pid] = (long)x.Value;
-                }
-            }
-
-            return ram.Count > 0 ? ram : WorkingSets();
-        }
-
-        /// <summary>For Windows 10. Slightly larger, because it also counts libraries shared with other programs.</summary>
-        private static Dictionary<uint, long> WorkingSets()
-        {
-            var ram = new Dictionary<uint, long>();
-            foreach (var p in Process.GetProcesses())
-            {
-                using (p)
-                {
-                    try
-                    {
-                        ram[(uint)p.Id] = p.WorkingSet64;
-                    }
-                    catch (Exception e) when (e is InvalidOperationException || e is Win32Exception)
-                    {
-                        // It closed in the meantime.
-                    }
-                }
-            }
-
-            return ram;
         }
 
         private Dictionary<uint, long> ReadShared()
         {
             var shared = new Dictionary<uint, long>();
+            if (query == null || !query.Collect())
+                return shared;
             foreach (var x in PdhQuery.Read(sharedCounter))
             {
                 uint pid;

@@ -1,5 +1,26 @@
 # Changelog
 
+## 5.10.0
+
+### New
+
+- **RAM of each program** in the list of the map, next to processor and graphics card.
+- **Choose the order of the list:** click *CPU*, *RAM* or *GPU* to see first the programs that use the most. Your choice is remembered.
+
+### Improved
+
+- "100% on CPU0" looked like the processor was full. It now says "Runs only on CPU0".
+
+### Em português
+
+- **RAM de cada programa** na lista do mapa, ao lado de processador e placa de vídeo.
+- **Escolha a ordem da lista:** clique em *CPU*, *RAM* ou *GPU* para ver primeiro os programas que mais usam. Sua escolha fica guardada.
+- "100% na CPU0" parecia dizer que o processador estava cheio. Agora aparece "Roda só na CPU0".
+
+### Which file to download
+
+`NumaDeck-Setup.exe` is the installer, the best choice for most people. `NumaDeck.exe` is the portable program. Neither is digitally signed yet, so Windows may show a warning.
+
 ## 5.9.1
 
 **The first official release of NumaDeck.** After a period of tests and improvements on real dual Xeon PCs, this version was chosen as the starting point of the project.

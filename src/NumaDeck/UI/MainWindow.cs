@@ -591,6 +591,7 @@ namespace NumaDeck
                     engine.GpuPreferences.Undo();
             }
 
+            processRam.Dispose();
             appMemory.Dispose();
             engine.Log.Add(LogKind.General, T("NumaDeck closed"));
             base.OnFormClosing(e);

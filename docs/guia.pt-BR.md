@@ -48,6 +48,10 @@ Da esquerda para a direita: a RAM de cada processador, os processadores com seus
 **Quando outro programa atrapalha o jogo:** se o disco de um jogo aberto fica ocupado e outro programa responde por boa parte disso, o disco mostra
 *Disputa com* em amarelo, e o registro diz quem é e a que velocidade. Pesa mais em HDs e SSDs SATA. Dá para desligar nos ajustes.
 
+**A lista de programas** mostra quanto cada um usa do processador, da RAM e da placa de vídeo. Clique em *CPU*, *RAM* ou *GPU* no topo da lista para
+ver primeiro os que mais usam; clique de novo para voltar à ordem automática, que junta processador, placa e disco. Embaixo de cada nome está
+onde ele roda: *Roda só na CPU0* quer dizer que nada dele saiu daquele processador, não que ele está usando o processador todo.
+
 Pare o mouse sobre qualquer coisa para ver a explicação e clique para abrir os detalhes. Clique com o botão direito em um programa para marcar
 como jogo, dizer que não é, ou criar uma regra.
 

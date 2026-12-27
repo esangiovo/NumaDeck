@@ -24,6 +24,12 @@ namespace NumaDeck
                 ApplyFilter(0);
                 GoToPage((int)Page.Processes);
             };
+            map.Order = engine.Config.MapOrder;
+            map.OrderChanged += () =>
+            {
+                engine.WithLock(() => engine.Config.MapOrder = map.Order);
+                engine.Config.Save();
+            };
             map.PartClicked += p =>
             {
                 if (p.StartsWith("disk"))
@@ -454,6 +460,9 @@ namespace NumaDeck
                 if (WorstState(situation) > WorstState(x.Situation))
                     x.Situation = situation;
                 x.Instances++;
+                long ram;
+                if (ramByProcess.TryGetValue(p.Pid, out ram))
+                    x.Ram += ram / 1024.0 / 1024;
                 if (p.MeasuredCpu0 >= 0)
                 {
                     x.IsMeasured = true;
@@ -501,7 +510,7 @@ namespace NumaDeck
                 {
                     Name = "*",
                     Title = T("Interrupts"),
-                    Reason = T("Signals from the graphics card, network, USB and disk"),
+                    Reason = T("Graphics card, network, USB and disk"),
                     Situation = T("Uses all"),
                     Target = -1,
                     IsReadOnly = true,

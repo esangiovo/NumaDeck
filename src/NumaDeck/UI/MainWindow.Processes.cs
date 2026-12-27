@@ -105,6 +105,7 @@ namespace NumaDeck
                     p.CpuPercent < 0.05 ? "0%" : p.CpuPercent.ToString("0.0") + "%",
                     p.MeasuredCpu0 < 0 ? "" : p.MeasuredCpu0 + p.MeasuredCpu1 == 0 ? T("Stopped") : engine.Cpu.SocketMasks.Count == 1
                         ? T("Running")
+                        : p.MeasuredCpu1 == 0 ? T("Only on CPU{0}", 0) : p.MeasuredCpu0 == 0 ? T("Only on CPU{0}", 1)
                         : HardwareMap.ShareOf(p.MeasuredCpu0, p.MeasuredCpu1, 0) + " CPU0 / "
                             + HardwareMap.ShareOf(p.MeasuredCpu0, p.MeasuredCpu1, 1) + " CPU1",
                     p.Reason })

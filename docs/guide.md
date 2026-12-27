@@ -47,6 +47,10 @@ From left to right: the RAM of each processor, the processors with their cores, 
 shows *Contended by* in yellow, and the log says who it is and how fast. It matters most on hard disks and SATA SSDs. You can turn it off in the
 settings.
 
+**The list of programs** shows how much of the processor, RAM and graphics card each one uses. Click *CPU*, *RAM* or *GPU* at the top of the list to
+see first the ones that use the most; click again to go back to the automatic order, which joins processor, card and disk. Under each name is
+where it runs: *Runs only on CPU0* means that none of its work left that processor, not that it is using all of it.
+
 Rest the mouse on anything to see an explanation, and click to open its details. Right-click a program to mark it as a game, say it is not
 one, or create a rule.
 

@@ -71,6 +71,15 @@ namespace NumaDeck
         public event Action<string> PartClicked = delegate
         {
         };
+        /// <summary>Titles of the columns, which put the list in order.</summary>
+        private readonly List<KeyValuePair<Rectangle, ProgramOrder>> columnTitles = new List<KeyValuePair<Rectangle, ProgramOrder>>();
+
+        public ProgramOrder Order { get; set; }
+
+        /// <summary>The user clicked the title of a column.</summary>
+        public event Action OrderChanged = delegate
+        {
+        };
         private readonly List<KeyValuePair<Rectangle, string>> hotspots = new List<KeyValuePair<Rectangle, string>>();
         private bool overHotspot; // Hotspots: RAM and cards, which also open details.
 
@@ -165,6 +174,7 @@ namespace NumaDeck
             {
                 var p = rows[i].Program;
                 d = (p.Name == "*" ? p.Title : p.Name) + (p.Instances > 1 ? T(", {0} processes", p.Instances) : "")
+                    + (p.Ram >= 1 ? T("\nUses {0} of RAM", FormatMegabytes(p.Ram)) : "")
                     + (p.MemoryTotal >= 1 && CloseTo(p) ? T("\nUses {0} of the graphics card memory", FormatMegabytes(p.MemoryTotal)) : "")
                     + "\n" + p.Reason + "\n" + (p.Path ?? (p.Name == "*" ? "" : T("No path")))
                     + (p.Name == "*" ? T("\n\nClick to see which drivers") : p.IsReadOnly ? "" : T("\n\nClick to see the options"));
@@ -206,7 +216,8 @@ namespace NumaDeck
                 Rebuild();
             }
 
-            bool tq = i < 0 && k < 0 && hotspots.Exists(x => x.Key.Contains(e.Location));
+            bool tq = i < 0 && k < 0 && (hotspots.Exists(x => x.Key.Contains(e.Location))
+                || columnTitles.Exists(x => x.Key.Contains(e.Location)));
             if (tq != overHotspot)
             {
                 overHotspot = tq;
@@ -244,6 +255,15 @@ namespace NumaDeck
             }
             else
             {
+                int title = columnTitles.FindIndex(x => x.Key.Contains(e.Location));
+                if (title >= 0)
+                {
+                    // The second click on the same title goes back to the automatic order.
+                    Order = Order == columnTitles[title].Value ? ProgramOrder.Automatic : columnTitles[title].Value;
+                    Rebuild();
+                    OrderChanged();
+                }
+
                 int q = hotspots.FindLastIndex(x => x.Key.Contains(e.Location));
                 if (q >= 0)
                     PartClicked(hotspots[q].Value);

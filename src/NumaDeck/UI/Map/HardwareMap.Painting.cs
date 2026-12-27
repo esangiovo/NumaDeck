@@ -364,6 +364,38 @@ namespace NumaDeck
             }
         }
 
+        private const int ColumnWidth = 58;
+
+        /// <summary>In MB. Less than this is not worth showing.</summary>
+        private const double LeastRam = 1;
+
+        /// <summary>In a narrow window the name of the program matters more. The RAM is still in the text of the mouse.</summary>
+        private bool ShowsRam(int width) => width >= Px(300) || Order == ProgramOrder.Ram;
+
+        /// <summary>Returns where they start.</summary>
+        private int PaintColumnTitles(Graphics g, Rectangle r)
+        {
+            int right = r.Right - Px(12), width = Px(ColumnWidth);
+            Action<ProgramOrder, string> paint = (order, name) =>
+            {
+                bool isActive = Order == order;
+                var box = new Rectangle(right - width, r.Y, width, r.Height);
+                DrawLabel(g, name + (isActive ? " \u25BE" : ""), Theme.SmallFont, box.X, box.Y, box.Width, box.Height,
+                    isActive ? Theme.Text : Theme.Muted, true);
+                columnTitles.Add(new KeyValuePair<Rectangle, ProgramOrder>(box, order));
+                tipZones.Add(new KeyValuePair<Rectangle, string>(box, isActive
+                    ? T("In order of {0}.\nClick to go back to the automatic order: processor, graphics card and disk together.", name)
+                    : T("Click to see first the programs that use the most {0}", name)));
+                right -= width;
+            };
+            if (scene.Gpus.Count > 0)
+                paint(ProgramOrder.Gpu, "GPU");
+            if (ShowsRam(r.Width))
+                paint(ProgramOrder.Ram, "RAM");
+            paint(ProgramOrder.Cpu, "CPU");
+            return right;
+        }
+
         private void PaintRow(Graphics g, MapRow f)
         {
             var r = f.Bounds;
@@ -379,18 +411,8 @@ namespace NumaDeck
                 }
                 else if (r.Height == Px(30))
                 {
-                    int fx = r.Right - Px(12), cl = Px(58);
-                    DrawLabel(g, f.Text, Theme.StrongFont, r.X + Px(12), r.Y, r.Width - Px(150), r.Height, Theme.Muted, false);
-                    if (f.Header)
-                    {
-                        if (scene.Gpus.Count > 0)
-                        {
-                            DrawLabel(g, T("Card"), Theme.SmallFont, fx - cl, r.Y, cl, r.Height, Theme.Muted, true);
-                            fx -= cl;
-                        }
-
-                        DrawLabel(g, "CPU", Theme.SmallFont, fx - cl, r.Y, cl, r.Height, Theme.Muted, true);
-                    }
+                    int left = f.Header ? PaintColumnTitles(g, r) : r.Right;
+                    DrawLabel(g, f.Text, Theme.StrongFont, r.X + Px(12), r.Y, left - r.X - Px(12), r.Height, Theme.Muted, false);
                 }
                 else
                     DrawLabel(g, f.Text, Theme.NormalFont, r.X + Px(12), r.Y, r.Width - Px(12), r.Height, Theme.Muted, false);
@@ -402,13 +424,8 @@ namespace NumaDeck
             int ic = Px(26), x = r.X + Px(12);
             Theme.DrawIcon(g, p.Path, p.Name == "*" ? p.Title : p.Name, new Rectangle(x, r.Y + (r.Height - ic) / 2, ic, ic));
             x += ic + Px(12);
-            int end = r.Right - Px(12), column = Px(58);
-            double cpu = 0;
-            foreach (var v in p.Cpu)
-                cpu += v;
-            double pl = 0;
-            foreach (var v in p.GpuPercent)
-                pl = Math.Max(pl, v);
+            int end = r.Right - Px(12), column = Px(ColumnWidth);
+            double cpu = p.CpuTotal, pl = p.GpuBusiest;
             if (scene.Gpus.Count > 0)
             {
                 if (pl >= 0.3)
@@ -416,6 +433,14 @@ namespace NumaDeck
                 else if (p.MemoryTotal >= 0.5)
                     DrawLabel(g, CloseTo(p) ? FormatMegabytes(p.MemoryTotal) : T("open"), Theme.SmallFont, end - column, r.Y, column,
                         r.Height, Mix(Theme.VideoColor, Theme.Muted, 0.35), true);
+                end -= column;
+            }
+
+            if (ShowsRam(r.Width))
+            {
+                if (p.Ram >= LeastRam)
+                    DrawLabel(g, FormatMegabytes(p.Ram), Theme.SmallFont, end - column, r.Y, column, r.Height,
+                        Order == ProgramOrder.Ram ? Theme.Text : Mix(Theme.Text, Theme.Muted, 0.5), true);
                 end -= column;
             }
 
@@ -456,8 +481,8 @@ namespace NumaDeck
             if (p.Target < 0)
                 return T("Rule: all CPUs");
             int outside = (int)Math.Round((p.Target == 0 ? p.WorkOnCpu1 : p.WorkOnCpu0) / t * 100);
-            return outside == 0 ? T("100% on {0}", scene.Cpus[p.Target].Name)
-                : T("{0}% on {1}, {2}% on another", 100 - outside, scene.Cpus[p.Target].Name, outside);
+            return outside == 0 ? T("Runs only on {0}", scene.Cpus[p.Target].Name)
+                : T("Runs on {0}, {1}% of it outside", scene.Cpus[p.Target].Name, outside);
         }
 
         protected override void OnPaint(PaintEventArgs e)
