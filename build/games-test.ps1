@@ -31,7 +31,11 @@ Set-Key "$software\Ubisoft\Launcher\Installs\1" @{ InstallDir = (New-Game "Ubiso
 Set-Key "$software\Rockstar Games\Rockstar game" @{ InstallFolder = (New-Game "Rockstar") }
 Set-Key "$software\$programs\test-ea" @{ DisplayName = "EA game"; Publisher = "Electronic Arts"; InstallLocation = (New-Game "EA") }
 Set-Key "HKLM:\SOFTWARE\$programs\test-blizzard" @{ DisplayName = "Blizzard game"; Publisher = "Blizzard Entertainment"; InstallLocation = (New-Game "Blizzard") }
-Set-Key "HKCU:\SOFTWARE\$programs\AmazonGames/test" @{ DisplayName = "Amazon game"; InstallLocation = (New-Game "Amazon") }
+# PowerShell would take the slash of this name as another level.
+$amazon = [Microsoft.Win32.Registry]::CurrentUser.CreateSubKey("SOFTWARE\$programs\AmazonGames/test")
+$amazon.SetValue("DisplayName", "Amazon game")
+$amazon.SetValue("InstallLocation", (New-Game "Amazon"))
+$amazon.Close()
 $known = Join-Path (New-Game "Windows") "known.exe"
 Copy-Item $Program $known
 Set-Key "HKCU:\System\GameConfigStore\Children\test" @{ MatchedExeFullPath = $known }
