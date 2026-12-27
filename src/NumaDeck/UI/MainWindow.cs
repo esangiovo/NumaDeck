@@ -50,9 +50,9 @@ namespace NumaDeck
         private List<PowerPlan> powerPlans = new List<PowerPlan>();
         private Label gpuInfoLabel, ramInfoLabel, lassoLabel;
         private ToggleSwitch startupToggle, onlyGamingToggle, fullscreenToggle, librariesToggle, dwmToggle, autoMeasureToggle,
-            timingsToggle, diskWatchToggle;
+            timingsToggle, diskWatchToggle, gameStartToggle;
         private ListBox gameList, folderList, ignoreList;
-        private FlatButton lassoImportButton, lassoRestoreButton;
+        private FlatButton lassoImportButton, lassoRestoreButton, findGamesButton;
         private List<GpuDevice> otherGpus = new List<GpuDevice>();
         private System.Threading.Timer timer;
         private int isBusy, tickCount;
@@ -241,6 +241,11 @@ namespace NumaDeck
             icon.Icon = Icon;
             icon.Visible = true;
             icon.DoubleClick += (s, e) => BringUp();
+            icon.BalloonTipClicked += (s, e) =>
+            {
+                if (noticeAction != null)
+                    noticeAction();
+            };
         }
 
         private void LayoutHeader()
@@ -289,8 +294,10 @@ namespace NumaDeck
 
         private void ShowBanner()
         {
+            int games = GamesToConfirm().Count;
             bannerKind = bannerDismissed ? 0
                 : foundUpdate != null ? 3
+                : games > 0 ? 4
                 : !engine.CanSplit ? 0
                 : lassoRules > 0 ? 2
                 : !startupEnabled ? 1 : 0;
@@ -298,9 +305,12 @@ namespace NumaDeck
             if (bannerKind == 0)
                 return;
             bannerText.Text = bannerKind == 3 ? T("NumaDeck {0} is available", foundUpdate.Version)
+                : bannerKind == 4 ? (games == 1 ? T("1 game found is waiting for you to confirm.")
+                    : T("{0} games found are waiting for you to confirm.", games))
                 : bannerKind == 1 ? T("After the PC restarts, none of this comes back by itself.")
                 : T("Process Lasso still has {0} CPU rules, which may fight with this program.", lassoRules);
             bannerAction.Text = bannerKind == 3 ? T("See and update")
+                : bannerKind == 4 ? T("See the games")
                 : bannerKind == 1 ? T("Start with Windows") : T("Import and turn off there");
             bannerAction.Measure();
             LayoutBanner();
@@ -318,6 +328,8 @@ namespace NumaDeck
         {
             if (bannerKind == 3)
                 AskUpdate();
+            else if (bannerKind == 4)
+                AskGames();
             else if (bannerKind == 1)
                 ToggleStartup(true);
             else
@@ -427,6 +439,7 @@ namespace NumaDeck
             {
                 bool detailed = force || isShown && tickCount++ % 3 == 0;
                 engine.RunCycle(detailed);
+                CheckGames();
                 if (detailed && !IsDisposed && IsHandleCreated)
                 {
                     hardware.Step(engine.Gpus);
@@ -572,7 +585,7 @@ namespace NumaDeck
             {
                 e.Cancel = true;
                 Hide();
-                icon.ShowBalloonTip(3000, "NumaDeck", T("Still running here, next to the clock."), ToolTipIcon.Info);
+                Notify(AppInfo.Name, T("Still running here, next to the clock."), ToolTipIcon.Info, BringUp);
                 return;
             }
 

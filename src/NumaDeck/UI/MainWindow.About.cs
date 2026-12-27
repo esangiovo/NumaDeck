@@ -111,7 +111,7 @@ namespace NumaDeck
                 foundUpdate = release;
                 SetUpdate(release);
                 ShowBanner();
-                icon.ShowBalloonTip(5000, AppInfo.Name, T("NumaDeck {0} is available", release.Version), ToolTipIcon.Info);
+                Notify(AppInfo.Name, T("NumaDeck {0} is available", release.Version), ToolTipIcon.Info, BringUp);
             }));
         }
 

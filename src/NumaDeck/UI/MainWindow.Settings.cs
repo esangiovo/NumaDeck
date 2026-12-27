@@ -115,12 +115,13 @@ namespace NumaDeck
             left.Controls.Add(title(T("Behavior")));
             startupToggle = AddToggle(T("Start with Windows"), startupEnabled);
             onlyGamingToggle = AddToggle(T("Limit everything else only while a game is open"), engine.Config.OnlyWhileGaming);
-            fullscreenToggle = AddToggle(T("Recognize new games in full screen"), engine.Config.DetectFullscreen);
-            librariesToggle = AddToggle(T("Recognize Steam, Epic, GOG and Xbox folders"), engine.Config.DetectLibraries);
+            fullscreenToggle = AddToggle(T("Recognize the other games by full screen"), engine.Config.DetectFullscreen);
+            librariesToggle = AddToggle(T("Look for the games installed on this PC"), engine.Config.DetectLibraries);
             dwmToggle = AddToggle(T("Keep dwm.exe (Windows desktop) on the card's CPU"), engine.Config.KeepDwmNearGpu);
             autoMeasureToggle = AddToggle(T("Measure 1 s in every 10 while this window is in front"),
                 engine.Config.AutoMeasure);
-            left.Controls.AddRange(new Control[] { startupToggle, onlyGamingToggle, fullscreenToggle, librariesToggle, dwmToggle,
+            left.Controls.AddRange(new Control[] { startupToggle, onlyGamingToggle, librariesToggle, fullscreenToggle,
+                gameStartToggle = AddToggle(T("With the window closed, tell when a game opens"), engine.Config.NotifyGameStart), dwmToggle,
                 autoMeasureToggle,
                 timingsToggle = AddToggle(T("Read the timings with CPU-Z when the PC starts"), engine.Config.AutoReadTimings),
                 diskWatchToggle = AddToggle(T("Warn when another program slows the game's disk"), engine.Config.WatchGameDisk),
@@ -152,10 +153,11 @@ namespace NumaDeck
             Label a = title(T("Games in your list")), b = title(T("Game folders")), c = title(T("Never treat as a game"));
             var b1 = new FlatButton(T("Add"), (s, e) => AddGame());
             var b2 = new FlatButton(T("Remove"), (s, e) => RemoveFrom(gameList, engine.Config.Games));
+            findGamesButton = new FlatButton(T("Find games"), (s, e) => FindGamesNow());
             var b3 = new FlatButton(T("Add"), (s, e) => AddFolder());
             var b4 = new FlatButton(T("Remove"), (s, e) => RemoveFrom(folderList, engine.Config.Folders));
             var b5 = new FlatButton(T("Remove"), (s, e) => RemoveFrom(ignoreList, engine.Config.Ignored));
-            right.Controls.AddRange(new Control[] { a, b, c, gameList, folderList, ignoreList, b1, b2, b3, b4, b5 });
+            right.Controls.AddRange(new Control[] { a, b, c, gameList, folderList, ignoreList, b1, b2, b3, b4, b5, findGamesButton });
             right.Resize += (s, e) =>
             {
                 int p = Px(20), w = right.Width - p * 2, h = right.Height - Px(24), y = Px(14);
@@ -197,6 +199,12 @@ namespace NumaDeck
                     {
                         g[i][2].Location = new Point(x - Px(8) - g[i][2].Width, y);
                         x = g[i][2].Left;
+                    }
+
+                    if (i == 0)
+                    {
+                        findGamesButton.Location = new Point(x - Px(8) - findGamesButton.Width, y);
+                        x = findGamesButton.Left;
                     }
 
                     g[i][0].SetBounds(p, y, x - p, Px(34));
@@ -310,6 +318,13 @@ namespace NumaDeck
                 engine.WithLock(() => engine.Config.WatchGameDisk = diskWatchToggle.Checked);
                 engine.Config.Save();
             };
+            gameStartToggle.CheckedChanged += (s, e) =>
+            {
+                if (isBuilding)
+                    return;
+                engine.WithLock(() => engine.Config.NotifyGameStart = gameStartToggle.Checked);
+                engine.Config.Save();
+            };
             dwmToggle.CheckedChanged += (s, e) =>
             {
                 if (isBuilding)
@@ -382,6 +397,7 @@ namespace NumaDeck
             librariesToggle.Checked = engine.Config.DetectLibraries;
             dwmToggle.Checked = engine.Config.KeepDwmNearGpu;
             autoMeasureToggle.Checked = engine.Config.AutoMeasure;
+            gameStartToggle.Checked = engine.Config.NotifyGameStart;
             diskWatchToggle.Checked = engine.Config.WatchGameDisk;
             timingsToggle.Checked = engine.Config.AutoReadTimings;
             ShowLassoState();
@@ -417,8 +433,18 @@ namespace NumaDeck
                 x.l.Items.Clear();
                 foreach (var v in x.d)
                     x.l.Items.Add(v);
+                if (x.l != folderList)
+                    AddFoundGames(x.l, x.l == gameList ? GameAnswer.Yes : GameAnswer.No);
                 x.l.EndUpdate();
             }
+        }
+
+        private void AddFoundGames(ListBox list, GameAnswer answer)
+        {
+            var games = new List<InstalledGame>();
+            engine.WithLock(() => games = engine.Config.Installed.With(answer));
+            games.Sort((a, b) => string.Compare(a.Name, b.Name, StringComparison.CurrentCultureIgnoreCase));
+            list.Items.AddRange(games.ToArray());
         }
 
         private void FillGpuCombos()
@@ -634,9 +660,16 @@ namespace NumaDeck
         private void RemoveFrom(ListBox l, List<string> d)
         {
             var s = l.SelectedItem as string;
-            if (s == null)
+            var game = l.SelectedItem as InstalledGame;
+            if (s == null && game == null)
                 return;
-            engine.WithLock(() => AppConfig.Remove(d, s));
+            engine.WithLock(() =>
+            {
+                if (game != null) // Forgetting it would make it be found again, so it goes to the other list.
+                    game.Answer = l == gameList ? GameAnswer.No : GameAnswer.Yes;
+                else
+                    AppConfig.Remove(d, s);
+            });
             RefreshNow();
         }
     }

@@ -19,7 +19,8 @@ Depois ele confere: pergunta ao Windows onde cada processo pode rodar e mede ond
 
 ## O que ele faz
 
-- Reconhece jogos pelas pastas da Steam, Epic, GOG e Xbox, pela sua lista e por janelas em tela cheia.
+- Acha os jogos instalados no PC antes de você jogar, de dez lojas, e pede sua confirmação. Os outros são reconhecidos pela tela cheia.
+- Avisa, perto do relógio, quando um jogo abre e em qual processador ele está.
 - Mostra um mapa ao vivo do PC: RAM, núcleos, lanes PCI Express, placas de vídeo e programas.
 - Mostra qual programa está usando cada disco, e avisa quando um deles atrapalha o jogo.
 - Diz o que está rodando em cada núcleo, até o driver por trás das interrupções.

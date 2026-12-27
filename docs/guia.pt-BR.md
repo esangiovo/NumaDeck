@@ -10,6 +10,7 @@
 - [Disco](#disco)
 - [Regras](#regras)
 - [Registro](#registro)
+- [Jogos](#jogos)
 - [Ajustes](#ajustes)
 - [Sobre](#sobre)
 - [Pausar, bandeja e sair](#pausar-bandeja-e-sair)
@@ -162,6 +163,23 @@ Processos do núcleo do Windows não podem ter regra.
 O que o NumaDeck fez e quando: jogos encontrados, processos movidos, trocas de plano de energia, avisos e erros. *Mostrar também cada programa comum
 que abriu* inclui o resto. Os arquivos ficam guardados por 14 dias.
 
+## Jogos
+
+![Jogos encontrados, esperando confirmação](images/games.png)
+
+O NumaDeck procura os jogos instalados quando abre e a cada 5 minutos, e pede que você confirme os novos. Ele nunca pergunta com um jogo aberto.
+O que você desmarcar é tratado como programa comum. As duas respostas podem ser mudadas nos ajustes.
+
+| Onde | O que ele lê |
+| --- | --- |
+| Steam, Epic Games, Riot Games | O arquivo que a loja grava para cada jogo instalado |
+| GOG, Ubisoft, Rockstar Games | A lista de jogos no registro do Windows |
+| EA, Battle.net, Amazon Games | A lista de programas instalados no Windows |
+| Xbox | A pasta do aplicativo Xbox em cada disco |
+| Windows | Os jogos que a Game Bar lembra. Começam desmarcados, porque às vezes ela lembra de outros programas |
+
+Até você responder, os das lojas já são tratados como jogos. Nenhum arquivo fora desses lugares é vasculhado, e nada sai do PC.
+
 ## Ajustes
 
 ![Ajustes](images/settings.png)
@@ -179,10 +197,15 @@ que abriu* inclui o resto. Os arquivos ficam guardados por 14 dias.
 **Funcionamento**
 
 - **Limitar o resto só enquanto houver jogo aberto:** fora dos jogos, os aplicativos usam os dois processadores.
-- **Reconhecer jogos novos em tela cheia:** eles entram na sua lista.
+- **Procurar os jogos instalados neste PC:** veja [Jogos](#jogos).
+- **Reconhecer os outros jogos pela tela cheia:** para os que nenhuma loja lista. Depois de uns 10 segundos na frente, ocupando a tela e usando a
+  placa de vídeo, o programa é tratado como jogo, e você confirma quando terminar de jogar.
+- **Com a janela fechada, avisar quando um jogo abrir:** um aviso perto do relógio diz em qual processador o jogo está, ou que ele não pôde ser
+  movido.
 - **Manter o dwm.exe na CPU da placa:** é o processo do Windows que monta a imagem da tela.
 
-**Listas:** jogos, pastas de jogos e programas que nunca são tratados como jogo. A última vence as outras duas.
+**Listas:** jogos, pastas de jogos e programas que nunca são tratados como jogo. A última vence as outras duas. *Procurar jogos* busca na
+hora.
 
 **Process Lasso:** se ele estiver instalado com regras de CPU, os dois programas disputariam. *Importar e desligar as regras* faz um backup das
 configurações dele, traz os jogos para a sua lista e apaga só as regras de CPU. *Devolver as regras* desfaz.

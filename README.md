@@ -19,7 +19,8 @@ It then checks the result: it asks Windows where each process is allowed to run 
 
 ## What it does
 
-- Recognizes games by Steam, Epic, GOG and Xbox folders, by your own list and by full-screen windows.
+- Finds the games installed on the PC before you play, from ten stores, and asks you to confirm. Any other is recognized by its full-screen window.
+- Tells you, next to the clock, when a game opens and which processor it is on.
 - Shows a live map of the PC: RAM, cores, PCI Express lanes, graphics cards and programs.
 - Shows which program is using each disk, and warns when one gets in the way of the game.
 - Tells what is running on each core, down to the driver behind the interrupts.

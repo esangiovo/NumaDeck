@@ -10,6 +10,7 @@
 - [Disk](#disk)
 - [Rules](#rules)
 - [Log](#log)
+- [Games](#games)
 - [Settings](#settings)
 - [About](#about)
 - [Pause, tray and exit](#pause-tray-and-exit)
@@ -159,6 +160,23 @@ Windows core processes cannot have rules.
 What NumaDeck did and when: games found, processes moved, power plan changes, warnings and errors. *Also show every ordinary program that opened*
 includes the rest. The files are kept for 14 days.
 
+## Games
+
+![Games found, waiting for confirmation](images/games.png)
+
+NumaDeck looks for installed games when it opens and every 5 minutes, and asks you to confirm the new ones. It never asks while a game is open.
+What you uncheck is treated as an ordinary program. Both answers can be changed in the settings.
+
+| Where | What it reads |
+| --- | --- |
+| Steam, Epic Games, Riot Games | The file that the store writes for each installed game |
+| GOG, Ubisoft, Rockstar Games | The list of games in the Windows registry |
+| EA, Battle.net, Amazon Games | The list of programs installed on Windows |
+| Xbox | The folder of the Xbox app on each disk |
+| Windows | The games that the Game Bar remembers. They start unchecked, because it sometimes remembers other programs |
+
+Until you answer, the ones from the stores are already treated as games. No file outside these places is searched, and nothing leaves the PC.
+
 ## Settings
 
 ![Settings](images/settings.png)
@@ -176,10 +194,14 @@ includes the rest. The files are kept for 14 days.
 **Behavior**
 
 - **Limit everything else only while a game is open:** outside games, apps use both processors.
-- **Recognize new games in full screen:** adds them to your list.
+- **Look for the games installed on this PC:** see [Games](#games).
+- **Recognize the other games by full screen:** for those that no store lists. After about 10 seconds in front, filling the screen and using the
+  graphics card, a program is treated as a game, and you confirm it when you finish playing.
+- **With the window closed, tell when a game opens:** a notice next to the clock says which processor the game is on, or that it could not be
+  moved.
 - **Keep dwm.exe on the card's CPU:** it is the Windows process that composes the screen image.
 
-**Lists:** games, game folders and programs never treated as games. The last one beats the other two.
+**Lists:** games, game folders and programs never treated as games. The last one beats the other two. *Find games* searches right away.
 
 **Process Lasso:** if it is installed with CPU rules, the two programs would fight. *Import and turn off the rules* copies its settings as a
 backup, brings the games to your list and removes only the CPU rules. *Restore the rules* undoes it.

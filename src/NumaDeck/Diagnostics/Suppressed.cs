@@ -16,6 +16,19 @@ namespace NumaDeck
         /// <summary>Where the notes go. Without it, as in the tests, they are dropped.</summary>
         public static ActivityLog Log;
 
+        /// <summary>For steps that must not stop the ones after them, whatever goes wrong.</summary>
+        public static void Try(Action action, [CallerMemberName] string method = "", [CallerFilePath] string file = "")
+        {
+            try
+            {
+                action();
+            }
+            catch (Exception e)
+            {
+                Note(e, method, file);
+            }
+        }
+
         public static void Note(Exception e, [CallerMemberName] string method = "", [CallerFilePath] string file = "")
         {
             var log = Log;

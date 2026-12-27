@@ -14,6 +14,7 @@ namespace NumaDeck
         public List<string> Games = new List<string>();
         public List<string> Folders = new List<string>();
         public List<string> Ignored = new List<string>();
+        public readonly GameList Installed = new GameList();
         public int GameSocketSetting = -1; // -1 = follow the graphics card.
         public string GamesGpuId = "", AppsGpuId = "auto"; // GamesGpuId: card id or empty. AppsGpuId: auto, off or card id.
         public string GamePowerPlan = "auto"; // auto, off or the plan id.
@@ -24,7 +25,7 @@ namespace NumaDeck
         public bool OnlyWhileGaming = false;
         public bool DetectFullscreen = true;
         public bool KeepDwmNearGpu = true;
-        public bool AutoMeasure = true, AutoReadTimings = true, WatchGameDisk = true;
+        public bool AutoMeasure = true, AutoReadTimings = true, WatchGameDisk = true, NotifyGameStart = true;
         public bool DetectLibraries = true;
         public string Language = Localizer.Automatic;
         public bool CheckUpdates = true;
@@ -60,6 +61,12 @@ namespace NumaDeck
                     JoinLines(c.Folders, l);
                 else if (section == "ignore")
                     JoinLines(c.Ignored, l);
+                else if (section == "found")
+                {
+                    var game = InstalledGame.Read(l);
+                    if (game != null)
+                        c.Installed.Items.Add(game);
+                }
                 else if (section == "rules")
                 {
                     var g = ProcessRule.Read(l);
@@ -102,6 +109,8 @@ namespace NumaDeck
                         c.AutoReadTimings = yes;
                     if (k == "watch_game_disk")
                         c.WatchGameDisk = yes;
+                    if (k == "notify_game_start")
+                        c.NotifyGameStart = yes;
                     if (k == "detect_fullscreen")
                         c.DetectFullscreen = yes;
                     if (k == "language")
@@ -151,6 +160,7 @@ namespace NumaDeck
             sb.AppendLine("auto_measure=" + (AutoMeasure ? "yes" : "no"));
             sb.AppendLine("auto_read_timings=" + (AutoReadTimings ? "yes" : "no"));
             sb.AppendLine("watch_game_disk=" + (WatchGameDisk ? "yes" : "no"));
+            sb.AppendLine("notify_game_start=" + (NotifyGameStart ? "yes" : "no"));
             sb.AppendLine("detect_fullscreen=" + (DetectFullscreen ? "yes" : "no"));
             sb.AppendLine("detect_libraries=" + (DetectLibraries ? "yes" : "no")).AppendLine();
             sb.AppendLine("[rules]");
@@ -164,6 +174,9 @@ namespace NumaDeck
             sb.AppendLine();
             sb.AppendLine("[ignore]");
             Ignored.ForEach(x => sb.AppendLine(x));
+            sb.AppendLine();
+            sb.AppendLine("[found]");
+            Installed.Items.ForEach(x => sb.AppendLine(x.ToLine()));
             try
             {
                 File.WriteAllText(FilePath, sb.ToString(), Encoding.UTF8);

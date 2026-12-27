@@ -241,11 +241,7 @@ namespace NumaDeck
                     return;
                 }
 
-                if ((DateTime.Now - librariesReadAt).TotalMinutes > 5)
-                {
-                    LibraryFolders = GameLibraries.FindAll();
-                    librariesReadAt = DateTime.Now;
-                }
+                SearchGamesIfDue();
 
                 var alive = new HashSet<uint>();
                 var newer = new List<TrackedProcess>();
@@ -264,6 +260,7 @@ namespace NumaDeck
                 CheckShaderCompile();
                 bool wanted = !Config.OnlyWhileGaming || HasGame();
                 ChangeLimit(newer, wanted);
+                NoteStartedGames(isFirstPass);
 
                 if (isFirstPass)
                 {
@@ -420,11 +417,7 @@ namespace NumaDeck
         // PC without two processors: only shows what happens and changes no process. The power plan still applies.
         private void Observe(bool detailed)
         {
-            if ((DateTime.Now - librariesReadAt).TotalMinutes > 5)
-            {
-                LibraryFolders = GameLibraries.FindAll();
-                librariesReadAt = DateTime.Now;
-            }
+            SearchGamesIfDue();
 
             if (ProcessesChanged() || isFirstPass)
             {

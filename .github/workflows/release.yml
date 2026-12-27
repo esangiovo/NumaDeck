@@ -34,6 +34,8 @@ jobs:
         run: build/smoke-test.ps1 src/NumaDeck/bin/Release/net48/NumaDeck.exe
       - name: Who uses the disk
         run: build/disk-test.ps1 src/NumaDeck/bin/Release/net48/NumaDeck.exe
+      - name: Installed games
+        run: build/games-test.ps1 src/NumaDeck/bin/Release/net48/NumaDeck.exe
       - name: Notes from the changelog
         run: build/release-notes.ps1 ("${{ github.ref_name }}".TrimStart("v")) | Set-Content notes.md
       - name: Installer

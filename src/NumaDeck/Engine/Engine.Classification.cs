@@ -59,8 +59,13 @@ namespace NumaDeck
                 return T("It is in your list");
             if (EngineNames.Contains(name))
                 return T("It is the game engine");
-            if (NeverGames.Contains(name) || IsInstaller(name))
+            if (IsNeverGame(name))
                 return null;
+            var known = Config.Installed.Find(path);
+            if (known != null && known.Answer == GameAnswer.No)
+                return null;
+            if (known != null && known.CountsAsGame)
+                return T("It is {0}", known);
             foreach (var p in Config.Folders)
             {
                 if (IsInside(path, p))
@@ -222,7 +227,7 @@ namespace NumaDeck
                 NativeMethods.GetWindowThreadProcessId(w, out pid);
             TrackedProcess p;
             if (pid == 0 || pid == ownPid || !tracked.TryGetValue(pid, out p) || p.Role != ProcessRole.App || NeverGames.Contains(p.Name)
-                || Contains(Config.Ignored, p.Name) || IsInside(p.Path, Environment.GetFolderPath(Environment.SpecialFolder.Windows))
+                || Contains(Config.Ignored, p.Name) || IsDeclined(p.Path) || IsInside(p.Path, Environment.GetFolderPath(Environment.SpecialFolder.Windows))
                 || !NativeMethods.GetWindowRect(w, out r))
             {
                 fullscreenPid = 0;
@@ -247,9 +252,8 @@ namespace NumaDeck
 
             if (++fullscreenHits != 10 || !UsesGraphics((int)pid))
                 return;
-            AppConfig.JoinLines(Config.Games, p.Name);
-            Config.Save();
-            Log.Add(LogKind.Game, T("New full-screen game recognized: {0}. Added to your list.", p.Name));
+            RememberFullscreenGame(p);
+            Log.Add(LogKind.Game, T("New full-screen game recognized: {0}. Confirm it when you finish playing.", p.Name));
             p.Role = ProcessRole.Game;
             p.Reason = T("Recognized in full screen");
             p.Attempts = 0;

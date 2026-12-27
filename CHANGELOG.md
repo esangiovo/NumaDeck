@@ -1,5 +1,34 @@
 # Changelog
 
+## 5.9.0
+
+### New
+
+- **Your games are found before you play.** NumaDeck looks for the games installed by Steam, Epic Games, GOG, Xbox, EA, Ubisoft, Battle.net, Riot
+  Games, Rockstar Games and Amazon Games, and the ones that Windows remembers.
+- **You confirm which ones are games.** A window lists what was found, now and whenever a new one is installed. It never asks while you play.
+- **Notice when a game opens.** With the window closed, a message next to the clock says which processor the game went to, or that it could not be
+  moved. It can be turned off in the settings.
+
+### Changed
+
+- Full-screen recognition is now only for games that no store lists, and it also asks for your confirmation.
+
+### Em português
+
+- **Seus jogos são achados antes de você jogar.** O NumaDeck procura os jogos instalados pela Steam, Epic Games, GOG, Xbox, EA, Ubisoft,
+  Battle.net, Riot Games, Rockstar Games e Amazon Games, e os que o Windows lembra.
+- **Você confirma quais são jogos.** Uma janela lista o que foi achado, agora e sempre que um novo for instalado. Ela nunca aparece durante um
+  jogo.
+- **Aviso quando um jogo abre.** Com a janela fechada, uma mensagem perto do relógio diz para qual processador o jogo foi, ou que ele não pôde ser
+  movido. Dá para desligar nos ajustes.
+- O reconhecimento por tela cheia agora é só para jogos que nenhuma loja lista, e também pede sua confirmação.
+
+### Which file to download
+
+`NumaDeck-Setup.exe` is the installer, the best choice for most people. `NumaDeck.exe` is the portable program. Neither is digitally signed
+yet, so Windows may show a warning.
+
 ## 5.8.1
 
 ### Improved

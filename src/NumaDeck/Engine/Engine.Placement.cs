@@ -215,7 +215,6 @@ namespace NumaDeck
                 if (Guard != null)
                     Guard.ReapplyAll();
                 librariesReadAt = DateTime.MinValue;
-                LibraryFolders = GameLibraries.FindAll();
                 foreach (var p in tracked.Values)
                 {
                     if (p.Role == ProcessRole.System)
