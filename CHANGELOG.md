@@ -2,20 +2,83 @@
 
 ## 5.9.1
 
-### Removed
+**The first official release of NumaDeck.** After a period of tests and improvements on real dual Xeon PCs, this version was chosen as the starting point of the project.
 
-- **Process Lasso section** in the settings, with its warning at the top. NumaDeck no longer reads or changes the files of Process Lasso. Games that
-  were already brought from there stay in your list.
+NumaDeck keeps games on one processor and everything else on the other, on PCs with two physical processors. It finds out which processor the graphics card is attached to, places each program and then measures where each one really ran.
 
-### Em português
+### Games
 
-- **Saiu a seção do Process Lasso** dos ajustes, junto com o aviso dele no topo. O NumaDeck não lê nem muda mais os arquivos do Process Lasso. Os
-  jogos que já tinham vindo de lá continuam na sua lista.
+- **Finds your games before you play:** Steam, Epic Games, GOG, Xbox, EA, Ubisoft, Battle.net, Riot Games, Rockstar Games and Amazon Games. You confirm which ones are games, and any other is recognized by its full-screen window.
+- **Places each game** on the processor of the graphics card, and Windows and the apps on the other one.
+- **Tells you when a game opens** and which processor it is on, next to the clock.
+- **Power plan:** high performance during games, and the previous plan back afterwards.
+
+### Live map of the PC
+
+- RAM and memory channels, processors and their cores, PCI Express lanes, graphics cards, disks and programs, linked by the measured load.
+- What runs on each core, down to the driver behind the interrupts.
+- Which program is using each disk, with a warning when one gets in the way of the game.
+- NUMA, TPM, Secure Boot and memory integrity at a glance.
+
+### Tools
+
+- **Rules per program:** processor, priorities, usage limit, number of instances, and what to do if it uses too much.
+- **Memory:** how much RAM and graphics card memory each app uses.
+- **Disk:** what takes up space, by folder, program and file. NumaDeck deletes nothing.
+- **This PC:** motherboard, processors, memory modules, graphics card and Windows, in one page you can copy.
+
+### Good to know
+
+- In English and Portuguese, free and open source (GPL-3.0), with no telemetry. It updates itself, after asking.
+- With one processor, more than two, or more than 64 logical processors, NumaDeck only observes and moves nothing.
+- Windows 10 or 11, 64-bit. The [guide](https://github.com/esangiovo/NumaDeck/blob/main/docs/guide.md) explains each feature.
 
 ### Which file to download
 
-`NumaDeck-Setup.exe` is the installer, the best choice for most people. `NumaDeck.exe` is the portable program. Neither is digitally signed
-yet, so Windows may show a warning.
+`NumaDeck-Setup.exe` is the installer, the best choice for most people. `NumaDeck.exe` is the portable program. Neither is digitally signed yet, so Windows may show a warning.
+
+---
+
+### Em português
+
+**A primeira versão oficial do NumaDeck.** Depois de um período de testes e melhorias em PCs reais com dois Xeon, esta versão foi escolhida como o ponto de partida do projeto.
+
+O NumaDeck mantém os jogos em um processador e todo o resto no outro, em PCs com dois processadores físicos. Ele descobre em qual processador a placa de vídeo está ligada, coloca cada programa no lugar e depois mede onde cada um rodou de verdade.
+
+#### Jogos
+
+- **Acha seus jogos antes de você jogar:** Steam, Epic Games, GOG, Xbox, EA, Ubisoft, Battle.net, Riot Games, Rockstar Games e Amazon Games. Você confirma quais são jogos, e os outros são reconhecidos pela tela cheia.
+- **Coloca cada jogo** no processador da placa de vídeo, e o Windows e os aplicativos no outro.
+- **Avisa quando um jogo abre** e em qual processador ele está, perto do relógio.
+- **Plano de energia:** alto desempenho durante os jogos, e o plano anterior de volta depois.
+
+#### Mapa do PC ao vivo
+
+- RAM e canais de memória, processadores e seus núcleos, lanes PCI Express, placas de vídeo, discos e programas, ligados pelo uso medido.
+- O que roda em cada núcleo, até o driver por trás das interrupções.
+- Qual programa está usando cada disco, com aviso quando um deles atrapalha o jogo.
+- NUMA, TPM, Secure Boot e integridade da memória à vista.
+
+#### Ferramentas
+
+- **Regras por programa:** processador, prioridades, limite de uso, número de cópias e o que fazer se ele pesar demais.
+- **Memória:** quanto cada aplicativo usa de RAM e de memória da placa de vídeo.
+- **Disco:** o que ocupa espaço, por pasta, programa e arquivo. O NumaDeck não apaga nada.
+- **Este PC:** placa-mãe, processadores, pentes de memória, placa de vídeo e Windows, em uma página que dá para copiar.
+
+#### Bom saber
+
+- Em português e inglês, gratuito e de código aberto (GPL-3.0), sem telemetria. Ele se atualiza sozinho, depois de perguntar.
+- Com um processador, mais de dois, ou mais de 64 processadores lógicos, o NumaDeck só observa e não move nada.
+- Windows 10 ou 11, 64 bits. O [guia](https://github.com/esangiovo/NumaDeck/blob/main/docs/guia.pt-BR.md) explica cada função.
+
+#### Qual arquivo baixar
+
+`NumaDeck-Setup.exe` é o instalador, a melhor escolha para a maioria. `NumaDeck.exe` é o programa portátil. Nenhum dos dois tem assinatura digital ainda, então o Windows pode mostrar um aviso.
+
+## Test versions
+
+The versions below came before the first official release and are no longer available to download. They stay here as the history of the project.
 
 ## 5.9.0
 
