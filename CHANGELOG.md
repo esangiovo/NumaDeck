@@ -1,5 +1,22 @@
 # Changelog
 
+## 5.8.1
+
+### Improved
+
+- **The map flows.** Instead of dots that moved in steps, streaks of light run inside the ribbons like a current, at the pace of your screen. The
+  busier the ribbon, the faster and brighter. It still stops when the window is not in front, so it takes nothing from a game.
+
+### Em português
+
+- **O mapa flui.** No lugar dos pontinhos que andavam aos trancos, fios de luz correm dentro das faixas como uma corrente, no ritmo da sua tela.
+  Quanto mais uso, mais rápidos e brilhantes. Continua parando quando a janela não está na frente, então não tira nada de um jogo.
+
+### Which file to download
+
+`NumaDeck-Setup.exe` is the installer, the best choice for most people. `NumaDeck.exe` is the portable program. Neither is digitally signed
+yet, so Windows may show a warning.
+
 ## 5.8.0
 
 ### New

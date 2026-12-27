@@ -462,56 +462,16 @@ namespace NumaDeck
 
         protected override void OnPaint(PaintEventArgs e)
         {
-            var elapsed = System.Diagnostics.Stopwatch.StartNew();
-            var g = e.Graphics;
-            var r = e.ClipRectangle;
             if (frame == null)
             {
-                g.Clear(Theme.Background);
+                e.Graphics.Clear(Theme.Background);
                 return;
             }
 
-            g.InterpolationMode = InterpolationMode.NearestNeighbor;
-            g.DrawImage(frame, r.X, r.Y, r, GraphicsUnit.Pixel);
-            if (!isAnimating)
-                return;
-            double dt = Math.Min(0.6, (DateTime.Now - lastTick).TotalSeconds);
-            lastTick = DateTime.Now;
-            g.SmoothingMode = SmoothingMode.AntiAlias;
-            foreach (var f in ranges)
-            {
-                if (f.Load < 0.3 || focusedRow != null && f.Program.Name != focusedRow)
-                    continue;
-                float isStraight = Math.Max(1, f.BendX.X - f.A.X), curve = Math.Max(1, f.B.X - f.BendX.X), total = isStraight + curve;
-                f.PhaseKey = (float)((f.PhaseKey + dt * (70 + f.Load * 1.6) * Theme.Scale / total) % 1);
-                phases[f.Key] = f.PhaseKey;
-                int n = 1 + (int)Math.Min(7, f.Load / 9);
-                float d = Math.Max(2.2f, Math.Min(5, 2 + f.EndThickness / 6)) * Theme.Scale;
-                using (var b = new SolidBrush(WithAlpha(215, Mix(f.C, Color.White, 0.45))))
-                    for (int i = 0; i < n; i++)
-                    {
-                        float q = (f.PhaseKey + (float)i / n) % 1 * total, x, y;
-                        if (q < isStraight)
-                        {
-                            x = f.A.X + q;
-                            y = f.A.Y;
-                        }
-                        else
-                        {
-                            float u = (q - isStraight) / curve, v = 1 - u, cx = (f.BendX.X + f.B.X) / 2;
-                            x = v * v * v * f.BendX.X + 3 * v * v * u * cx + 3 * v * u * u * cx + u * u * u * f.B.X;
-                            y = v * v * v * f.BendX.Y + 3 * v * v * u * f.BendX.Y + 3 * v * u * u * f.B.Y + u * u * u * f.B.Y;
-                        }
-
-                        g.FillEllipse(b, x - d / 2, y - d / 2, d, d);
-                    }
-            }
-
-            // The animation never takes more than about 2% of a core: if drawing is slow, it slows down.
-            frameCostMs = frameCostMs * 0.9 + elapsed.Elapsed.TotalMilliseconds * 0.1;
-            int newer = (int)Math.Max(50, Math.Min(500, frameCostMs * 50));
-            if (Math.Abs(newer - animationTimer.Interval) > 15)
-                animationTimer.Interval = newer;
+            e.Graphics.InterpolationMode = InterpolationMode.NearestNeighbor;
+            e.Graphics.DrawImage(frame.Image, e.ClipRectangle.X, e.ClipRectangle.Y, e.ClipRectangle, GraphicsUnit.Pixel);
+            if (flow != null)
+                flow.Paint(e.Graphics);
         }
     }
 }

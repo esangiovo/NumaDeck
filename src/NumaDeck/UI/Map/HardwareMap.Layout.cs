@@ -2,7 +2,6 @@ using System;
 using System.Collections.Generic;
 using System.Drawing;
 using System.Drawing.Drawing2D;
-using System.Drawing.Imaging;
 using System.Windows.Forms;
 using static NumaDeck.Localizer;
 
@@ -18,28 +17,30 @@ namespace NumaDeck
             {
                 if (frame != null)
                     frame.Dispose();
-                frame = new Bitmap(Width, Height, PixelFormat.Format32bppRgb);
+                frame = new PixelSurface(Width, Height);
             }
 
-            using (var g = Graphics.FromImage(frame))
+            using (var g = Graphics.FromImage(frame.Image))
             {
                 g.Clear(Theme.Background);
                 g.SmoothingMode = SmoothingMode.AntiAlias;
                 Build(g);
             }
 
+            UpdateFlow();
+
             Invalidate();
         }
 
         private void Build(Graphics g)
         {
-            ranges.Clear();
+            ribbons.Clear();
             rows.Clear();
             tipZones.Clear();
             cells.Clear();
             hotspots.Clear();
             storage.Clear();
-            area = Rectangle.Empty;
+            covers.Clear();
             int n = scene.Cpus.Count;
             if (n == 0)
                 return;
@@ -113,7 +114,9 @@ namespace NumaDeck
             AddDiskRibbons(xp, ends, height2, order);
 
             AddTipZones(g, n, chip, gpus);
-            area = new Rectangle(xc + wc, 0, xp - xc - wc, h);
+            covers.AddRange(chip);
+            covers.AddRange(gpus.Values);
+            covers.AddRange(storage.Values);
         }
 
         private void PlaceProcessors(int n, int wc, int wg, int lh, Rectangle[] chip, Rectangle[] channel,
@@ -309,7 +312,7 @@ namespace NumaDeck
 
         private void AddTipZones(Graphics g, int n, Rectangle[] chip, Dictionary<GpuView, Rectangle> gpus)
         {
-            foreach (var f in ranges)
+            foreach (var f in ribbons)
                 Draw(g, f);
             for (int i = 0; i < n; i++)
                 PaintCpu(g, chip[i], scene.Cpus[i], i);
@@ -323,11 +326,8 @@ namespace NumaDeck
 
         private void AddRow(PointF a, PointF m, PointF b, float t1, float t2, Color k, ProgramCard p, double load, string key)
         {
-            float f;
-            if (!phases.TryGetValue(key, out f))
-                phases[key] = f = (float)random.NextDouble();
-            ranges.Add(new Ribbon { A = a, BendX = m, B = b, StartThickness = t1, EndThickness = t2, C = k, Program = p, Load = load,
-                PhaseKey = f, Key = key });
+            ribbons.Add(new Ribbon { A = a, BendX = m, B = b, StartThickness = t1, EndThickness = t2, C = k, Program = p, Load = load,
+                Key = key });
         }
 
         // Each CPU gets a section in the list, level with its drawing; what belongs to all of them sits in the middle.

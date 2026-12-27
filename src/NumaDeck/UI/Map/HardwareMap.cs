@@ -25,7 +25,6 @@ namespace NumaDeck
             public Color C;
             public ProgramCard Program;
             public double Load;
-            public float PhaseKey;
             public string Key;
         }
 
@@ -50,21 +49,13 @@ namespace NumaDeck
         }
 
         private Scene scene = new Scene();
-        private Bitmap frame;
-        private readonly List<Ribbon> ranges = new List<Ribbon>();
+        private PixelSurface frame;
+        private readonly List<Ribbon> ribbons = new List<Ribbon>();
         private readonly List<MapRow> rows = new List<MapRow>();
         private readonly List<KeyValuePair<Rectangle, string>> tipZones = new List<KeyValuePair<Rectangle, string>>();
-        private readonly Dictionary<string, float> phases = new Dictionary<string, float>();
-        private readonly System.Windows.Forms.Timer animationTimer = new System.Windows.Forms.Timer
-        {
-            Interval = 50
-        };
-        private readonly bool isAnimating;
-        private readonly Random random = new Random(7);
+        private readonly Timer runningTimer = new Timer { Interval = 100 };
         private int hover = -1;
         private string focusedRow;
-        private Rectangle area;
-        private DateTime lastTick = DateTime.Now;
         private readonly DarkToolTip tip;
         public event Action<ProgramCard> ProgramClicked = delegate
         {
@@ -98,21 +89,13 @@ namespace NumaDeck
                 Suppressed.Note(ignored);
             }
 
-            isAnimating = v != 0;
-            animationTimer.Tick += (s, e) =>
+            if (v != 0)
             {
-                var f = FindForm();
-                if (!Visible || f == null || Form.ActiveForm != f || f.WindowState == FormWindowState.Minimized)
-                {
-                    lastTick = DateTime.Now;
-                    return;
-                }
+                flow = new FlowRenderer();
+                runningTimer.Tick += (s, e) => UpdateRunning();
+                runningTimer.Start();
+            }
 
-                if (area.Width > 0)
-                    Invalidate(area);
-            };
-            if (isAnimating)
-                animationTimer.Start();
             tip = new DarkToolTip(this);
         }
 
@@ -120,7 +103,9 @@ namespace NumaDeck
         {
             if (d)
             {
-                animationTimer.Dispose();
+                runningTimer.Dispose();
+                if (flow != null)
+                    flow.Dispose();
                 if (frame != null)
                     frame.Dispose();
             }
@@ -171,8 +156,6 @@ namespace NumaDeck
         private static string FormatMegabytes(double v) => v >= 1000 ? (v / 1024).ToString("0.0") + " GB" : v.ToString("0") + " MB";
 
         private static string FormatPercent(double v) => v > 0 && v < 1 ? v.ToString("0.0") + "%" : v.ToString("0") + "%";
-
-        private double frameCostMs;
 
         protected override void OnMouseMove(MouseEventArgs e)
         {
