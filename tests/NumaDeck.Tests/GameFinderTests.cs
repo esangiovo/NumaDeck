@@ -89,9 +89,9 @@ namespace NumaDeck.Tests
             Assert.Null(list.Find(@"D:\Steam\AB\a.exe"));
             // B was uninstalled; then disk D: is unplugged.
             list.Merge(new List<InstalledGame>(), x => false, x => x != @"D:\Steam\B");
-            Assert.Equal(1, list.Items.Count);
+            Assert.Single(list.Items);
             list.Merge(new List<InstalledGame>(), x => false, x => false);
-            Assert.Equal(1, list.Items.Count);
+            Assert.Single(list.Items);
         }
 
         [Fact]
