@@ -49,7 +49,6 @@ namespace NumaDeck
             };
             BuildGamesSection(left, L, title, subtitle);
             BuildBehaviorSection(left, title);
-            BuildLassoSection(left);
             AddLanguageSection(left, title, subtitle, L);
             BuildGameLists(right, title);
             t.Resize += (s, e) =>
@@ -77,11 +76,6 @@ namespace NumaDeck
             ramInfoLabel.TextAlign = ContentAlignment.TopLeft;
             ramInfoLabel.Size = new Size(L, Px(38));
             ramInfoLabel.Margin = new Padding(0, Px(2), 0, 0);
-            lassoLabel = AddLabel(Theme.SmallFont, Theme.Muted);
-            lassoLabel.AutoEllipsis = false;
-            lassoLabel.TextAlign = ContentAlignment.TopLeft;
-            lassoLabel.Size = new Size(L, Px(38));
-            lassoLabel.Margin = new Padding(0, 0, 0, Px(2));
             left.Controls.Add(title(T("Where games run")));
             left.Controls.Add(subtitle(T("Graphics card for games")));
             left.Controls.Add(gamesGpuCombo);
@@ -124,25 +118,7 @@ namespace NumaDeck
                 gameStartToggle = AddToggle(T("With the window closed, tell when a game opens"), engine.Config.NotifyGameStart), dwmToggle,
                 autoMeasureToggle,
                 timingsToggle = AddToggle(T("Read the timings with CPU-Z when the PC starts"), engine.Config.AutoReadTimings),
-                diskWatchToggle = AddToggle(T("Warn when another program slows the game's disk"), engine.Config.WatchGameDisk),
-                title("Process Lasso"), lassoLabel });
-        }
-
-        private void BuildLassoSection(FlowLayoutPanel left)
-        {
-            var bl = new FlowLayoutPanel
-            {
-                AutoSize = true,
-                WrapContents = false,
-                Margin = new Padding(0),
-                BackColor = Theme.Panel
-            };
-            lassoImportButton = new FlatButton(T("Import and turn off the rules"), (s, e) => ImportLasso());
-            lassoRestoreButton = new FlatButton(T("Restore the rules"), (s, e) => RestoreLasso());
-            lassoImportButton.Margin = lassoRestoreButton.Margin = new Padding(0, 0, Px(8), 0);
-            bl.Controls.Add(lassoImportButton);
-            bl.Controls.Add(lassoRestoreButton);
-            left.Controls.Add(bl);
+                diskWatchToggle = AddToggle(T("Warn when another program slows the game's disk"), engine.Config.WatchGameDisk) });
         }
 
         private void BuildGameLists(Panel right, Func<string, Label> title)
@@ -400,7 +376,6 @@ namespace NumaDeck
             gameStartToggle.Checked = engine.Config.NotifyGameStart;
             diskWatchToggle.Checked = engine.Config.WatchGameDisk;
             timingsToggle.Checked = engine.Config.AutoReadTimings;
-            ShowLassoState();
             languageCombo.SelectedIndex = Math.Max(0, Array.IndexOf(Languages, engine.Config.Language));
             updatesToggle.Checked = engine.Config.CheckUpdates;
             isBuilding = before;
@@ -505,18 +480,6 @@ namespace NumaDeck
             }
         }
 
-        private void ShowLassoState()
-        {
-            bool has = File.Exists(lassoGames.IniPath);
-            lassoLabel.Text = !has
-                ? T("Not installed. This program does not need it.")
-                : lassoRules > 0
-                ? T("{0} CPU rules active there. A backup is made before turning them off.", lassoRules)
-                : T("No CPU rules active there. No conflict.");
-            lassoImportButton.Visible = lassoRules > 0;
-            lassoRestoreButton.Visible = has && lassoRules == 0 && lassoGames.HasBackup;
-        }
-
         private void FillCoreCombo(DropDown c, int cpu, string mode)
         {
             c.Items.Clear();
@@ -567,49 +530,6 @@ namespace NumaDeck
                     : T("Could not change the start with Windows"));
             if (!ok)
                 MessageBox.Show(this, T("Windows did not accept the change. See the Log tab."), Text);
-            ShowSettings();
-            ShowBanner();
-        }
-
-        private void ImportLasso()
-        {
-            var r = lassoGames.Read();
-            var j = ProcessLassoImport.Games(r, engine.Cpu.SocketMasks[engine.GameSocket]);
-            if (MessageBox.Show(this,
-                T("Three things will happen:\n\n1. The Process Lasso settings are copied to this program's folder.\n2. {0} games are brought from there to your list.\n3. Only the {1} affinity rules are removed from Process Lasso. The rest of it does not change.\n\nYou can restore the rules in Settings.",
-                    j.Count, r.Count),
-                Text, MessageBoxButtons.OKCancel) != DialogResult.OK)
-                return;
-            string e = lassoGames.Disable();
-            if (e != null)
-            {
-                engine.Log.Add(LogKind.Error, "Process Lasso: " + e);
-                MessageBox.Show(this, T("Could not change Process Lasso: {0}", e), Text);
-                return;
-            }
-
-            engine.WithLock(() =>
-            {
-                foreach (var n in j)
-                {
-                    if (!engine.Config.Ignored.Exists(x => x.Equals(n, StringComparison.OrdinalIgnoreCase)))
-                        AppConfig.JoinLines(engine.Config.Games, n);
-                }
-            });
-            lassoRules = lassoGames.Read().Count;
-            engine.Log.Add(LogKind.General,
-                T("Process Lasso: {0} rules turned off, {1} games imported. Backup in {2}", r.Count, j.Count, lassoGames.BackupPath));
-            RefreshNow();
-            ShowBanner();
-        }
-
-        private void RestoreLasso()
-        {
-            string e = lassoGames.Back();
-            lassoRules = lassoGames.Read().Count;
-            engine.Log.Add(e == null ? LogKind.General : LogKind.Error,
-                e == null ? T("Process Lasso: {0} rules restored", lassoRules) : "Process Lasso: " + e);
-            bannerDismissed = true;
             ShowSettings();
             ShowBanner();
         }

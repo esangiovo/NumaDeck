@@ -14,7 +14,7 @@ dotnet test -c Release
 The program is written to `src/NumaDeck/bin/Release/net48/NumaDeck.exe`. A local build has updates and issue links turned off;
 add `-p:GitHubRepository=owner/NumaDeck` to turn them on.
 
-The installer needs [Inno Setup 6](https://jrsoftware.org/isdl.php): `build/installer.ps1 path\to\NumaDeck.exe 5.9.0` writes
+The installer needs [Inno Setup 6](https://jrsoftware.org/isdl.php): `build/installer.ps1 path\to\NumaDeck.exe 5.9.1` writes
 `artifacts/NumaDeck-Setup.exe`.
 
 `NumaDeck.exe /selftest` writes `selftest.txt` with how it reads your processors and cards. It changes nothing.

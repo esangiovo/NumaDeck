@@ -4,25 +4,8 @@ using Xunit;
 
 namespace NumaDeck.Tests
 {
-    public class ImportTests
+    public class WindowsDataTests
     {
-        private const string Lasso = "[A]\r\nX=1\r\nDefaultAffinitiesEx=rdr2.exe,0,28-55,d:\\games\\doom.exe,0,28-55,"
-            + "galaxyclient.exe,0,28-55,claude.exe,0,0-27,half.exe,0,20-40\r\nY=2\r\n";
-
-        [Fact]
-        public void ImportsOnlyTheGamesPinnedToTheGamesCpu()
-        {
-            var rules = ProcessLassoImport.ExtractLine(Lasso);
-            Assert.Equal(5, rules.Count);
-            Assert.Equal(new[] { "rdr2.exe", "doom.exe" }, ProcessLassoImport.Games(rules, TestData.Socket1).ToArray());
-        }
-
-        [Fact]
-        public void TurningTheRulesOffKeepsTheRestOfTheFile()
-        {
-            Assert.Equal("[A]\r\nX=1\r\nDefaultAffinitiesEx=\r\nY=2\r\n", ProcessLassoImport.WithoutRules(Lasso));
-        }
-
         [Fact]
         public void ReadsSteamLibraries()
         {

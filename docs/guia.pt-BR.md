@@ -208,8 +208,8 @@ Até você responder, os das lojas já são tratados como jogos. Nenhum arquivo 
 **Listas:** jogos, pastas de jogos e programas que nunca são tratados como jogo. A última vence as outras duas. *Procurar jogos* busca na
 hora.
 
-**Process Lasso:** se ele estiver instalado com regras de CPU, os dois programas disputariam. *Importar e desligar as regras* faz um backup das
-configurações dele, traz os jogos para a sua lista e apaga só as regras de CPU. *Devolver as regras* desfaz.
+**Outros programas que prendem processadores:** se um deles, como o Process Lasso, tiver regras para os mesmos jogos, os dois disputariam. O NumaDeck
+percebe, para de corrigir esse programa e anota no registro. Deixe as regras em só um deles.
 
 **Idioma:** igual ao Windows, português ou inglês. Muda na próxima vez que o programa abrir.
 
@@ -268,7 +268,7 @@ instalado, copie o `settings.ini` com o NumaDeck fechado.
 | `logs`, `crashes` | Registro e relatos de erro |
 | `report.txt` | Retrato do PC, refeito a cada minuto |
 | `original-power-plan.txt`, `original-gpu-preferences.txt` | O que devolver depois. Só existem enquanto algo está alterado |
-| `process-lasso-backup.ini` | Cópia das configurações do Process Lasso |
+| `process-lasso-backup.ini` | Cópia das configurações do Process Lasso, feita por versões antes da 5.9.1 |
 | `cpu-z.txt` | Último relatório do CPU-Z |
 
 `NumaDeck.exe /selftest` grava o `selftest.txt` com o que o programa leu dos seus processadores e placas.

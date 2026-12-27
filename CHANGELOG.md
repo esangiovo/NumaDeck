@@ -1,5 +1,22 @@
 # Changelog
 
+## 5.9.1
+
+### Removed
+
+- **Process Lasso section** in the settings, with its warning at the top. NumaDeck no longer reads or changes the files of Process Lasso. Games that
+  were already brought from there stay in your list.
+
+### Em português
+
+- **Saiu a seção do Process Lasso** dos ajustes, junto com o aviso dele no topo. O NumaDeck não lê nem muda mais os arquivos do Process Lasso. Os
+  jogos que já tinham vindo de lá continuam na sua lista.
+
+### Which file to download
+
+`NumaDeck-Setup.exe` is the installer, the best choice for most people. `NumaDeck.exe` is the portable program. Neither is digitally signed
+yet, so Windows may show a warning.
+
 ## 5.9.0
 
 ### New

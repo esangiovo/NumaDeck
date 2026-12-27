@@ -15,7 +15,6 @@ namespace NumaDeck
     {
         private readonly Engine engine;
         private readonly string folder;
-        private readonly ProcessLassoImport lassoGames;
         private readonly NotifyIcon icon = new NotifyIcon();
         private readonly Label titleLabel = AddLabel(Theme.LargeFont, Theme.Text), subtitleLabel = AddLabel(Theme.NormalFont, Theme.Muted),
             bannerText = AddLabel(Theme.NormalFont, Theme.Text), measureTip = AddLabel(Theme.SmallFont, Theme.Muted);
@@ -48,11 +47,11 @@ namespace NumaDeck
         private bool sortDescending;
         private DropDown gamesGpuCombo, appsGpuCombo, cpuCombo, powerCombo, gameCoresCombo, appCoresCombo;
         private List<PowerPlan> powerPlans = new List<PowerPlan>();
-        private Label gpuInfoLabel, ramInfoLabel, lassoLabel;
+        private Label gpuInfoLabel, ramInfoLabel;
         private ToggleSwitch startupToggle, onlyGamingToggle, fullscreenToggle, librariesToggle, dwmToggle, autoMeasureToggle,
             timingsToggle, diskWatchToggle, gameStartToggle;
         private ListBox gameList, folderList, ignoreList;
-        private FlatButton lassoImportButton, lassoRestoreButton, findGamesButton;
+        private FlatButton findGamesButton;
         private List<GpuDevice> otherGpus = new List<GpuDevice>();
         private System.Threading.Timer timer;
         private int isBusy, tickCount;
@@ -60,7 +59,6 @@ namespace NumaDeck
         private volatile bool isMeasuring, measuring;
         private bool startHidden;
         private EngineSummary last = new EngineSummary();
-        private int lassoRules;
         private DateTime reportSavedAt = DateTime.MinValue;
         private volatile bool isShown;
 
@@ -84,7 +82,6 @@ namespace NumaDeck
             machine = new MachineInfo(folder, this.engine.Cpu.SocketMasks.Count);
             diskWatch = new DiskWatch(engine.Log);
             startHidden = trayOnly;
-            lassoGames = new ProcessLassoImport(folder);
             Text = "NumaDeck";
             Font = Theme.NormalFont;
             BackColor = Theme.Background;
@@ -98,7 +95,6 @@ namespace NumaDeck
             startupEnabled = StartupTask.IsEnabled();
             if (startupEnabled)
                 StartupTask.SetEnabled(true);
-            lassoRules = lassoGames.Read().Count;
             var names = BuildPages();
             BuildBanner();
             BuildHeader();
@@ -290,28 +286,24 @@ namespace NumaDeck
 
         private Page CurrentPage => (Page)Math.Max(0, pages.FindIndex(t => t.Visible));
 
-        private int bannerKind;
+        private BannerKind bannerKind;
 
+        /// <summary>One subject at a time, the most important first.</summary>
         private void ShowBanner()
         {
             int games = GamesToConfirm().Count;
-            bannerKind = bannerDismissed ? 0
-                : foundUpdate != null ? 3
-                : games > 0 ? 4
-                : !engine.CanSplit ? 0
-                : lassoRules > 0 ? 2
-                : !startupEnabled ? 1 : 0;
-            banner.Visible = bannerKind > 0;
-            if (bannerKind == 0)
+            bannerKind = bannerDismissed ? BannerKind.None
+                : foundUpdate != null ? BannerKind.Update
+                : games > 0 ? BannerKind.Games
+                : engine.CanSplit && !startupEnabled ? BannerKind.StartWithWindows : BannerKind.None;
+            banner.Visible = bannerKind != BannerKind.None;
+            if (bannerKind == BannerKind.None)
                 return;
-            bannerText.Text = bannerKind == 3 ? T("NumaDeck {0} is available", foundUpdate.Version)
-                : bannerKind == 4 ? (games == 1 ? T("1 game found is waiting for you to confirm.")
-                    : T("{0} games found are waiting for you to confirm.", games))
-                : bannerKind == 1 ? T("After the PC restarts, none of this comes back by itself.")
-                : T("Process Lasso still has {0} CPU rules, which may fight with this program.", lassoRules);
-            bannerAction.Text = bannerKind == 3 ? T("See and update")
-                : bannerKind == 4 ? T("See the games")
-                : bannerKind == 1 ? T("Start with Windows") : T("Import and turn off there");
+            bannerText.Text = bannerKind == BannerKind.Update ? T("NumaDeck {0} is available", foundUpdate.Version)
+                : bannerKind == BannerKind.StartWithWindows ? T("After the PC restarts, none of this comes back by itself.")
+                : games == 1 ? T("1 game found is waiting for you to confirm.") : T("{0} games found are waiting for you to confirm.", games);
+            bannerAction.Text = bannerKind == BannerKind.Update ? T("See and update")
+                : bannerKind == BannerKind.Games ? T("See the games") : T("Start with Windows");
             bannerAction.Measure();
             LayoutBanner();
         }
@@ -326,14 +318,12 @@ namespace NumaDeck
 
         private void RunBannerAction()
         {
-            if (bannerKind == 3)
+            if (bannerKind == BannerKind.Update)
                 AskUpdate();
-            else if (bannerKind == 4)
+            else if (bannerKind == BannerKind.Games)
                 AskGames();
-            else if (bannerKind == 1)
-                ToggleStartup(true);
             else
-                ImportLasso();
+                ToggleStartup(true);
         }
 
         private void RefreshNow()

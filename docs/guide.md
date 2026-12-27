@@ -204,8 +204,8 @@ Until you answer, the ones from the stores are already treated as games. No file
 
 **Lists:** games, game folders and programs never treated as games. The last one beats the other two. *Find games* searches right away.
 
-**Process Lasso:** if it is installed with CPU rules, the two programs would fight. *Import and turn off the rules* copies its settings as a
-backup, brings the games to your list and removes only the CPU rules. *Restore the rules* undoes it.
+**Other programs that pin processors:** if one of them, such as Process Lasso, has rules for the same games, the two would fight. NumaDeck notices,
+stops correcting that program and writes it in the log. Leave the rules in only one of them.
 
 **Language:** same as Windows, Portuguese or English. It changes the next time the program opens.
 
@@ -262,7 +262,7 @@ program to the installed one, copy `settings.ini` with NumaDeck closed.
 | `logs`, `crashes` | Log and crash reports |
 | `report.txt` | Snapshot of the PC, rewritten every minute |
 | `original-power-plan.txt`, `original-gpu-preferences.txt` | What to restore. Exist only while something is changed |
-| `process-lasso-backup.ini` | Copy of the Process Lasso settings |
+| `process-lasso-backup.ini` | Copy of the Process Lasso settings, made by versions before 5.9.1 |
 | `cpu-z.txt` | Last CPU-Z report |
 
 `NumaDeck.exe /selftest` writes `selftest.txt` with how the program reads your processors and cards.
