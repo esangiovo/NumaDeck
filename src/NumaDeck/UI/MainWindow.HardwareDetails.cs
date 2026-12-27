@@ -91,7 +91,7 @@ namespace NumaDeck
             o.Pair(T("Command rate"), machine.CommandLine);
             if (uses > 0 && speed > 0)
                 o.Pair(T("Maximum bandwidth"),
-                    T("{0} GB/s in theory, {1} channels together", (uses * speed * 8 / 1000.0).ToString("0.0"), uses));
+                    T("{0} GB/s in theory, {1} channels together", MachineInfo.MemoryBandwidth(uses, speed).ToString("0.0"), uses));
             if (ch.Count > 0 && ch[0].Millivolts > 0)
                 o.Pair(T("Voltage"), (ch[0].Millivolts / 1000.0).ToString("0.00") + " V");
             if (machine.IsReading)

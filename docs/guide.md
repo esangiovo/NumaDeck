@@ -37,6 +37,7 @@ From left to right: the RAM of each processor, the processors with their cores, 
   shows up with two ribbons.
 - **The purple ribbons** link a disk to the programs that are reading from it or writing to it now, from 1 MB/s. The faster, the wider.
 - **The lines** between a processor and a card or NVMe SSD are the PCI Express lanes in use.
+- **The lines** between the RAM and a processor are the memory channels: how many are in use and, in theory, how fast they are together.
 - **Chipset:** the SATA and USB disks do not talk to a processor directly. They go through the chipset, which is attached to CPU0. In a small
   window it shows only how many disks it has. Click a disk to see what takes up its space.
 - **The band at the top** sums up NUMA, the Windows protections (TPM, Secure Boot and HVCI, green when on), card, cores, speed, power plan,

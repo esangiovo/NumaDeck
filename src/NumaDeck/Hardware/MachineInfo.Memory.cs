@@ -176,6 +176,10 @@ namespace NumaDeck
             }
         }
 
+        /// <summary>In theory, in GB/s: each channel takes 8 bytes in each transfer.</summary>
+        /// <param name="speed">In millions of transfers per second.</param>
+        public static double MemoryBandwidth(int channels, int speed) => channels * speed * 8 / 1000.0;
+
         public static double Bandwidth(int lanes, int g)
         {
             double[] v =

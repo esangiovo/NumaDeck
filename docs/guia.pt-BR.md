@@ -39,6 +39,7 @@ Da esquerda para a direita: a RAM de cada processador, os processadores com seus
   processadores aparece com duas faixas.
 - **As faixas roxas** ligam um disco aos programas que estão lendo ou gravando nele agora, a partir de 1 MB/s. Quanto mais rápido, mais largas.
 - **As linhas** entre um processador e uma placa ou SSD NVMe são as lanes PCI Express em uso.
+- **As linhas** entre a RAM e um processador são os canais da memória: quantos estão em uso e, na teoria, a velocidade deles juntos.
 - **Chipset:** os discos SATA e USB não falam direto com um processador. Eles passam pelo chipset, que é ligado à CPU0. Em uma janela pequena
   ele mostra só quantos discos tem. Clique em um disco para ver o que ocupa o espaço dele.
 - **A barra do topo** resume NUMA, as proteções do Windows (TPM, Secure Boot e HVCI, em verde quando ativos), placa, núcleos, velocidade,

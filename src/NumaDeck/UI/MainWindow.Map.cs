@@ -152,6 +152,7 @@ namespace NumaDeck
             {
                 Channels = uses,
                 MaxChannels = max,
+                Speed = speed,
                 HasEmptyChannels = uses < max
             };
             v.Line1 = uses > 0 ? FormatChannels(uses, max) + ", " + kind : kind;

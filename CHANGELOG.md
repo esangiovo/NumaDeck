@@ -9,6 +9,8 @@
 - **You confirm which ones are games.** A window lists what was found, now and whenever a new one is installed. It never asks while you play.
 - **Notice when a game opens.** With the window closed, a message next to the clock says which processor the game went to, or that it could not be
   moved. It can be turned off in the settings.
+- **Memory channels on the map:** the lines between the RAM and each processor now say how many channels are in use and how fast they are in
+  theory, like the PCI Express lanes already did.
 
 ### Changed
 
@@ -22,6 +24,8 @@
   jogo.
 - **Aviso quando um jogo abre.** Com a janela fechada, uma mensagem perto do relógio diz para qual processador o jogo foi, ou que ele não pôde ser
   movido. Dá para desligar nos ajustes.
+- **Canais da memória no mapa:** as linhas entre a RAM e cada processador agora dizem quantos canais estão em uso e a velocidade máxima deles na
+  teoria, como as lanes PCI Express já faziam.
 - O reconhecimento por tela cheia agora é só para jogos que nenhuma loja lista, e também pede sua confirmação.
 
 ### Which file to download

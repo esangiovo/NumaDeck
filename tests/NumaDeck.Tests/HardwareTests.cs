@@ -160,5 +160,20 @@ namespace NumaDeck.Tests
             Assert.Equal(lanes, platform.Lanes);
             Assert.Equal(generation, platform.PcieGeneration);
         }
+
+        [Fact]
+        public void DescribesTheChannelsOfTheRam()
+        {
+            Localizer.Use("en");
+            var view = new RamView { Channels = 8, MaxChannels = 8, Speed = 2400 };
+            Assert.Equal("8 channels, up to " + 153.6.ToString("0.0") + " GB/s", view.LinkTexts(1)[0]);
+            Assert.Equal("4 channels", view.LinkTexts(2)[1]); // NUMA off: half next to each processor.
+            Assert.Equal("x4", view.LinkTexts(2)[2]);
+            view.Channels = 3;
+            view.MaxChannels = 4;
+            Assert.Equal("3 of 4 channels", view.LinkTexts(1)[1]);
+            view.Channels = 0;
+            Assert.True(view.LinkTexts(1).Length == 0);
+        }
     }
 }

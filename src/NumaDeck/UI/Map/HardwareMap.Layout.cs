@@ -148,6 +148,7 @@ namespace NumaDeck
                         float d = Px(13), my = b.Y + ah / 2f;
                         DrawTraces(g, new PointF(b.Right, my), new PointF(xc, my), rv.MaxChannels, Mix(Theme.Line, ColorOfCpu(r.Cpu), 0.8),
                             false, rv.Channels, d, 2.6f);
+                        PaintChannelText(g, rv.LinkTexts(1), b.Right, xc, my - rv.MaxChannels * d / 2, ColorOfCpu(r.Cpu));
                         var zr = new Rectangle(b.Right, (int)(my - rv.MaxChannels * d / 2), xc - b.Right, (int)(rv.MaxChannels * d));
                         tipZones.Add(new KeyValuePair<Rectangle, string>(zr, rv.Tip));
                         hotspots.Add(new KeyValuePair<Rectangle, string>(zr, "ram" + r.Cpu));
@@ -166,13 +167,31 @@ namespace NumaDeck
                     int ah = Math.Min(h - Px(20), Px(330));
                     b = new Rectangle(0, (h - ah) / 2, wr, ah);
                     // The only processor takes the whole height, so the middle of one is the middle of the other.
-                    float y = chip[0].Y + chip[0].Height / 2f;
-                    DrawTraces(g, new PointF(b.Right, y), new PointF(xc, y), 6, Mix(Theme.Line, ColorOfCpu(0), 0.45), false);
+                    float y = chip[0].Y + chip[0].Height / 2f, step = Px(13);
+                    RamView view;
+                    if (scene.Modules.TryGetValue(r.Cpu, out view) && view.MaxChannels > 0)
+                    {
+                        DrawTraces(g, new PointF(b.Right, y), new PointF(xc, y), view.MaxChannels, Mix(Theme.Line, ColorOfCpu(0), 0.8), false,
+                            view.Channels, step, 2.6f);
+                        PaintChannelText(g, view.LinkTexts(1), b.Right, xc, y - view.MaxChannels * step / 2, ColorOfCpu(0));
+                    }
+                    else
+                        DrawTraces(g, new PointF(b.Right, y), new PointF(xc, y), 6, Mix(Theme.Line, ColorOfCpu(0), 0.45), false);
                 }
 
                 PaintFrame(g, b, r.Cpu < 0 ? Theme.Line : Mix(Theme.Line, ColorOfCpu(r.Cpu), 0.4));
                 PaintRam(g, Rectangle.FromLTRB(b.X + Px(8), b.Y + Px(6), b.Right - Px(8), b.Bottom - Px(8)), r);
             }
+        }
+
+        /// <summary>Above the lines of the channels, the longest text that fits between the RAM and the processor.</summary>
+        private static void PaintChannelText(Graphics g, string[] texts, int left, int right, float linesTop, Color color)
+        {
+            int x = left + Px(4), width = right - Px(6) - x;
+            string text = Array.Find(texts, t => Theme.MeasureWidth(t, Theme.SmallFont) <= width);
+            if (text != null)
+                Theme.DrawText(g, text, Theme.SmallFont, new Rectangle(x, (int)linesTop - Px(20), width, Px(18)), color,
+                    Theme.CenterAlign | TextFormatFlags.NoPadding);
         }
 
         private static void PaintFrame(Graphics g, Rectangle r, Color color)
@@ -206,6 +225,8 @@ namespace NumaDeck
                 int channels = isKnown ? Math.Max(1, view.MaxChannels / chip.Length) : 4;
                 DrawTraces(g, new PointF(width, y), new PointF(processorsX, y), channels, Mix(Theme.Line, ColorOfCpu(i), 0.8), false,
                     isKnown ? view.Channels / chip.Length : channels, Px(13), 2.6f);
+                if (isKnown)
+                    PaintChannelText(g, view.LinkTexts(chip.Length), width, processorsX, y - channels * Px(13) / 2f, ColorOfCpu(i));
                 PaintModules(g, groups[i], view != null && i < view.ModulesByCpu.Count ? view.ModulesByCpu[i] : null, memory, Theme.Muted);
             }
 
