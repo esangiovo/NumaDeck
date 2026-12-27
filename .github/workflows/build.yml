@@ -26,7 +26,7 @@ jobs:
         run: build/smoke-test.ps1 src/NumaDeck/bin/Release/net48/NumaDeck.exe
       - name: Who uses the disk
         shell: pwsh
-        run: build/disk-test.ps1 src/NumaDeck/bin/Release/net48/NumaDeck.exe
+        run: foreach ($i in 1..5) { build/disk-test.ps1 src/NumaDeck/bin/Release/net48/NumaDeck.exe }
       - name: Installed games
         shell: pwsh
         run: build/games-test.ps1 src/NumaDeck/bin/Release/net48/NumaDeck.exe

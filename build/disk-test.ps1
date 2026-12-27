@@ -16,7 +16,12 @@ while ((Get-Date) -lt $until) { if ($file.Position -ge 1GB) { $file.Position = 0
 $file.Close()
 '@.Replace("TARGET", $target).Replace("STEP", $step)
     $writer = Start-Process powershell -PassThru -WindowStyle Hidden -ArgumentList "-NoProfile", "-Command", $script
-    Start-Sleep 4
+    # A busy machine may take long to open PowerShell: only measure after the writing began.
+    $limit = (Get-Date).AddSeconds(60)
+    while (-not (Test-Path $target) -or (Get-Item $target).Length -lt 32MB) {
+        if ((Get-Date) -gt $limit -or $writer.HasExited) { throw "The process that writes the file did not start" }
+        Start-Sleep -Milliseconds 200
+    }
     Start-Process $Program "/measure 5000 0" -Wait -RedirectStandardOutput $output
     $writer.WaitForExit()
     Remove-Item $target -ErrorAction Ignore
