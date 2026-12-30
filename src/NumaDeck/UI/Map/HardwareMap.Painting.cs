@@ -280,12 +280,22 @@ namespace NumaDeck
             g.InterpolationMode = mode;
         }
 
+        /// <summary>At the right end of a line, in yellow if it is too hot. Returns the width it took.</summary>
+        private static int DrawTemperature(Graphics g, Temperature temperature, int x, int y, int width, int height)
+        {
+            if (temperature == null)
+                return 0;
+            DrawLabel(g, temperature.Text, Theme.SmallFont, x, y, width, height, temperature.IsHigh ? Theme.Amber : Theme.Text, true);
+            return Theme.MeasureWidth(temperature.Text, Theme.SmallFont) + Px(6);
+        }
+
         private static void PaintLargeGpu(Graphics g, Rectangle r, GpuView v, string name)
         {
             int margin = Px(14), ring = Math.Min(r.Height - margin - Px(38), (int)(r.Width * 0.44));
             bool hasRing = r.Width > Px(176) && ring > Px(56);
             int width = r.Width - margin * 2 - (hasRing ? ring + Px(12) : 0);
-            DrawLabel(g, name, Theme.StrongFont, r.X + margin, r.Y + Px(9), r.Width - margin * 2, Px(22), Theme.VideoColor, false);
+            int temperature = DrawTemperature(g, v.Temperature, r.X + margin, r.Y + Px(9), r.Width - margin * 2, Px(22));
+            DrawLabel(g, name, Theme.StrongFont, r.X + margin, r.Y + Px(9), r.Width - margin * 2 - temperature, Px(22), Theme.VideoColor, false);
             DrawLabel(g, FormatPercent(v.Load), Theme.NumberFont, r.X + margin, r.Y + Px(34), width, Px(36), Theme.Text, false);
             if (r.Height > Px(104))
                 PaintGpuMemory(g, r.X + margin, r.Bottom - margin - Px(28), width, v);
@@ -302,6 +312,7 @@ namespace NumaDeck
                 Theme.VideoColor, false);
             DrawLabel(g, load, Theme.StrongFont, x, r.Y + Px(6), width, Px(20), Theme.Text, true);
             PaintGpuMemory(g, x, r.Y + Px(26), width, v);
+            DrawTemperature(g, v.Temperature, x, r.Y + Px(26), width, Px(18));
         }
 
         private static void PaintGpuMemory(Graphics g, int x, int y, int width, GpuView v)
@@ -335,7 +346,7 @@ namespace NumaDeck
                     v.Cpu >= 0 && v.Cpu < scene.Cpus.Count
                         ? T("\nAttached to {0}", scene.Cpus[v.Cpu].Name)
                         : T("\nThe CPU it is attached to is unknown"),
-                    FormatPercent(v.Load),
+                    FormatPercent(v.Load) + (v.Temperature == null ? "" : ", " + v.Temperature.Text),
                     v.IsVramConsistent && v.ProgramsVram > 0
                         ? T("\n\nMemory: {0} used by programs and {1} by Windows and the driver", FormatMegabytes(v.ProgramsVram),
                             FormatMegabytes(Math.Max(0, v.Vram * 1024 - v.ProgramsVram)))

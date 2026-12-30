@@ -294,6 +294,8 @@ namespace NumaDeck
                     var row = DescribeDisk(disk, volumes, hardwareNow);
                     card.Disks.Add(row);
                     tip.Append("\n\n").Append(disk.Model).Append(", ").Append(disk.Kind).Append(", ").Append(SizeFormat.Format(disk.Size));
+                    if (row.Temperature != null)
+                        tip.Append(", ").Append(row.Temperature.Text);
                     foreach (var v in volumes)
                     {
                         if (v.Key == disk.Number)
@@ -319,10 +321,13 @@ namespace NumaDeck
             hardwareNow.DiskBytesPerSecond.TryGetValue(disk.Number, out bytes);
             double percent = total > 0 ? used * 100.0 / total : -1;
             var rival = diskWatch.Rival;
+            Temperature temperature;
+            hardwareNow.DiskTemperatures.TryGetValue(disk.Number, out temperature);
             return new DiskRow
             {
                 Name = disk.Model,
                 Number = disk.Number,
+                Temperature = temperature,
                 Warning = rival == null || rival.Disk != disk.Number ? null : T("Contended by {0}", rival.Name),
                 Drive = own.Count > 0 ? own[0].Path : null,
                 UsedPercent = percent,
@@ -420,7 +425,7 @@ namespace NumaDeck
                     LinkTip = el == null ? null : LinkTip(g, el), Name = g.Name, Cpu = g.Cpu < n ? g.Cpu : -1,
                     HostsGames = g == engine.GamesGpu, Total = g.Memory / 1073741824.0, Load = u == null ? 0 : u.Load,
                     Vram = u == null ? 0 : u.Vram, ProgramsVram = u == null ? 0 : u.ProgramsVram,
-                    IsVramConsistent = u == null || u.IsVramConsistent });
+                    IsVramConsistent = u == null || u.IsVramConsistent, Temperature = u == null ? null : u.Temperature });
             }
         }
 

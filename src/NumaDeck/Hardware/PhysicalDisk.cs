@@ -9,7 +9,7 @@ namespace NumaDeck
     /// <summary>
     /// A physical disk: model, connection and size. Only asks the driver about it; needs no access to the contents.
     /// </summary>
-    internal class PhysicalDisk
+    internal partial class PhysicalDisk
     {
         private const int MaxDisks = 32, DescriptorSize = 1024;
         private const uint ShareReadWrite = 3, OpenExisting = 3;
@@ -31,6 +31,7 @@ namespace NumaDeck
         public string Kind;
 
         public long Size;
+        public bool IsHardDisk;
 
         public static List<PhysicalDisk> FindAll()
         {
@@ -101,6 +102,7 @@ namespace NumaDeck
             return new PhysicalDisk
             {
                 Model = (vendor == "NVMe" || vendor == "ATA" ? product : vendor + " " + product).Trim(),
+                IsHardDisk = isHardDisk == true,
                 Kind = (connection + " " + kind).Trim()
             };
         }

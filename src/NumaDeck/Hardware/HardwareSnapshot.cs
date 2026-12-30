@@ -13,6 +13,7 @@ namespace NumaDeck
             VramByPid = new Dictionary<uint, Dictionary<int, double>>(); // Percent of the card and MB of its memory, per process.
         public Dictionary<int, double> DiskBytesPerSecond = new Dictionary<int, double>(); // By number of the disk.
         public Dictionary<int, double> DiskBusy = new Dictionary<int, double>(); // Percent of the time working.
+        public Dictionary<int, Temperature> DiskTemperatures = new Dictionary<int, Temperature>(); // By number of the disk.
         public string EngineSample = "";
     }
 }

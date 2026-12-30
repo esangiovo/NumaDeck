@@ -205,7 +205,8 @@ namespace NumaDeck
 
         private void PaintCompactStorage(Graphics g, StorageCard card, Rectangle r)
         {
-            string note = card.Title == null ? card.Disks[0].Activity : CountDisks(card);
+            string note = card.Title != null ? CountDisks(card)
+                : card.Disks[0].Activity ?? (card.Disks[0].Temperature == null ? null : card.Disks[0].Temperature.Text);
             int noteWidth = note == null ? 0 : Theme.MeasureWidth(note, Theme.SmallFont) + Px(6);
             DrawLabel(g, card.Title ?? card.Disks[0].Name, Theme.StrongFont, r.X, r.Y, r.Width - noteWidth, r.Height, Theme.DiskColor, false);
             DrawLabel(g, note, Theme.SmallFont, r.X, r.Y, r.Width, r.Height, Theme.Muted, true);
@@ -218,7 +219,8 @@ namespace NumaDeck
             DrawLabel(g, disk.Name, isAlone ? Theme.StrongFont : Theme.NormalFont, r.X, r.Y, r.Width - activityWidth, Px(18),
                 isAlone ? Theme.DiskColor : Theme.Text, false);
             DrawLabel(g, disk.Activity, Theme.SmallFont, r.X, r.Y, r.Width, Px(18), Theme.Text, true);
-            DrawLabel(g, disk.Warning ?? disk.Detail, Theme.SmallFont, r.X, r.Y + Px(16), r.Width, Px(16),
+            int temperatureWidth = DrawTemperature(g, disk.Temperature, r.X, r.Y + Px(16), r.Width, Px(16));
+            DrawLabel(g, disk.Warning ?? disk.Detail, Theme.SmallFont, r.X, r.Y + Px(16), r.Width - temperatureWidth, Px(16),
                 disk.Warning == null ? Theme.Muted : Theme.Amber, false);
             if (disk.UsedPercent >= 0)
             {

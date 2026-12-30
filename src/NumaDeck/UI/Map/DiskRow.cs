@@ -13,6 +13,9 @@ namespace NumaDeck
         /// <summary>Shown instead of the detail when another program disturbs the game, or null.</summary>
         public string Warning;
 
+        /// <summary>Null if unknown.</summary>
+        public Temperature Temperature;
+
         /// <summary>Space in use, from 0 to 100; negative if the disk has no drive letter.</summary>
         public double UsedPercent = -1;
 

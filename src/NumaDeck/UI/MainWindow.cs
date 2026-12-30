@@ -432,7 +432,7 @@ namespace NumaDeck
                 CheckGames();
                 if (detailed && !IsDisposed && IsHandleCreated)
                 {
-                    hardware.Step(engine.Gpus);
+                    hardware.Step(engine.Gpus, machine.Storage);
                     machine.Step(engine.Gpus);
                     try
                     {

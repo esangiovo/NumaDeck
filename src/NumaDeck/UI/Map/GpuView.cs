@@ -12,6 +12,9 @@ namespace NumaDeck
         public int Lanes, LanesMax, Bus;
         public string LinkText, LinkTip;
 
+        /// <summary>Null if unknown.</summary>
+        public Temperature Temperature;
+
         /// <summary>AMD, NVIDIA or Intel; null for others.</summary>
         public string Maker;
     }

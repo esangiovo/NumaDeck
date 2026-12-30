@@ -1,5 +1,21 @@
 # Changelog
 
+## 5.11.0
+
+### New
+
+- **Temperature of the graphics card and of the disks** on the map, in yellow when it reaches the limit of the device. Windows itself gives it, so nothing else needs to be installed.
+- **Fan of the graphics card** in its details.
+
+### Em português
+
+- **Temperatura da placa de vídeo e dos discos** no mapa, em amarelo quando chega ao limite do aparelho. Quem informa é o próprio Windows, então não precisa instalar mais nada.
+- **Ventoinha da placa de vídeo** nos detalhes dela.
+
+### Which file to download
+
+`NumaDeck-Setup.exe` is the installer, the best choice for most people. `NumaDeck.exe` is the portable program. Neither is digitally signed yet, so Windows may show a warning.
+
 ## 5.10.0
 
 ### New

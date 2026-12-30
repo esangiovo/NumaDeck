@@ -43,6 +43,9 @@ From left to right: the RAM of each processor, the processors with their cores, 
 - **The band at the top** sums up NUMA, the Windows protections (TPM, Secure Boot and HVCI, green when on), card, cores, speed, power plan,
   rules and start with Windows. Click an item to change it. A narrow window hides the last ones.
 
+**Temperatures:** the graphics card and the disks show theirs, as Windows gives them, and turn yellow at the limit the device declares. Most USB disks
+do not say, and a resting hard disk is not asked, so that it does not wake up.
+
 **When another program disturbs the game:** if the disk of an open game stays busy and another program is behind a good part of it, the disk
 shows *Contended by* in yellow, and the log says who it is and how fast. It matters most on hard disks and SATA SSDs. You can turn it off in the
 settings.

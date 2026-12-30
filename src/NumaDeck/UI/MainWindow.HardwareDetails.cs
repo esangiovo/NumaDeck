@@ -357,6 +357,11 @@ namespace NumaDeck
             {
                 o.Pair(T("Load"), FormatPercent(u.Load));
                 o.Pair(T("Memory"), T("{0} of {1} GB", u.Vram.ToString("0.0"), (g.Memory / 1073741824.0).ToString("0")));
+                if (u.Temperature != null)
+                    o.Pair(T("Temperature"), u.Temperature.Text
+                        + (u.Temperature.Limit > 0 ? T(", slows down from {0} °C", u.Temperature.Limit.ToString("0")) : ""));
+                if (u.FanRpm > 0)
+                    o.Pair(T("Fan"), T("{0} turns per minute", u.FanRpm));
             }
 
             AddGpuLink(e, o);

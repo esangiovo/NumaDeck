@@ -1,7 +1,7 @@
 <Project>
 
   <PropertyGroup>
-    <Version>5.10.0</Version>
+    <Version>5.11.0</Version>
     <Authors>NumaDeck contributors</Authors>
     <Product>NumaDeck</Product>
     <Copyright>Copyright (C) 2026 NumaDeck contributors. GPL-3.0-or-later.</Copyright>

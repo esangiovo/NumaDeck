@@ -97,13 +97,30 @@ namespace NumaDeck
                 engine.MeasuringInterrupts.ToString("0.00"), engine.IdleInterrupts.ToString("0.00"));
         }
 
+        private string TemperatureReport()
+        {
+            var sb = new System.Text.StringBuilder(T("\r\nTEMPERATURES:"));
+            foreach (var x in hardware.Last.Gpus)
+                sb.Append(T("\r\n  card on bus {0}: {1}", x.Key, x.Value.Temperature == null ? "?" : x.Value.Temperature.Text));
+            foreach (var group in machine.Storage)
+            {
+                foreach (var disk in group.Disks)
+                {
+                    Temperature value;
+                    sb.Append(T("\r\n  disk {0}: {1}", disk.Number, hardware.Last.DiskTemperatures.TryGetValue(disk.Number, out value) ? value.Text : "?"));
+                }
+            }
+
+            return sb.ToString();
+        }
+
         private void SaveReport()
         {
             reportSavedAt = DateTime.Now;
             try
             {
                 File.WriteAllText(Path.Combine(folder, "report.txt"),
-                    T("{0}\r\nGRAPHICS CARD: {1}\r\n{2}{3}{4}", engine.Report(), hardware.Last.EngineSample, machine.Report(),
+                    T("{0}\r\nGRAPHICS CARD: {1}\r\n{2}{3}{4}", engine.Report(), hardware.Last.EngineSample + TemperatureReport(), machine.Report(),
                         CoresReport(), DriversReport()),
                     System.Text.Encoding.UTF8);
                 File.WriteAllText(Path.Combine(folder, "logs\\running.txt"), DateTime.Now.ToString("dd/MM HH:mm:ss"));

@@ -21,7 +21,7 @@ foreach ($arguments in @("/open"), @("/tray")) {
     if ($arguments -eq "/open") {
         & (Join-Path $PSScriptRoot "page-tour.ps1") $app
         # What the program read from the hardware of this machine.
-        Get-Content (Join-Path $folder "report.txt") | Where-Object { $_ -match "^(MEMORY|PCI EXPRESS|DISKS)|^  \S" }
+        Get-Content (Join-Path $folder "report.txt") | Where-Object { $_ -match "^(MEMORY|PCI EXPRESS|DISKS|TEMPERATURES)|^  \S" }
     }
     Stop-Process $app
     $app.WaitForExit()

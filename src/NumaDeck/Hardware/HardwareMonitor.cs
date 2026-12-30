@@ -30,6 +30,7 @@ namespace NumaDeck
         private readonly int cpus;
         private Dictionary<string, int> luids;
         private bool pdhFailed;
+        private readonly DiskTemperatures diskTemperatures = new DiskTemperatures();
         public HardwareSnapshot Last = new HardwareSnapshot();
 
         public HardwareMonitor(CpuTopology t)
@@ -223,7 +224,58 @@ namespace NumaDeck
             return luids.Count == 0 && gpus.Count == 1 ? gpus[0].Bus : -1;
         }
 
-        public void Step(List<GpuDevice> gpus)
+        /// <summary>Asks the driver of the card, through Windows; returns false if it does not answer.</summary>
+        private static bool QueryAdapter(uint adapter, int kind, IntPtr data, int size)
+        {
+            IntPtr query = Marshal.AllocHGlobal(24);
+            try
+            {
+                for (int i = 0; i < size; i++)
+                    Marshal.WriteByte(data, i, 0);
+                Marshal.WriteInt32(query, 0, (int)adapter);
+                Marshal.WriteInt32(query, 4, kind);
+                Marshal.WriteIntPtr(query, 8, data);
+                Marshal.WriteInt64(query, 16, size);
+                return D3DKMTQueryAdapterInfo(query) == 0;
+            }
+            catch (EntryPointNotFoundException)
+            {
+                return false;
+            }
+            finally
+            {
+                Marshal.FreeHGlobal(query);
+            }
+        }
+
+        /// <summary>The same sensor that Task Manager shows. Windows gives tenths of a degree.</summary>
+        private void ReadGpuTemperatures(HardwareSnapshot r)
+        {
+            // D3DKMT_ADAPTER_PERFDATA and D3DKMT_ADAPTER_PERFDATACAPS.
+            const int Now = 62, NowSize = 64, FanOffset = 48, TemperatureOffset = 56;
+            const int Limits = 63, LimitsSize = 40, WarningOffset = 32;
+            const double UsualLimit = 90;
+            IntPtr data = Marshal.AllocHGlobal(NowSize);
+            try
+            {
+                foreach (var x in r.Gpus)
+                {
+                    uint adapter;
+                    if (!openAdapters.TryGetValue(x.Key, out adapter) || !QueryAdapter(adapter, Now, data, NowSize))
+                        continue;
+                    double celsius = Marshal.ReadInt32(data, TemperatureOffset) / 10.0;
+                    x.Value.FanRpm = Math.Max(0, Marshal.ReadInt32(data, FanOffset));
+                    double limit = QueryAdapter(adapter, Limits, data, LimitsSize) ? Marshal.ReadInt32(data, WarningOffset) / 10.0 : 0;
+                    x.Value.Temperature = Temperature.Create(celsius, limit, UsualLimit);
+                }
+            }
+            finally
+            {
+                Marshal.FreeHGlobal(data);
+            }
+        }
+
+        public void Step(List<GpuDevice> gpus, List<StorageGroup> storage)
         {
             var r = new HardwareSnapshot();
             if (!pdhFailed)
@@ -307,6 +359,9 @@ namespace NumaDeck
                         Used = (m[1] - m[2]) / 1073741824.0 });
             }
 
+            ReadGpuTemperatures(r);
+            diskTemperatures.Step(storage, r.DiskBytesPerSecond);
+            r.DiskTemperatures = diskTemperatures.Copy();
             Last = r;
         }
 
