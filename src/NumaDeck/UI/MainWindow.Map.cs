@@ -425,7 +425,9 @@ namespace NumaDeck
                     LinkTip = el == null ? null : LinkTip(g, el), Name = g.Name, Cpu = g.Cpu < n ? g.Cpu : -1,
                     HostsGames = g == engine.GamesGpu, Total = g.Memory / 1073741824.0, Load = u == null ? 0 : u.Load,
                     Vram = u == null ? 0 : u.Vram, ProgramsVram = u == null ? 0 : u.ProgramsVram,
-                    IsVramConsistent = u == null || u.IsVramConsistent, Temperature = u == null ? null : u.Temperature });
+                    IsVramConsistent = u == null || u.IsVramConsistent, Temperature = u == null ? null : u.Temperature,
+                    MemoryTemperature = u == null ? null : u.MemoryTemperature,
+                    HotspotTemperature = u == null ? null : u.HotspotTemperature });
             }
         }
 

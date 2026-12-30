@@ -1,5 +1,4 @@
 using System;
-using System.Collections.Generic;
 using System.Runtime.InteropServices;
 using static NumaDeck.Localizer;
 
@@ -10,16 +9,6 @@ namespace NumaDeck
     /// </summary>
     internal static class GpuLinkReader
     {
-        [UnmanagedFunctionPointer(CallingConvention.StdCall)]
-        private delegate IntPtr AdlAllocCallback(int n);
-        [DllImport("atiadlxx", CallingConvention = CallingConvention.Cdecl), DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
-        private static extern int ADL2_Main_Control_Create(AdlAllocCallback r, int connected, out IntPtr c);
-        [DllImport("atiadlxx", CallingConvention = CallingConvention.Cdecl), DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
-        private static extern int ADL2_Adapter_NumberOfAdapters_Get(IntPtr c, out int n);
-        [DllImport("atiadlxx", CallingConvention = CallingConvention.Cdecl), DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
-        private static extern int ADL2_Adapter_AdapterInfo_Get(IntPtr c, IntPtr b, int size);
-        [DllImport("atiadlxx", CallingConvention = CallingConvention.Cdecl), DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
-        private static extern int ADL2_New_QueryPMLogData_Get(IntPtr c, int gpu, IntPtr b);
         [DllImport("nvml", CallingConvention = CallingConvention.Cdecl), DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
         private static extern int nvmlInit_v2();
         [DllImport("nvml", CallingConvention = CallingConvention.Cdecl, CharSet = CharSet.Ansi), DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
@@ -28,58 +17,8 @@ namespace NumaDeck
         private static extern int nvmlDeviceGetCurrPcieLinkWidth(IntPtr d, out uint v);
         [DllImport("nvml", CallingConvention = CallingConvention.Cdecl), DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
         private static extern int nvmlDeviceGetCurrPcieLinkGeneration(IntPtr d, out uint v);
-        private static readonly AdlAllocCallback allocator = n => Marshal.AllocCoTaskMem(n);
-        private static IntPtr adlContext;
-        private static readonly Dictionary<int, int> amdAdapterByBus = new Dictionary<int, int>();
-        private static int amdState, nvidiaState;
+        private static int nvidiaState;
         public static string LastStatus = "";
-        private const int AdapterInfoSize = 1572; // Size of AdapterInfo on Windows.
-
-        private static void OpenAdl()
-        {
-            amdState = -1;
-            int e = ADL2_Main_Control_Create(allocator, 1, out adlContext);
-            if (e != 0 && e != 1)
-            {
-                LastStatus = T("AMD: open {0}", e);
-                return;
-            }
-
-            int n;
-            if (ADL2_Adapter_NumberOfAdapters_Get(adlContext, out n) != 0 || n <= 0 || n > 250)
-            {
-                LastStatus = T("AMD: no cards");
-                return;
-            }
-
-            IntPtr b = Marshal.AllocHGlobal(n * AdapterInfoSize);
-            try
-            {
-                for (int i = 0; i < n * AdapterInfoSize; i += 4)
-                    Marshal.WriteInt32(b, i, 0);
-                for (int i = 0; i < n; i++)
-                    Marshal.WriteInt32(b, i * AdapterInfoSize, AdapterInfoSize);
-                e = ADL2_Adapter_AdapterInfo_Get(adlContext, b, n * AdapterInfoSize);
-                if (e != 0)
-                {
-                    LastStatus = T("AMD: list {0}", e);
-                    return;
-                }
-
-                for (int i = 0; i < n; i++)
-                {
-                    int o = i * AdapterInfoSize, bus = Marshal.ReadInt32(b, o + 264);
-                    if (!amdAdapterByBus.ContainsKey(bus))
-                        amdAdapterByBus[bus] = Marshal.ReadInt32(b, o + 4);
-                }
-            }
-            finally
-            {
-                Marshal.FreeHGlobal(b);
-            }
-
-            amdState = 1;
-        }
 
         // AMD's speed sensor tends to read below the real value, so only its lane count is used.
         public static bool Read(GpuDevice g, out int lanes, out int generation)
@@ -89,44 +28,21 @@ namespace NumaDeck
                 isNvidia = g.Id.IndexOf("VEN_10DE", StringComparison.OrdinalIgnoreCase) >= 0;
             try
             {
-                if (isAmd && amdState >= 0)
+                if (isAmd)
                 {
-                    if (amdState == 0)
-                        OpenAdl();
-                    int i;
-                    if (amdState != 1 || !amdAdapterByBus.TryGetValue(g.Bus, out i))
+                    var sensors = AmdSensors.Read(g.Bus);
+                    if (sensors == null)
                     {
-                        if (amdState == 1)
-                            LastStatus = T("AMD: bus {0} is not in the list", g.Bus);
+                        LastStatus = AmdSensors.Status;
                         return false;
                     }
 
-                    const int bufferSize = 4 + 256 * 8;
-                    IntPtr b = Marshal.AllocHGlobal(bufferSize);
-                    try
-                    {
-                        for (int k = 0; k < bufferSize; k += 4)
-                            Marshal.WriteInt32(b, k, 0);
-                        Marshal.WriteInt32(b, bufferSize);
-                        int e = ADL2_New_QueryPMLogData_Get(adlContext, i, b);
-                        if (e != 0)
-                        {
-                            LastStatus = T("AMD: sensors {0}", e);
-                            return false;
-                        }
-
-                        int ok1 = Marshal.ReadInt32(b, 4 + 40 * 8), v = Marshal.ReadInt32(b, 8 + 40 * 8),
-                            ok2 = Marshal.ReadInt32(b, 4 + 41 * 8), l = Marshal.ReadInt32(b, 8 + 41 * 8);
-                        LastStatus = T("AMD: speed {0}, lanes {1}", ok1 != 0 ? v.ToString() : T("not available"),
-                            ok2 != 0 ? l.ToString() : T("not available"));
-                        if (ok2 != 0 && l > 0 && l <= 32)
-                            lanes = l;
-                        return lanes > 0;
-                    }
-                    finally
-                    {
-                        Marshal.FreeHGlobal(b);
-                    }
+                    int speed = AmdSensors.ValueOf(sensors, AmdSensors.LinkSpeed), width = AmdSensors.ValueOf(sensors, AmdSensors.LinkLanes);
+                    LastStatus = T("AMD: speed {0}, lanes {1}", speed > 0 ? speed.ToString() : T("not available"),
+                        width > 0 ? width.ToString() : T("not available"));
+                    if (width > 0 && width <= 32)
+                        lanes = width;
+                    return lanes > 0;
                 }
 
                 if (isNvidia && nvidiaState >= 0)
@@ -157,11 +73,8 @@ namespace NumaDeck
             }
             catch (Exception e)
             {
-                if (isAmd)
-                    amdState = -1;
-                else
-                    nvidiaState = -1;
-                LastStatus = (isAmd ? "AMD: " : "NVIDIA: ") + e.GetType().Name;
+                nvidiaState = -1;
+                LastStatus = "NVIDIA: " + e.GetType().Name;
             }
 
             return false;

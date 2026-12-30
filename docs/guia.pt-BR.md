@@ -45,8 +45,8 @@ Da esquerda para a direita: a RAM de cada processador, os processadores com seus
 - **A barra do topo** resume NUMA, as proteções do Windows (TPM, Secure Boot e HVCI, em verde quando ativos), placa, núcleos, velocidade,
   plano de energia, regras e início com o Windows. Clique em um item para mudar. Em uma janela estreita, os últimos somem.
 
-**Temperaturas:** a placa de vídeo e os discos mostram a deles, como o Windows informa, e ficam em amarelo no limite que o próprio aparelho declara. A
-maioria dos discos USB não informa, e um HD em repouso não é consultado, para não ser acordado.
+**Temperaturas:** a placa de vídeo e os discos mostram a deles, como o Windows informa, e ficam em amarelo quando esquentam demais. Nas placas
+AMD, o driver informa também a memória de vídeo e o ponto mais quente do chip. A maioria dos discos USB não informa, e um HD em repouso não é consultado, para não ser acordado.
 
 **Quando outro programa atrapalha o jogo:** se o disco de um jogo aberto fica ocupado e outro programa responde por boa parte disso, o disco mostra
 *Disputa com* em amarelo, e o registro diz quem é e a que velocidade. Pesa mais em HDs e SSDs SATA. Dá para desligar nos ajustes.

@@ -97,17 +97,20 @@ namespace NumaDeck
                 engine.MeasuringInterrupts.ToString("0.00"), engine.IdleInterrupts.ToString("0.00"));
         }
 
+        private static string TextOf(Temperature value) => value == null ? "?" : value.Text;
+
         private string TemperatureReport()
         {
             var sb = new System.Text.StringBuilder(T("\r\nTEMPERATURES:"));
             foreach (var x in hardware.Last.Gpus)
-                sb.Append(T("\r\n  card on bus {0}: {1}", x.Key, x.Value.Temperature == null ? "?" : x.Value.Temperature.Text));
+                sb.Append(T("\r\n  card on bus {0}: chip {1}, hottest point {2}, memory {3}", x.Key, TextOf(x.Value.Temperature),
+                    TextOf(x.Value.HotspotTemperature), TextOf(x.Value.MemoryTemperature)));
             foreach (var group in machine.Storage)
             {
                 foreach (var disk in group.Disks)
                 {
                     Temperature value;
-                    sb.Append(T("\r\n  disk {0}: {1}", disk.Number, hardware.Last.DiskTemperatures.TryGetValue(disk.Number, out value) ? value.Text : "?"));
+                    sb.Append(T("\r\n  disk {0}: {1}", disk.Number, hardware.Last.DiskTemperatures.TryGetValue(disk.Number, out value) ? TextOf(value) : "?"));
                 }
             }
 

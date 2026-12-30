@@ -5,12 +5,12 @@
 ### New
 
 - **Temperature of the graphics card and of the disks** on the map, in yellow when it reaches the limit of the device. Windows itself gives it, so nothing else needs to be installed.
-- **Fan of the graphics card** in its details.
+- **Video memory, hottest point and fan** of the card. The first two come from the AMD driver; on other brands only the temperature of the chip is shown.
 
 ### Em português
 
 - **Temperatura da placa de vídeo e dos discos** no mapa, em amarelo quando chega ao limite do aparelho. Quem informa é o próprio Windows, então não precisa instalar mais nada.
-- **Ventoinha da placa de vídeo** nos detalhes dela.
+- **Memória de vídeo, ponto mais quente e ventoinha** da placa. Os dois primeiros vêm do driver da AMD; em outras marcas aparece só a temperatura do chip.
 
 ### Which file to download
 

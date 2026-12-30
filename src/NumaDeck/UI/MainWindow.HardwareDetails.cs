@@ -360,6 +360,10 @@ namespace NumaDeck
                 if (u.Temperature != null)
                     o.Pair(T("Temperature"), u.Temperature.Text
                         + (u.Temperature.Limit > 0 ? T(", slows down from {0} °C", u.Temperature.Limit.ToString("0")) : ""));
+                if (u.HotspotTemperature != null)
+                    o.Pair(T("Hottest point"), u.HotspotTemperature.Text);
+                if (u.MemoryTemperature != null)
+                    o.Pair(T("Memory temperature"), u.MemoryTemperature.Text);
                 if (u.FanRpm > 0)
                     o.Pair(T("Fan"), T("{0} turns per minute", u.FanRpm));
             }

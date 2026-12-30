@@ -360,6 +360,7 @@ namespace NumaDeck
             }
 
             ReadGpuTemperatures(r);
+            AmdSensors.ReadTemperatures(r.Gpus);
             diskTemperatures.Step(storage, r.DiskBytesPerSecond);
             r.DiskTemperatures = diskTemperatures.Copy();
             Last = r;

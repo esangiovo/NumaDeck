@@ -43,5 +43,43 @@ namespace NumaDeck.Tests
             answer[First + 24 + 7] = 20; // Some disks keep the lowest and the highest in the same number.
             Assert.Equal("38 °C", PhysicalDisk.ParseSmart(answer, 55).Text);
         }
+
+        [Fact]
+        public void ReadsTheSensorsOfAnAmdCard()
+        {
+            var data = new byte[AmdSensors.SensorsSize];
+            Action<int, int> set = (sensor, value) =>
+            {
+                data[4 + sensor * 8] = 1;
+                data[8 + sensor * 8] = (byte)value;
+            };
+            set(8, 58);
+            set(9, 84);
+            var gpu = new GpuUsage();
+            AmdSensors.Fill(gpu, data);
+            Assert.Equal("58 °C", gpu.Temperature.Text);
+            Assert.Equal("84 °C", gpu.MemoryTemperature.Text);
+            Assert.Null(gpu.HotspotTemperature);
+            set(27, 71);
+            gpu.Temperature = Temperature.Create(57, 0, 95); // What Windows says stays.
+            AmdSensors.Fill(gpu, data);
+            Assert.Equal("57 °C", gpu.Temperature.Text);
+            Assert.Equal("71 °C", gpu.HotspotTemperature.Text);
+        }
+
+        [Fact]
+        public void FindsEachAmdCardByItsBus()
+        {
+            var info = new byte[AmdSensors.AdapterSize * 3];
+            for (int i = 0; i < 3; i++)
+            {
+                info[i * AmdSensors.AdapterSize + AmdSensors.IndexOffset] = (byte)(i + 1);
+                info[i * AmdSensors.AdapterSize + AmdSensors.BusOffset] = (byte)(i < 2 ? 134 : 3);
+            }
+
+            var adapters = AmdSensors.ParseAdapters(info);
+            Assert.Equal(1, adapters[134]);
+            Assert.Equal(3, adapters[3]);
+        }
     }
 }

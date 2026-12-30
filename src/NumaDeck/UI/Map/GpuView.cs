@@ -13,7 +13,7 @@ namespace NumaDeck
         public string LinkText, LinkTip;
 
         /// <summary>Null if unknown.</summary>
-        public Temperature Temperature;
+        public Temperature Temperature, MemoryTemperature, HotspotTemperature;
 
         /// <summary>AMD, NVIDIA or Intel; null for others.</summary>
         public string Maker;

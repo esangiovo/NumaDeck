@@ -280,6 +280,11 @@ namespace NumaDeck
             g.InterpolationMode = mode;
         }
 
+        private static string DescribeTemperatures(GpuView v)
+            => (v.Temperature == null ? "" : T("\nChip: {0}", v.Temperature.Text))
+                + (v.HotspotTemperature == null ? "" : T("\nHottest point of the chip: {0}", v.HotspotTemperature.Text))
+                + (v.MemoryTemperature == null ? "" : T("\nVideo memory: {0}", v.MemoryTemperature.Text));
+
         /// <summary>At the right end of a line, in yellow if it is too hot. Returns the width it took.</summary>
         private static int DrawTemperature(Graphics g, Temperature temperature, int x, int y, int width, int height)
         {
@@ -307,20 +312,25 @@ namespace NumaDeck
         private static void PaintCompactGpu(Graphics g, Rectangle r, GpuView v, string name)
         {
             int x = r.X + Px(12), width = r.Width - Px(24);
-            string load = FormatPercent(v.Load);
+            string load = FormatPercent(v.Load) + (v.MemoryTemperature == null || v.Temperature == null ? "" : ", " + v.Temperature.Text);
             DrawLabel(g, name, Theme.StrongFont, x, r.Y + Px(6), width - Theme.MeasureWidth(load, Theme.StrongFont) - Px(6), Px(20),
                 Theme.VideoColor, false);
             DrawLabel(g, load, Theme.StrongFont, x, r.Y + Px(6), width, Px(20), Theme.Text, true);
             PaintGpuMemory(g, x, r.Y + Px(26), width, v);
-            DrawTemperature(g, v.Temperature, x, r.Y + Px(26), width, Px(18));
+            if (v.MemoryTemperature == null)
+                DrawTemperature(g, v.Temperature, x, r.Y + Px(26), width, Px(18));
         }
 
         private static void PaintGpuMemory(Graphics g, int x, int y, int width, GpuView v)
         {
             if (v.Total <= 0)
                 return;
-            DrawLabel(g, T("{0} of {1} GB", v.Vram.ToString("0.0"), v.Total.ToString("0")), Theme.SmallFont, x, y, width + Px(10), Px(18),
-                Theme.Muted, false);
+            string used = T("{0} of {1} GB", v.Vram.ToString("0.0"), v.Total.ToString("0"));
+            DrawLabel(g, used, Theme.SmallFont, x, y, width + Px(10), Px(18), Theme.Muted, false);
+            // In a narrow card it does not fit, and stays in the text of the mouse and in the details.
+            if (v.MemoryTemperature != null
+                && Theme.MeasureWidth(used, Theme.SmallFont) + Theme.MeasureWidth(v.MemoryTemperature.Text, Theme.SmallFont) + Px(10) <= width)
+                DrawTemperature(g, v.MemoryTemperature, x, y, width, Px(18));
             var bar = new Rectangle(x, y + Px(22), width, Px(6));
             Theme.FillRounded(g, bar, Px(3), Theme.Raised);
             bar.Width = (int)(width * Math.Min(1, v.Vram / v.Total));
@@ -346,7 +356,7 @@ namespace NumaDeck
                     v.Cpu >= 0 && v.Cpu < scene.Cpus.Count
                         ? T("\nAttached to {0}", scene.Cpus[v.Cpu].Name)
                         : T("\nThe CPU it is attached to is unknown"),
-                    FormatPercent(v.Load) + (v.Temperature == null ? "" : ", " + v.Temperature.Text),
+                    FormatPercent(v.Load) + DescribeTemperatures(v),
                     v.IsVramConsistent && v.ProgramsVram > 0
                         ? T("\n\nMemory: {0} used by programs and {1} by Windows and the driver", FormatMegabytes(v.ProgramsVram),
                             FormatMegabytes(Math.Max(0, v.Vram * 1024 - v.ProgramsVram)))
