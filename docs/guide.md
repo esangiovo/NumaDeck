@@ -60,7 +60,7 @@ other programs may use it: remove it in the Windows settings, under Apps. Do the
 | Graphics card | All, from Windows. Video memory and hottest point: AMD from its driver, NVIDIA from PawnIO on the models that measure them |
 | Disks | NVMe and SATA. Most USB ones do not say |
 | RAM | All DDR5, and DDR4 and DDR3 with a sensor. Common DDR4 for games has none, so no program can show it |
-| RAM of Xeon E5, Xeon Scalable from the 3rd generation and Core i7 for X99 | Not yet: it is behind the processor, and PawnIO still has no module for it |
+| RAM of Xeon E5, Xeon Scalable from the 3rd generation and Core i7 for X79 and X99 | With CPU-Z installed, every five minutes while the window is open and no game is running. PawnIO has no module for these yet |
 
 **When another program disturbs the game:** if the disk of an open game stays busy and another program is behind a good part of it, the disk
 shows *Contended by* in yellow, and the log says who it is and how fast. It matters most on hard disks and SATA SSDs. You can turn it off in the
@@ -294,5 +294,6 @@ program to the installed one, copy `settings.ini` with NumaDeck closed.
 | `original-power-plan.txt`, `original-gpu-preferences.txt` | What to restore. Exist only while something is changed |
 | `process-lasso-backup.ini` | Copy of the Process Lasso settings, made by versions before 5.9.1 |
 | `cpu-z.txt` | Last CPU-Z report |
+| `cpu-z` | Copy of the CPU-Z you installed, with settings of its own, to read the memory sensors |
 
 `NumaDeck.exe /selftest` writes `selftest.txt` with how the program reads your processors and cards.

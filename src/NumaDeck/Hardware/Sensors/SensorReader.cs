@@ -35,8 +35,8 @@ namespace NumaDeck
             identifier = Registry.GetValue(CpuKey, "Identifier", null) as string ?? "";
         }
 
-        /// <summary>On these Xeon and Core X processors the memory sensors are behind the processor, and no signed module reaches them yet.</summary>
-        public bool HasHiddenRam => Regex.IsMatch(identifier, @"Family 6 Model (45|62|63|79|106|143|207)\b");
+        /// <summary>True if the memory sensors are behind the processor, where no signed module of the driver reaches them yet.</summary>
+        public bool NeedsCpuZ => MemoryControllers.AreIn(identifier);
 
         /// <param name="isEnabled">False if the user turned the reading off.</param>
         /// <param name="memoryKind">Such as "DDR4"; null if unknown.</param>

@@ -8,10 +8,12 @@
   - Video memory and hottest point of the NVIDIA cards that measure them.
   - AMD processors from before Ryzen, such as FX and Phenom II.
   - RAM on motherboards that use a Nuvoton chip to reach the modules.
+  - RAM of more Xeon processors: E5 since the first generation, and Scalable from the 3rd to the 5th. Only on Xeon and Core i7 for X79 and X99, where the driver does not reach the sensors yet, this uses CPU-Z.
+- **CPU-Z from the installer:** an option downloads and installs the official one. It is also in the details of the memory, for those who already have NumaDeck. It stays optional.
 
-### Changed
+### Improved
 
-- The temperature of the RAM no longer depends on CPU-Z. On Xeon E5 and Core i7 for X99 it goes away for now, until the PawnIO driver reaches those sensors.
+- With CPU-Z, the temperature of the RAM is read every five minutes instead of two, to use less of the processor.
 
 ### Em português
 
@@ -19,7 +21,9 @@
   - Memória de vídeo e ponto mais quente das placas NVIDIA que medem isso.
   - Processadores AMD anteriores ao Ryzen, como FX e Phenom II.
   - RAM em placas-mãe que usam um chip Nuvoton para chegar aos pentes.
-- A temperatura da RAM não depende mais do CPU-Z. Em Xeon E5 e Core i7 de X99 ela some por enquanto, até o driver PawnIO alcançar esses sensores.
+  - RAM de mais processadores Xeon: E5 desde a primeira geração, e Scalable da 3ª à 5ª. Só em Xeon e Core i7 de X79 e X99, onde o driver ainda não alcança os sensores, isso usa o CPU-Z.
+- **CPU-Z pelo instalador:** uma opção baixa e instala o oficial. Também está no painel da memória, para quem já tem o NumaDeck. Ele continua opcional.
+- Com o CPU-Z, a temperatura da RAM é lida a cada cinco minutos em vez de dois, para usar menos o processador.
 
 ### Which file to download
 

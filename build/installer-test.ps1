@@ -22,6 +22,9 @@ Assert ((Get-ItemProperty $key).InstallLocation.TrimEnd("\") -eq $folder) "folde
 $test = Start-Process "$folder\NumaDeck.exe" "/selftest" -Wait -PassThru
 Assert ($test.ExitCode -eq 0) "installed program runs"
 Assert (Test-Path $driverKey) "installs the driver of the sensors"
+# Ticked by itself only on some processors, and it depends on winget and on the internet: only told, never a failure.
+$chosen = [bool](Select-String -Path setup.log -Pattern "InstallingCpuZ|winget install" -Quiet)
+Write-Host "CPU-Z: chosen $chosen, installed $(Test-Path "$env:ProgramFiles\CPUID\CPU-Z")"
 $sensors = Get-Content "$folder\selftest.txt" | Where-Object { $_ -like "sensors:*" }
 Write-Host $sensors
 Assert ($sensors -like "sensors: driver installed*") "program finds the driver"
@@ -41,7 +44,7 @@ $command = (Get-ItemProperty $driverKey).UninstallString
 Write-Host "driver: $command"
 $removal = Start-Process ([regex]::Match($command, '^"?([^"]+?\.exe)').Groups[1].Value) "-uninstall -silent" -Wait -PassThru
 Assert ($removal.ExitCode -eq 0 -and -not (Test-Path $driverKey)) "driver can be removed"
-$install = Start-Process $Setup '/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /MERGETASKS="!sensors"' -Wait -PassThru
+$install = Start-Process $Setup '/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /MERGETASKS="!sensors,!cpuz"' -Wait -PassThru
 Assert ($install.ExitCode -eq 0 -and -not (Test-Path $driverKey)) "installs without the driver"
 $test = Start-Process "$folder\NumaDeck.exe" "/selftest" -Wait -PassThru
 Assert ($test.ExitCode -eq 0) "runs without the driver"

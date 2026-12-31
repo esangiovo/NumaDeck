@@ -166,8 +166,7 @@ namespace NumaDeck
                 MaxChannels = max,
                 Speed = speed,
                 HasEmptyChannels = uses < max,
-                // The sensor does not say which processor the module belongs to.
-                Temperature = hardware.Last.Ram.Count == 1 ? hardware.Last.RamTemperature : null
+                Temperature = hardware.Last.HottestModule(cpu)
             };
             v.Line1 = uses > 0 ? FormatChannels(uses, max) + ", " + kind : kind;
             v.Line2 = machine.CurrentTimings != null

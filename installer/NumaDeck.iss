@@ -46,6 +46,10 @@ en.KeepSettings=Keep your NumaDeck settings and logs, for a future installation?
 pt.KeepSettings=Manter os seus ajustes e registros do NumaDeck, para uma instalação futura?
 en.Temperature=Read the temperature of the processor and of the memory (installs the PawnIO driver)
 pt.Temperature=Ler a temperatura do processador e da memória (instala o driver PawnIO)
+en.CpuZ=Install CPU-Z, by CPUID, which reads the timings of the memory and, on Xeon processors, its temperature (accepts its license)
+pt.CpuZ=Instalar o CPU-Z, da CPUID, que lê os timings da memória e, em processadores Xeon, a temperatura dela (aceita a licença dele)
+en.InstallingCpuZ=Downloading and installing CPU-Z...
+pt.InstallingCpuZ=Baixando e instalando o CPU-Z...
 en.Sensors=Sensors:
 pt.Sensors=Sensores:
 en.InstallingDriver=Installing the PawnIO driver...
@@ -56,6 +60,9 @@ pt.DriverStays=O driver PawnIO continua instalado, porque outros programas podem
 [Tasks]
 ; Not offered to who already has the driver.
 Name: "sensors"; Description: "{cm:Temperature}"; GroupDescription: "{cm:Sensors}"; Check: not HasDriver
+; Downloaded by Windows itself (winget). Already ticked where only it reads the temperature of the memory.
+Name: "cpuz"; Description: "{cm:CpuZ}"; GroupDescription: "{cm:Sensors}"; Check: not HasCpuZ and HidesRam
+Name: "cpuzoptional"; Description: "{cm:CpuZ}"; GroupDescription: "{cm:Sensors}"; Check: not HasCpuZ and not HidesRam; Flags: unchecked
 Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:AdditionalIcons}"; Flags: unchecked
 
 [Files]
@@ -71,17 +78,16 @@ Name: "{autodesktop}\{#Name}"; Filename: "{app}\NumaDeck.exe"; Comment: "{cm:Des
 
 [Run]
 Filename: "{tmp}\PawnIO_setup.exe"; Parameters: "-install -silent"; StatusMsg: "{cm:InstallingDriver}"; Flags: runhidden waituntilterminated; Tasks: sensors
+; If it fails, for lack of internet or of winget, NumaDeck still offers it in the details of the memory.
+Filename: "{cmd}"; Parameters: "/C winget install --id CPUID.CPU-Z -e --silent --disable-interactivity --accept-package-agreements --accept-source-agreements"; StatusMsg: "{cm:InstallingCpuZ}"; Flags: runhidden waituntilterminated; Tasks: cpuz cpuzoptional
 Filename: "{app}\NumaDeck.exe"; Description: "{cm:LaunchProgram,{#Name}}"; Flags: nowait postinstall skipifsilent runascurrentuser
 
 [UninstallRun]
 ; The task that opens the program with Windows, if the user turned it on.
 Filename: "{sys}\schtasks.exe"; Parameters: "/Delete /F /TN NumaDeck"; Flags: runhidden; RunOnceId: "StartupTask"
 
-[InstallDelete]
-; Copy of CPU-Z that version 5.12.1 used.
-Type: filesandordirs; Name: "{app}\cpu-z"
-
 [UninstallDelete]
+; Copy of CPU-Z that reads the memory sensors.
 Type: filesandordirs; Name: "{app}\cpu-z"
 ; Left behind by automatic updates.
 Type: files; Name: "{app}\NumaDeck.exe.old"
@@ -92,6 +98,23 @@ function HasDriver: Boolean;
 begin
   Result := RegKeyExists(HKLM64, 'SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\PawnIO')
     or RegKeyExists(HKLM32, 'SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\PawnIO');
+end;
+
+function HasCpuZ: Boolean;
+begin
+  Result := DirExists(ExpandConstant('{autopf64}\CPUID\CPU-Z')) or DirExists(ExpandConstant('{autopf32}\CPUID\CPU-Z'));
+end;
+
+// The same processors as MemoryControllers.cs.
+function HidesRam: Boolean;
+var
+  Identifier: String;
+begin
+  Result := RegQueryStringValue(HKLM, 'HARDWARE\DESCRIPTION\System\CentralProcessor\0', 'Identifier', Identifier)
+    and (Pos('Family 6 ', Identifier) > 0)
+    and ((Pos('Model 45 ', Identifier) > 0) or (Pos('Model 62 ', Identifier) > 0) or (Pos('Model 63 ', Identifier) > 0)
+      or (Pos('Model 79 ', Identifier) > 0) or (Pos('Model 106 ', Identifier) > 0) or (Pos('Model 143 ', Identifier) > 0)
+      or (Pos('Model 207 ', Identifier) > 0));
 end;
 
 procedure DeleteData;

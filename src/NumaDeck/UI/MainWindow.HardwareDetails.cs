@@ -59,6 +59,19 @@ namespace NumaDeck
                         machine.IsReading = true;
                         ShowMemory(v, false);
                     }));
+                else
+                    bt.Add(new FlatButton(T("Install CPU-Z"), (s, e) =>
+                    {
+                        if (machine.IsReading)
+                            return;
+                        machine.IsReading = true;
+                        RunInBackground(() =>
+                        {
+                            machine.InstallCpuZ();
+                            OnTimingsRead();
+                        });
+                        ShowMemory(v, false);
+                    }));
                 bt.Add(new FlatButton(T("Copy everything"), (s, e) => CopyToClipboard()));
                 drawer.SetActions(bt.ToArray());
             }
@@ -68,7 +81,7 @@ namespace NumaDeck
             int uses = MachineInfo.CountChannels(l, true), max = MachineInfo.CountChannels(l, false), speed = MachineInfo.CurrentSpeed(l),
                 ratedSpeed = MachineInfo.RatedSpeed(l);
             string kind = ch.Count > 0 ? ch[0].Kind : "";
-            AddMemoryInUse(ch, has, o, uses, max, speed, kind);
+            AddMemoryInUse(cpu, ch, has, o, uses, max, speed, kind);
             AddMemoryRatings(ch, o, speed, ratedSpeed, kind);
             o.Heading(T("Modules"), T("{0} of {1} slots", ch.Count, l.Count));
             foreach (var p in l)
@@ -81,17 +94,14 @@ namespace NumaDeck
             drawer.SetItems(o, isNew);
         }
 
-        private void AddMemoryInUse(List<MemoryModule> ch, bool has, DetailsList o, int uses, int max, int speed, string kind)
+        private void AddMemoryInUse(int cpu, List<MemoryModule> ch, bool has, DetailsList o, int uses, int max, int speed,
+            string kind)
         {
             o.Heading(T("In use now"));
             if (uses > 0)
                 o.Pair(T("Channels"), T("{0} of {1}", uses, max), uses < max ? Theme.Amber : Theme.Text);
             o.Pair(T("Speed|frequency"), speed > 0 ? T("{0}-{1} ({2} MT/s, {3} MHz clock)", kind, speed, speed, speed / 2) : null);
-            var temperature = hardware.Last.RamTemperature;
-            o.Pair(hardware.Last.Ram.Count > 1 ? T("Hottest module of the PC") : T("Hottest module"),
-                temperature == null && SensorsAreOn && hardware.HasHiddenRam ? T("The driver does not reach it on this processor yet")
-                    : SensorText(temperature),
-                temperature != null && temperature.IsHigh ? Theme.Amber : Theme.Text);
+            AddModuleTemperatures(o, cpu);
             o.Pair(T("Timings"), machine.CurrentTimings == null ? null : machine.CurrentTimings + " (CL-tRCD-tRP-tRAS)");
             o.Pair(T("Command rate"), machine.CommandLine);
             if (uses > 0 && speed > 0)

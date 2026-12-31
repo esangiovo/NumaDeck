@@ -1,4 +1,5 @@
 using System;
+using System.Text;
 using Xunit;
 
 namespace NumaDeck.Tests
@@ -39,6 +40,41 @@ namespace NumaDeck.Tests
         [InlineData(0x02B8, true, 43.5)]
         public void ReadsAMemoryModule(int word, bool isDdr5, double celsius)
             => Assert.Equal(celsius, RamTemperatures.Decode(word, isDdr5).Celsius);
+
+        /// <summary>A device in the format of a CPU-Z report, with some registers filled.</summary>
+        private static string Device(int bus, int id, int family, params int[] offsetsAndValues)
+        {
+            var registers = new byte[512];
+            registers[0] = 0x86;
+            registers[1] = 0x80;
+            registers[2] = (byte)id;
+            registers[3] = (byte)family;
+            for (int i = 0; i < offsetsAndValues.Length; i += 2)
+                registers[offsetsAndValues[i]] = (byte)offsetsAndValues[i + 1];
+            var text = new StringBuilder("Description\t\t\tSystem Device\r\nLocation\t\t\tbus " + bus + " (0x7F), device 20 (0x14), function 0 (0x00)\r\n"
+                + "PCI registers\t\r\n\t\t00 01 02 03 04 05 06 07 08 09 0A 0B 0C 0D 0E 0F \r\n");
+            for (int row = 0; row < 512; row += 16)
+                text.Append("\t").Append(row.ToString("X2")).Append("\t").Append(BitConverter.ToString(registers, row, 16).Replace('-', ' ')).Append(" \r\n");
+            return text.Append("\r\n").ToString();
+        }
+
+        [Fact]
+        public void ReadsTheModulesOfEachProcessorFromCpuZ()
+        {
+            // Two processors; the second slot of each channel is empty and keeps the 85 degrees it starts with.
+            string report = Device(255, 0xB0, 0x6F, 0x150, 43, 0x154, 85) + Device(255, 0xAA, 0x6F, 0x81, 0x50) + Device(127, 0xAA, 0x6F, 0x81, 0x50)
+                + Device(127, 0xB0, 0x6F, 0x150, 41, 0x154, 85) + Device(127, 0xD1, 0x6F, 0x150, 39) + Device(127, 0x6B, 0x6F, 0x81, 0x50);
+            var found = MemoryControllers.Parse(report);
+            Assert.Equal(2, found.Count);
+            Assert.Equal("41 °C, 39 °C", string.Join(", ", found[0].ConvertAll(x => x.Text).ToArray()));
+            Assert.Equal("43 °C", string.Join(", ", found[1].ConvertAll(x => x.Text).ToArray()));
+            // Another generation, where the power unit has one byte for each channel and the last two are empty.
+            var older = MemoryControllers.Parse(Device(63, 0xC0, 0x0E, 0x60, 38, 0x61, 37));
+            Assert.Equal("38 °C, 37 °C", string.Join(", ", Assert.Single(older).ConvertAll(x => x.Text).ToArray()));
+            Assert.Empty(MemoryControllers.Parse("CPU-Z TXT Report"));
+            Assert.True(MemoryControllers.AreIn("Intel64 Family 6 Model 79 Stepping 1"));
+            Assert.False(MemoryControllers.AreIn("Intel64 Family 6 Model 158 Stepping 10"));
+        }
 
         [Fact]
         public void IgnoresAModuleBelowZero() => Assert.Null(RamTemperatures.Decode(0x1F00, true));

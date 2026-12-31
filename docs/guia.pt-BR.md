@@ -61,7 +61,7 @@ outros programas podem usá-lo: remova nas configurações do Windows, em Aplica
 | Placa de vídeo | Todas, pelo Windows. Memória de vídeo e ponto mais quente: AMD pelo driver dela, NVIDIA pelo PawnIO nos modelos que medem |
 | Discos | NVMe e SATA. A maioria dos USB não informa |
 | RAM | Todos os DDR5, e DDR4 e DDR3 com sensor. O DDR4 comum de jogos não tem, então nenhum programa consegue mostrar |
-| RAM de Xeon E5, Xeon Scalable a partir da 3ª geração e Core i7 de X99 | Ainda não: fica atrás do processador, e o PawnIO ainda não tem um módulo para isso |
+| RAM de Xeon E5, Xeon Scalable a partir da 3ª geração e Core i7 de X79 e X99 | Com o CPU-Z instalado, a cada cinco minutos com a janela aberta e nenhum jogo rodando. O PawnIO ainda não tem um módulo para eles |
 
 **Quando outro programa atrapalha o jogo:** se o disco de um jogo aberto fica ocupado e outro programa responde por boa parte disso, o disco mostra
 *Disputa com* em amarelo, e o registro diz quem é e a que velocidade. Pesa mais em HDs e SSDs SATA. Dá para desligar nos ajustes.
@@ -299,5 +299,6 @@ instalado, copie o `settings.ini` com o NumaDeck fechado.
 | `original-power-plan.txt`, `original-gpu-preferences.txt` | O que devolver depois. Só existem enquanto algo está alterado |
 | `process-lasso-backup.ini` | Cópia das configurações do Process Lasso, feita por versões antes da 5.9.1 |
 | `cpu-z.txt` | Último relatório do CPU-Z |
+| `cpu-z` | Cópia do CPU-Z que você instalou, com ajustes próprios, para ler os sensores da memória |
 
 `NumaDeck.exe /selftest` grava o `selftest.txt` com o que o programa leu dos seus processadores e placas.
