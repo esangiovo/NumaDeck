@@ -68,7 +68,7 @@ namespace NumaDeck.Tests
             Assert.Equal(2, found.Count);
             Assert.Equal("41 °C, 39 °C", string.Join(", ", found[0].ConvertAll(x => x.Text).ToArray()));
             Assert.Equal("43 °C", string.Join(", ", found[1].ConvertAll(x => x.Text).ToArray()));
-            Assert.Equal(0, MemoryControllers.Parse("CPU-Z TXT Report").Count);
+            Assert.Empty(MemoryControllers.Parse("CPU-Z TXT Report"));
             Assert.True(MemoryControllers.AreIn("Intel64 Family 6 Model 79 Stepping 1"));
             Assert.False(MemoryControllers.AreIn("Intel64 Family 6 Model 158 Stepping 10"));
         }
