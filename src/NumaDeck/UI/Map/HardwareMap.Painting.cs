@@ -511,8 +511,7 @@ namespace NumaDeck
                 return;
             }
 
-            e.Graphics.InterpolationMode = InterpolationMode.NearestNeighbor;
-            e.Graphics.DrawImage(frame.Image, e.ClipRectangle.X, e.ClipRectangle.Y, e.ClipRectangle, GraphicsUnit.Pixel);
+            frame.Paint(e.Graphics, e.ClipRectangle);
             if (flow != null)
                 flow.Paint(e.Graphics);
         }

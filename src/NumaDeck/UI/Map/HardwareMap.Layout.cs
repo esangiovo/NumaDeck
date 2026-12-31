@@ -18,11 +18,11 @@ namespace NumaDeck
             {
                 if (frame != null)
                     frame.Dispose();
-                frame = new PixelSurface(Width, Height);
+                frame = new DrawingSurface(Width, Height);
             }
 
             var clock = Stopwatch.StartNew();
-            using (var g = Graphics.FromImage(frame.Image))
+            using (var g = frame.CreateGraphics())
             {
                 g.Clear(Theme.Background);
                 g.SmoothingMode = SmoothingMode.AntiAlias;

@@ -56,7 +56,7 @@ namespace NumaDeck.Tests
             {
                 try
                 {
-                    using (var map = new HardwareMap { Size = new Size(2900, 1200) })
+                    using (var map = new HardwareMap(true) { Size = new Size(2900, 1200) })
                     {
                         for (int i = 0; i < 6; i++)
                         {

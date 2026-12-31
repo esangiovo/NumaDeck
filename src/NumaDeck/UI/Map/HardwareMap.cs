@@ -49,7 +49,7 @@ namespace NumaDeck
         }
 
         private Scene scene = new Scene();
-        private PixelSurface frame;
+        private DrawingSurface frame;
         private readonly List<Ribbon> ribbons = new List<Ribbon>();
         private readonly List<MapRow> rows = new List<MapRow>();
         private readonly List<KeyValuePair<Rectangle, string>> tipZones = new List<KeyValuePair<Rectangle, string>>();
@@ -87,11 +87,28 @@ namespace NumaDeck
         private readonly List<KeyValuePair<Rectangle, string>> hotspots = new List<KeyValuePair<Rectangle, string>>();
         private bool overHotspot; // Hotspots: RAM and cards, which also open details.
 
-        public HardwareMap()
+        public HardwareMap() : this(AnimationsAreOn())
+        {
+        }
+
+        /// <param name="isAnimated">Light running along the ribbons.</param>
+        internal HardwareMap(bool isAnimated)
         {
             SetStyle(ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer | ControlStyles.UserPaint | ControlStyles.ResizeRedraw,
                 true);
             BackColor = Theme.Background;
+            if (isAnimated)
+            {
+                flow = new FlowRenderer();
+                runningTimer.Tick += (s, e) => UpdateRunning();
+                runningTimer.Start();
+            }
+
+            tip = new DarkToolTip(this);
+        }
+
+        private static bool AnimationsAreOn()
+        {
             int v = 1;
             try
             {
@@ -102,14 +119,7 @@ namespace NumaDeck
                 Suppressed.Note(ignored);
             }
 
-            if (v != 0)
-            {
-                flow = new FlowRenderer();
-                runningTimer.Tick += (s, e) => UpdateRunning();
-                runningTimer.Start();
-            }
-
-            tip = new DarkToolTip(this);
+            return v != 0;
         }
 
         protected override void Dispose(bool d)

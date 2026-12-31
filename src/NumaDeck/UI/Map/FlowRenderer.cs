@@ -46,7 +46,7 @@ namespace NumaDeck
 
         /// <summary>Replaces the drawing and the streams, without breaking the movement.</summary>
         /// <param name="create">Makes the stream of each ribbon; receives a way to find its movement by key and speed.</param>
-        public void Update(PixelSurface drawing, Rectangle area, Func<Func<string, double, FlowStream.Motion>, List<FlowStream>> create)
+        public void Update(DrawingSurface drawing, Rectangle area, Func<Func<string, double, FlowStream.Motion>, List<FlowStream>> create)
         {
             var used = new Dictionary<string, FlowStream.Motion>();
             // Only this thread changes the list of movements; the other one only moves them.
