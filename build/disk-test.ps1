@@ -33,9 +33,13 @@ $file.Close()
     foreach ($line in $lines) {
         if ($line -match "^d \d+ $($writer.Id) \d+ (\d+)") { $written += [long]$Matches[1] }
     }
-    if ($written -lt $least) { throw "Only $written bytes were attributed to the process that wrote the file" }
     if (-not ($lines -match "^n ")) { throw "The cores were not measured" }
+    return $written -ge $least
 }
 
-Test-Writer "Direct writes" $true
-Test-Writer "Late writes" $false
+# With a very slow disk the writer may be stuck in one write for the whole measurement, so each case has a few chances.
+foreach ($case in @(@("Direct writes", $true), @("Late writes", $false))) {
+    $isFine = $false
+    for ($attempt = 1; $attempt -le 3 -and -not $isFine; $attempt++) { $isFine = Test-Writer $case[0] $case[1] }
+    if (-not $isFine) { throw "$($case[0]): the measurement did not say who wrote the file" }
+}
