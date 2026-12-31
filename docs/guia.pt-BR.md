@@ -202,7 +202,7 @@ Até você responder, os das lojas já são tratados como jogos. Nenhum arquivo 
 
 - **Iniciar com o Windows** e **procurar versão nova ao abrir.**
 - **Idioma:** igual ao Windows, português ou inglês. Muda na próxima vez que o programa abrir.
-- **Ler a temperatura do processador e da RAM:** precisa do driver PawnIO, veja [O mapa](#o-mapa).
+- **Ler a temperatura do processador e da RAM:** precisa do driver PawnIO, veja [Mapa](#mapa).
 - **Medir sozinho, 1 s a cada 10, com esta janela na frente:** mantém o mapa mostrando onde cada programa roda de verdade.
 - **Ler os timings com o CPU-Z quando o PC liga:** só se o CPU-Z estiver no PC.
 

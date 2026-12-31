@@ -200,7 +200,7 @@ Until you answer, the ones from the stores are already treated as games. No file
 
 - **Start with Windows** and **look for a new version when opening.**
 - **Language:** same as Windows, Portuguese or English. It changes the next time the program opens.
-- **Read the temperature of the processor and RAM:** needs the PawnIO driver, see [The map](#the-map).
+- **Read the temperature of the processor and RAM:** needs the PawnIO driver, see [Map](#map).
 - **Measure 1 s in every 10 while this window is in front:** keeps the map showing where each program really runs.
 - **Read the timings with CPU-Z when the PC starts:** only if CPU-Z is on the PC.
 

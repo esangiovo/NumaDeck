@@ -57,6 +57,10 @@ if (-not $script:menu.Height) { throw "Menu not found" }
 
 $names = "map", "processes", "memory", "disk", "rules", "log", "settings", "about"
 for ($i = 0; $i -lt $names.Count; $i++) { OpenPage $i $names[$i] }
+OpenPage 6 "settings"
+ClickButton "Games"
+Start-Sleep 2
+Save "settings-games"
 OpenPage 3 "disk"
 ClickButton "Analyze C:"
 Start-Sleep 20
@@ -64,7 +68,10 @@ $App.Refresh()
 Write-Host "20 s reading C:, $([math]::Round($App.TotalProcessorTime.TotalSeconds, 1)) s of CPU since it opened"
 Save "disk-reading"
 ClickButton "Cancel"
-Start-Sleep 3
+# It stops between two files, and this machine can take long to answer about one.
+for ($i = 0; $i -lt 60 -and (FindButton "Cancel"); $i++) { Start-Sleep 1 }
+if (FindButton "Cancel") { throw "The reading did not stop" }
+Write-Host "Stopped after $i s"
 Save "disk-canceled"
 
 # The build machine takes many minutes to read C:, so the complete reading uses D:, the second card on the left.
