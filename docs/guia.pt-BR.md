@@ -198,24 +198,33 @@ Até você responder, os das lojas já são tratados como jogos. Nenhum arquivo 
 
 ![Ajustes](images/settings.png)
 
-**Onde ficam os jogos**
+**Geral**
 
-- **Placa de vídeo dos jogos:** os jogos vão para o processador em que ela está ligada.
+- **Iniciar com o Windows** e **procurar versão nova ao abrir.**
+- **Idioma:** igual ao Windows, português ou inglês. Muda na próxima vez que o programa abrir.
+- **Ler a temperatura do processador e da RAM:** precisa do driver PawnIO, veja [O mapa](#o-mapa).
+- **Medir sozinho, 1 s a cada 10, com esta janela na frente:** mantém o mapa mostrando onde cada programa roda de verdade.
+- **Ler os timings com o CPU-Z quando o PC liga:** só se o CPU-Z estiver no PC.
+
+**Jogos**
+
+- **Placa de vídeo dos jogos:** com dois processadores, os jogos vão para aquele em que ela está ligada.
 - **Placa de vídeo do Windows e dos aplicativos:** só com duas ou mais placas diferentes. Usa a mesma preferência de *Configurações > Tela > Elementos
   gráficos* e vale na próxima vez que cada programa abrir.
-- **Processador dos jogos:** seguir a placa, ou sempre o mesmo.
-- **Núcleos usados:** todos, só a primeira thread de cada núcleo (*físicos*) ou só a segunda (*lógicos*). Alguns jogos rodam melhor sem dividir o
-  núcleo; teste com os seus.
 - **Plano de energia durante os jogos:** o automático escolhe um de alto desempenho. O anterior volta cerca de 20 segundos depois que o jogo fecha.
-
-**Funcionamento**
-
-- **Limitar o resto só enquanto houver jogo aberto:** fora dos jogos, os aplicativos usam os dois processadores.
 - **Procurar os jogos instalados neste PC:** veja [Jogos](#jogos).
 - **Reconhecer os outros jogos pela tela cheia:** para os que nenhuma loja lista. Depois de uns 10 segundos na frente, ocupando a tela e usando a
   placa de vídeo, o programa é tratado como jogo, e você confirma quando terminar de jogar.
 - **Com a janela fechada, avisar quando um jogo abrir:** um aviso perto do relógio diz em qual processador o jogo está, ou que ele não pôde ser
   movido.
+- **Avisar quando outro programa ocupar o disco do jogo.**
+
+**Dois processadores:** só aparece em um PC que tenha dois.
+
+- **Processador dos jogos:** seguir a placa, ou sempre o mesmo.
+- **Núcleos usados:** todos, só a primeira thread de cada núcleo (*físicos*) ou só a segunda (*lógicos*). Alguns jogos rodam melhor sem dividir o
+  núcleo; teste com os seus.
+- **Limitar o resto só enquanto houver jogo aberto:** fora dos jogos, os aplicativos usam os dois processadores.
 - **Manter o dwm.exe na CPU da placa:** é o processo do Windows que monta a imagem da tela.
 
 **Listas:** jogos, pastas de jogos e programas que nunca são tratados como jogo. A última vence as outras duas. *Procurar jogos* busca na
@@ -223,8 +232,6 @@ hora.
 
 **Outros programas que prendem processadores:** se um deles, como o Process Lasso, tiver regras para os mesmos jogos, os dois disputariam. O NumaDeck
 percebe, para de corrigir esse programa e anota no registro. Deixe as regras em só um deles.
-
-**Idioma:** igual ao Windows, português ou inglês. Muda na próxima vez que o programa abrir.
 
 ## Sobre
 

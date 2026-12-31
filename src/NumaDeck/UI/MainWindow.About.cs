@@ -39,17 +39,17 @@ namespace NumaDeck
             t.Controls.Add(aboutPage);
         }
 
-        private void AddLanguageSection(Control page, Func<string, Label> title, Func<string, Label> subtitle, int width)
+        private void AddLanguageAndUpdates(SettingsGroup group)
         {
-            languageCombo = AddCombo(width);
+            languageCombo = AddCombo();
             languageCombo.Items.Add(T("Same as Windows"));
             languageCombo.Items.Add("Português (Brasil)");
             languageCombo.Items.Add("English");
             updatesToggle = AddToggle(T("Look for a new version when opening"), engine.Config.CheckUpdates);
             updatesToggle.Enabled = AppInfo.HasRepository;
-            languageNote = subtitle("");
-            page.Controls.AddRange(new Control[] { title(T("Language and updates")), subtitle(T("Language")), languageCombo, languageNote,
-                updatesToggle });
+            group.Controls.Add(updatesToggle);
+            group.AddChoice(T("Language"), languageCombo);
+            languageNote = group.AddNote();
             languageCombo.SelectedIndexChanged += (s, e) =>
             {
                 if (isBuilding || languageCombo.SelectedIndex < 0)

@@ -45,6 +45,7 @@ namespace NumaDeck
         private int logVersion = -1;
         private int sortColumn;
         private bool sortDescending;
+        private SettingsPage settingsPage;
         private DropDown gamesGpuCombo, appsGpuCombo, cpuCombo, powerCombo, gameCoresCombo, appCoresCombo;
         private List<PowerPlan> powerPlans = new List<PowerPlan>();
         private Label gpuInfoLabel, ramInfoLabel;

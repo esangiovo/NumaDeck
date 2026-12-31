@@ -196,32 +196,39 @@ Until you answer, the ones from the stores are already treated as games. No file
 
 ![Settings](images/settings.png)
 
-**Where games run**
+**General**
 
-- **Graphics card for games:** games go to the processor this card is attached to.
+- **Start with Windows** and **look for a new version when opening.**
+- **Language:** same as Windows, Portuguese or English. It changes the next time the program opens.
+- **Read the temperature of the processor and RAM:** needs the PawnIO driver, see [The map](#the-map).
+- **Measure 1 s in every 10 while this window is in front:** keeps the map showing where each program really runs.
+- **Read the timings with CPU-Z when the PC starts:** only if CPU-Z is on the PC.
+
+**Games**
+
+- **Graphics card for games:** with two processors, games go to the one this card is attached to.
 - **Graphics card for Windows and apps:** only with two or more different cards. It uses the same preference as *Settings > Display > Graphics* and applies
   the next time each program opens.
-- **Processor for games:** follow the card, or always the same one.
-- **Cores used:** all, only the first thread of each core (*physical*) or only the second (*logical*). Some games run better without sharing cores;
-  test with yours.
 - **Power plan during games:** automatic picks a high performance plan. The previous one comes back about 20 seconds after the game closes.
-
-**Behavior**
-
-- **Limit everything else only while a game is open:** outside games, apps use both processors.
 - **Look for the games installed on this PC:** see [Games](#games).
 - **Recognize the other games by full screen:** for those that no store lists. After about 10 seconds in front, filling the screen and using the
   graphics card, a program is treated as a game, and you confirm it when you finish playing.
 - **With the window closed, tell when a game opens:** a notice next to the clock says which processor the game is on, or that it could not be
   moved.
+- **Warn when another program slows the game's disk.**
+
+**Two processors:** only appears on a PC that has them.
+
+- **Processor for games:** follow the card, or always the same one.
+- **Cores used:** all, only the first thread of each core (*physical*) or only the second (*logical*). Some games run better without sharing cores;
+  test with yours.
+- **Limit everything else only while a game is open:** outside games, apps use both processors.
 - **Keep dwm.exe on the card's CPU:** it is the Windows process that composes the screen image.
 
 **Lists:** games, game folders and programs never treated as games. The last one beats the other two. *Find games* searches right away.
 
 **Other programs that pin processors:** if one of them, such as Process Lasso, has rules for the same games, the two would fight. NumaDeck notices,
 stops correcting that program and writes it in the log. Leave the rules in only one of them.
-
-**Language:** same as Windows, Portuguese or English. It changes the next time the program opens.
 
 ## About
 

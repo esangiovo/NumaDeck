@@ -15,7 +15,7 @@ namespace NumaDeck
 
         private List<StatusItem> items = new List<StatusItem>();
         private int hover = -1;
-        public event Action<int> Navigate = delegate
+        public event Action<StatusItem> Navigate = delegate
         {
         };
         private readonly DarkToolTip tip;
@@ -90,7 +90,7 @@ namespace NumaDeck
         protected override void OnMouseClick(MouseEventArgs e)
         {
             if (hover >= 0 && hover < items.Count && items[hover].TargetTab > 0)
-                Navigate(items[hover].TargetTab);
+                Navigate(items[hover]);
             base.OnMouseClick(e);
         }
 

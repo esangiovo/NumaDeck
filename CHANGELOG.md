@@ -9,12 +9,17 @@
 - **RAM** only appears when the modules have a sensor and the motherboard gives access to it.
 - **Graphics card:** video memory, hottest point and fan too, on AMD cards. On other brands only the temperature of the chip is shown.
 
+### Improved
+
+- **Settings in three parts:** general, games and two processors. The last one only appears on PCs that have them.
+
 ### Em português
 
 - **Temperaturas no mapa:** processadores, RAM, placa de vídeo e discos, em amarelo quando esquentam demais.
 - **Processador e RAM** precisam do PawnIO, um driver gratuito e assinado que outros programas de monitoramento também usam. O instalador oferece, e você pode deixar de fora. Se você atualiza por dentro do NumaDeck ou usa o programa portátil, clique em um processador no mapa e escolha *Ativar temperatura*. Todo o resto funciona sem ele.
 - **RAM** só aparece quando os pentes têm sensor e a placa-mãe dá acesso a ele.
 - **Placa de vídeo:** também memória de vídeo, ponto mais quente e ventoinha, nas placas AMD. Em outras marcas aparece só a temperatura do chip.
+- **Ajustes em três partes:** geral, jogos e dois processadores. A última só aparece em PCs que têm dois.
 
 ### Which file to download
 

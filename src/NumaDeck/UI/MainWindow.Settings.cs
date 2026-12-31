@@ -16,114 +16,103 @@ namespace NumaDeck
 
         private void BuildSettingsPage(Panel t)
         {
-            var left = new FlowLayoutPanel
-            {
-                FlowDirection = FlowDirection.TopDown,
-                WrapContents = false,
-                BackColor = Theme.Panel,
-                Padding = new Padding(Px(20), Px(14), Px(12), Px(10)),
-                AutoScroll = true
-            };
-            var right = new Panel
-            {
-                BackColor = Theme.Panel
-            };
-            t.Controls.Add(left);
-            t.Controls.Add(right);
-            int L = Px(400);
-            Func<string, Label> title = s =>
-            {
-                var l = AddLabel(Theme.MediumFont, Theme.Text);
-                l.Text = s;
-                l.Size = new Size(L, Px(34));
-                l.Margin = new Padding(0, Px(6), 0, 0);
-                return l;
-            };
-            Func<string, Label> subtitle = s =>
-            {
-                var l = AddLabel(Theme.SmallFont, Theme.Muted);
-                l.Text = s;
-                l.Size = new Size(L, Px(22));
-                l.Margin = new Padding(0, Px(4), 0, 0);
-                return l;
-            };
-            BuildGamesSection(left, L, title, subtitle);
-            BuildBehaviorSection(left, title);
-            AddLanguageSection(left, title, subtitle, L);
-            BuildGameLists(right, title);
-            t.Resize += (s, e) =>
-            {
-                int w = Px(464);
-                left.SetBounds(0, Px(4), w, t.Height - Px(4));
-                right.SetBounds(w + Px(16), Px(4), Math.Max(Px(200), t.Width - w - Px(16)), t.Height - Px(4));
-            };
+            settingsPage = new SettingsPage { Dock = DockStyle.Fill };
+            t.Controls.Add(settingsPage);
+            // All of them exist on any PC, so that the rest does not need to ask which ones are on the screen.
+            cpuCombo = AddCombo();
+            gameCoresCombo = AddCombo();
+            appCoresCombo = AddCombo();
+            onlyGamingToggle = AddToggle(T("Limit everything else only while a game is open"), engine.Config.OnlyWhileGaming);
+            dwmToggle = AddToggle(T("Keep dwm.exe (Windows desktop) on the card's CPU"), engine.Config.KeepDwmNearGpu);
+
+            settingsPage.Add(SettingsTab.General, T("General"), BuildGeneralSettings());
+            settingsPage.Add(SettingsTab.Games, T("Games"), BuildGameSettings());
+            if (engine.CanSplit)
+                settingsPage.Add(SettingsTab.TwoProcessors, T("Two processors"), BuildTwoProcessorSettings());
             ListenToCombos();
             ListenToToggles();
         }
 
-        private void BuildGamesSection(FlowLayoutPanel left, int L, Func<string, Label> title, Func<string, Label> subtitle)
+        private Control BuildGeneralSettings()
         {
-            gamesGpuCombo = AddCombo(L);
-            appsGpuCombo = AddCombo(L);
-            cpuCombo = AddCombo(L);
-            gpuInfoLabel = AddLabel(Theme.SmallFont, Theme.Muted);
-            gpuInfoLabel.AutoEllipsis = false;
-            gpuInfoLabel.TextAlign = ContentAlignment.TopLeft;
-            gpuInfoLabel.Size = new Size(L, Px(36));
-            gpuInfoLabel.Margin = new Padding(0, Px(6), 0, 0);
-            ramInfoLabel = AddLabel(Theme.SmallFont, Theme.Muted);
-            ramInfoLabel.AutoEllipsis = false;
-            ramInfoLabel.TextAlign = ContentAlignment.TopLeft;
-            ramInfoLabel.Size = new Size(L, Px(38));
-            ramInfoLabel.Margin = new Padding(0, Px(2), 0, 0);
-            left.Controls.Add(title(T("Where games run")));
-            left.Controls.Add(subtitle(T("Graphics card for games")));
-            left.Controls.Add(gamesGpuCombo);
-            if (engine.Gpus.Count > 1)
-            {
-                left.Controls.Add(subtitle(T("Graphics card for Windows and apps (applies the next time each one opens)")));
-                left.Controls.Add(appsGpuCombo);
-            }
-
-            left.Controls.Add(subtitle(T("Processor for games")));
-            left.Controls.Add(cpuCombo);
-            left.Controls.Add(gpuInfoLabel);
-            left.Controls.Add(ramInfoLabel);
-            gameCoresCombo = AddCombo(L);
-            appCoresCombo = AddCombo(L);
-            if (engine.Cpu.HasSmt && engine.CanSplit)
-            {
-                left.Controls.Add(subtitle(T("Cores used by games")));
-                left.Controls.Add(gameCoresCombo);
-                left.Controls.Add(subtitle(T("Cores used by Windows and apps")));
-                left.Controls.Add(appCoresCombo);
-            }
-
-            powerCombo = AddCombo(L);
-            left.Controls.Add(subtitle(T("Power plan during games")));
-            left.Controls.Add(powerCombo);
-        }
-
-        private void BuildBehaviorSection(FlowLayoutPanel left, Func<string, Label> title)
-        {
-            left.Controls.Add(title(T("Behavior")));
+            var program = new SettingsGroup(T("Program"));
             startupToggle = AddToggle(T("Start with Windows"), startupEnabled);
-            onlyGamingToggle = AddToggle(T("Limit everything else only while a game is open"), engine.Config.OnlyWhileGaming);
-            fullscreenToggle = AddToggle(T("Recognize the other games by full screen"), engine.Config.DetectFullscreen);
-            librariesToggle = AddToggle(T("Look for the games installed on this PC"), engine.Config.DetectLibraries);
-            dwmToggle = AddToggle(T("Keep dwm.exe (Windows desktop) on the card's CPU"), engine.Config.KeepDwmNearGpu);
-            autoMeasureToggle = AddToggle(T("Measure 1 s in every 10 while this window is in front"),
-                engine.Config.AutoMeasure);
-            left.Controls.AddRange(new Control[] { startupToggle, onlyGamingToggle, librariesToggle, fullscreenToggle,
-                gameStartToggle = AddToggle(T("With the window closed, tell when a game opens"), engine.Config.NotifyGameStart), dwmToggle,
-                autoMeasureToggle,
-                timingsToggle = AddToggle(T("Read the timings with CPU-Z when the PC starts"), engine.Config.AutoReadTimings),
-                diskWatchToggle = AddToggle(T("Warn when another program slows the game's disk"), engine.Config.WatchGameDisk),
-                sensorsToggle = AddToggle(T("Read the temperature of the processor and RAM"), SensorsAreOn) });
+            program.Controls.Add(startupToggle);
+            AddLanguageAndUpdates(program);
+
+            var readings = new SettingsGroup(T("Readings"));
+            sensorsToggle = AddToggle(T("Read the temperature of the processor and RAM"), SensorsAreOn);
+            autoMeasureToggle = AddToggle(T("Measure 1 s in every 10 while this window is in front"), engine.Config.AutoMeasure);
+            timingsToggle = AddToggle(T("Read the timings with CPU-Z when the PC starts"), engine.Config.AutoReadTimings);
+            readings.Controls.AddRange(new Control[] { sensorsToggle, autoMeasureToggle, timingsToggle });
+            return new SettingsColumns(program, readings);
         }
 
-        private void BuildGameLists(Panel right, Func<string, Label> title)
+        private Control BuildGameSettings()
         {
+            var games = new SettingsGroup(T("During games")) { AutoScroll = true };
+            gamesGpuCombo = AddCombo();
+            appsGpuCombo = AddCombo();
+            powerCombo = AddCombo();
+            games.AddChoice(T("Graphics card for games"), gamesGpuCombo);
+            if (engine.Gpus.Count > 1)
+                games.AddChoice(T("Graphics card for Windows and apps (applies the next time each one opens)"), appsGpuCombo);
+            games.AddChoice(T("Power plan during games"), powerCombo);
+
+            games.AddTitle(T("Recognize the games"));
+            librariesToggle = AddToggle(T("Look for the games installed on this PC"), engine.Config.DetectLibraries);
+            fullscreenToggle = AddToggle(T("Recognize the other games by full screen"), engine.Config.DetectFullscreen);
+            games.Controls.AddRange(new Control[] { librariesToggle, fullscreenToggle });
+
+            games.AddTitle(T("Notices"));
+            gameStartToggle = AddToggle(T("With the window closed, tell when a game opens"), engine.Config.NotifyGameStart);
+            diskWatchToggle = AddToggle(T("Warn when another program slows the game's disk"), engine.Config.WatchGameDisk);
+            games.Controls.AddRange(new Control[] { gameStartToggle, diskWatchToggle });
+
+            var lists = new Panel { BackColor = Theme.Panel };
+            BuildGameLists(lists);
+            var view = new Panel { BackColor = Theme.Background };
+            view.Controls.AddRange(new Control[] { games, lists });
+            view.Resize += (s, e) =>
+            {
+                int left = Px(SettingsGroup.FullWidth), gap = Px(16);
+                games.SetBounds(0, 0, left, view.Height);
+                lists.SetBounds(left + gap, 0, Math.Max(Px(200), view.Width - left - gap), view.Height);
+            };
+            return view;
+        }
+
+        /// <summary>How the work is split between the two processors.</summary>
+        private Control BuildTwoProcessorSettings()
+        {
+            var games = new SettingsGroup(T("Games"));
+            games.AddChoice(T("Processor for games"), cpuCombo);
+            gpuInfoLabel = games.AddNote();
+            if (engine.Cpu.HasSmt)
+                games.AddChoice(T("Cores used by games"), gameCoresCombo);
+            ramInfoLabel = games.AddNote();
+
+            var apps = new SettingsGroup(T("Windows and apps"));
+            if (engine.Cpu.HasSmt)
+                apps.AddChoice(T("Cores used by Windows and apps"), appCoresCombo);
+            apps.Controls.AddRange(new Control[] { onlyGamingToggle, dwmToggle });
+            return new SettingsColumns(games, apps);
+        }
+
+        private void OpenSettings(SettingsTab tab)
+        {
+            settingsPage.Show(tab);
+            GoToPage((int)Page.Settings);
+        }
+
+        private void BuildGameLists(Panel right)
+        {
+            Func<string, Label> title = text =>
+            {
+                var label = AddLabel(Theme.MediumFont, Theme.Text);
+                label.Text = text;
+                return label;
+            };
             gameList = AddList();
             folderList = AddList();
             ignoreList = AddList();
@@ -316,7 +305,7 @@ namespace NumaDeck
             };
         }
 
-        private DropDown AddCombo(int w) => new DropDown(w)
+        private static DropDown AddCombo(int width = 0) => new DropDown(width > 0 ? width : Px(SettingsGroup.ContentWidth))
         {
             Margin = new Padding(0, Px(2), 0, Px(2))
         };
@@ -370,9 +359,10 @@ namespace NumaDeck
             FillPowerCombo();
             FillCpuCombo();
 
-            ramInfoLabel.Text = engine.Cpu.IsNumaEnabled
-                ? T("Memory: NUMA on. Windows tries to give the game the RAM of its own CPU.")
-                : T("Memory: NUMA is off in the BIOS. The game's RAM is spread over both CPUs.");
+            if (engine.CanSplit)
+                ramInfoLabel.Text = engine.Cpu.IsNumaEnabled
+                    ? T("Memory: NUMA on. Windows tries to give the game the RAM of its own CPU.")
+                    : T("Memory: NUMA is off in the BIOS. The game's RAM is spread over both CPUs.");
             startupToggle.Checked = startupEnabled;
             onlyGamingToggle.Checked = engine.Config.OnlyWhileGaming;
             fullscreenToggle.Checked = engine.Config.DetectFullscreen;

@@ -12,7 +12,13 @@ namespace NumaDeck
         {
             t.Controls.Add(statusBand);
             t.Controls.Add(map);
-            statusBand.Navigate += GoToPage;
+            statusBand.Navigate += item =>
+            {
+                if (item.TargetTab == (int)Page.Settings)
+                    OpenSettings(item.Settings);
+                else
+                    GoToPage(item.TargetTab);
+            };
             t.Resize += (s, e) =>
             {
                 statusBand.SetBounds(0, Px(4), t.Width, Px(56));
@@ -573,6 +579,7 @@ namespace NumaDeck
             AddProtections(l);
             if (g != null && n > 1)
                 l.Add(new StatusItem { Label = T("Games card"), TargetTab = (int)Page.Settings, Weight = 1.15,
+                    Settings = engine.CanSplit ? SettingsTab.TwoProcessors : SettingsTab.Games,
                     Value = g.Cpu < 0 ? T("Unknown CPU") : g.Cpu == sj ? T("CPU{0}, with the games", g.Cpu)
                         : T("CPU{0}, away from the games", g.Cpu),
                     Level = g.Cpu == sj ? 1 : 2,
@@ -580,7 +587,7 @@ namespace NumaDeck
                         ? T("The CPU it is attached to is unknown. Choose it in Settings.")
                         : T("Attached to CPU{0}, {1}.", g.Cpu, g.CpuSource)) });
             if (engine.CanSplit)
-                l.Add(new StatusItem { Label = T("Games cores"), TargetTab = (int)Page.Settings,
+                l.Add(new StatusItem { Label = T("Games cores"), TargetTab = (int)Page.Settings, Settings = SettingsTab.TwoProcessors,
                     Value = T("{0}, {1} of CPU{2}",
                         engine.Config.GameCores == "physical"
                             ? T("Physical only")
@@ -594,7 +601,7 @@ namespace NumaDeck
                 Value = engine.GameClock.CurrentGhz > 0 ? engine.GameClock.CurrentGhz.ToString("0.0") + " GHz" : T("Only with a game open"),
                 Tip = T("Average speed of the cores working on the games CPU.") });
             string plan = PowerPlanManager.GetName(PowerPlanManager.GetActive());
-            l.Add(new StatusItem { Label = T("Power plan"), TargetTab = (int)Page.Settings, Value = plan,
+            l.Add(new StatusItem { Label = T("Power plan"), TargetTab = (int)Page.Settings, Settings = SettingsTab.Games, Value = plan,
                 Tip = T("{0}\nClick to change it in Settings.",
                     engine.Power != null && engine.Power.IsChanged
                         ? T("Changed by this program. The previous one comes back later.")
