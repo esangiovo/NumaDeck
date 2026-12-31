@@ -31,6 +31,12 @@ namespace NumaDeck
             engine.Config.Save();
         }
 
+        private void ForgetSensorsStop()
+        {
+            engine.WithLock(() => engine.Config.SensorsStopped = false);
+            engine.Config.Save();
+        }
+
         private static string TemperatureTip(string format, Temperature value) => value == null ? "" : string.Format(format, value.Text);
 
         /// <summary>On some processors only CPU-Z reaches the memory sensors. Not during games: some of them do not like its driver.</summary>
@@ -50,6 +56,7 @@ namespace NumaDeck
             hottest = hottest ?? now.RamTemperature;
             string text = hottest == null && hardware.RamNeedsCpuZ && engine.Config.ReadSensors
                 ? cpuZPath == null ? T("Needs CPU-Z installed on this processor") : T("Read with CPU-Z while no game is open")
+                : hottest == null && SensorsAreOn && !engine.Config.ReadUntestedSensors ? T("Off: this reading is still being tested")
                 : SensorText(hottest);
             o.Pair(isOfTheWholePc ? T("Hottest module of the PC") : T("Hottest module"), text,
                 hottest != null && hottest.IsHigh ? Theme.Amber : Theme.Text);

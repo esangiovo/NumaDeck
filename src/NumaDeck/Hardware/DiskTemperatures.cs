@@ -17,7 +17,8 @@ namespace NumaDeck
         private DateTime steppedAt = DateTime.MinValue;
 
         /// <param name="bytesPerSecond">Activity by number of the disk.</param>
-        public void Step(List<StorageGroup> groups, Dictionary<int, double> bytesPerSecond)
+        /// <param name="canAskDisk">False to only use what Windows already knows.</param>
+        public void Step(List<StorageGroup> groups, Dictionary<int, double> bytesPerSecond, bool canAskDisk)
         {
             foreach (var x in bytesPerSecond)
             {
@@ -35,7 +36,7 @@ namespace NumaDeck
                 {
                     if (disk.IsHardDisk && !used.Contains(disk.Number))
                         continue;
-                    var value = disk.ReadTemperature();
+                    var value = disk.ReadTemperature(canAskDisk);
                     if (value == null)
                         continue;
                     values[disk.Number] = value;

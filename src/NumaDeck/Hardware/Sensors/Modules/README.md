@@ -12,5 +12,4 @@ Small signed programs that the [PawnIO](https://pawnio.eu) driver runs to read t
 | Nvidia.bin | Video memory and hottest point of NVIDIA cards |
 | SmbusI801.bin | Temperature of the memory modules on Intel motherboards |
 | SmbusPIIX4.bin | Temperature of the memory modules on AMD motherboards |
-| SmbusNCT6793.bin | The same on boards that use a Nuvoton chip for it |
 | SmbusIntelSkylakeIMC.bin | The same on X299 motherboards |

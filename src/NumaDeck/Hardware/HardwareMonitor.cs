@@ -44,6 +44,9 @@ namespace NumaDeck
         /// <summary>Whether to read the temperature of the processors and of the memory, if the driver is installed.</summary>
         public bool ReadsSensors { get; set; } = true;
 
+        /// <summary>Also the ones that few PCs tried.</summary>
+        public bool ReadsUntestedSensors { get; set; }
+
         /// <summary>Looks for the driver again right away.</summary>
         public void RetrySensors() => sensors.Retry();
 
@@ -374,9 +377,9 @@ namespace NumaDeck
 
             ReadGpuTemperatures(r);
             AmdSensors.ReadTemperatures(r.Gpus);
-            diskTemperatures.Step(storage, r.DiskBytesPerSecond);
+            diskTemperatures.Step(storage, r.DiskBytesPerSecond, ReadsSensors);
             r.DiskTemperatures = diskTemperatures.Copy();
-            sensors.Step(ReadsSensors, memoryKind, gpus, r.Gpus);
+            sensors.Step(ReadsSensors, ReadsUntestedSensors, memoryKind, gpus, r.Gpus);
             r.CpuTemperatures = sensors.Cpus;
             r.RamTemperature = sensors.Ram;
             if (CpuZ != null && ReadsSensors && RamNeedsCpuZ)

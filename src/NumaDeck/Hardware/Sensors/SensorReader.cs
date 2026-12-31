@@ -39,8 +39,9 @@ namespace NumaDeck
         public bool NeedsCpuZ => MemoryControllers.AreIn(identifier);
 
         /// <param name="isEnabled">False if the user turned the reading off.</param>
+        /// <param name="readsUntested">Also the readings that few PCs tried: memory through the motherboard and NVIDIA cards.</param>
         /// <param name="memoryKind">Such as "DDR4"; null if unknown.</param>
-        public void Step(bool isEnabled, string memoryKind, List<GpuDevice> cards, Dictionary<int, GpuUsage> usage)
+        public void Step(bool isEnabled, bool readsUntested, string memoryKind, List<GpuDevice> cards, Dictionary<int, GpuUsage> usage)
         {
             if (!isEnabled)
             {
@@ -59,8 +60,14 @@ namespace NumaDeck
 
             if (!hasDriver)
                 return;
-            nvidia.Read(cards, usage);
-            ReadRam(now, memoryKind);
+            if (readsUntested)
+            {
+                nvidia.Read(cards, usage);
+                if (!NeedsCpuZ)
+                    ReadRam(now, memoryKind);
+            }
+            else
+                Ram = null;
             if (cpu == null)
             {
                 if ((now - cpuTriedAt).TotalSeconds < SecondsBetweenTries)

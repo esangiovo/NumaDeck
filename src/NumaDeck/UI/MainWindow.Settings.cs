@@ -41,10 +41,12 @@ namespace NumaDeck
             AddLanguageAndUpdates(program);
 
             var readings = new SettingsGroup(T("Readings"));
-            sensorsToggle = AddToggle(T("Read the temperature of the processor and RAM"), SensorsAreOn);
+            sensorsToggle = AddToggle(T("Read the temperature of the processor"), SensorsAreOn);
+            untestedToggle = AddToggle(T("Readings in test (may freeze some PCs)"), engine.Config.ReadUntestedSensors);
             autoMeasureToggle = AddToggle(T("Measure 1 s in every 10 while this window is in front"), engine.Config.AutoMeasure);
             timingsToggle = AddToggle(T("Read the timings with CPU-Z when the PC starts"), engine.Config.AutoReadTimings);
-            readings.Controls.AddRange(new Control[] { sensorsToggle, autoMeasureToggle, timingsToggle });
+            readings.Controls.AddRange(new Control[] { sensorsToggle, autoMeasureToggle, timingsToggle, untestedToggle });
+            readings.AddNote(T("In test: RAM through the motherboard, and video memory and hottest point of NVIDIA cards. They need the PawnIO driver."));
             return new SettingsColumns(program, readings);
         }
 
@@ -284,6 +286,13 @@ namespace NumaDeck
                 engine.WithLock(() => engine.Config.WatchGameDisk = diskWatchToggle.Checked);
                 engine.Config.Save();
             };
+            untestedToggle.CheckedChanged += (s, e) =>
+            {
+                if (isBuilding)
+                    return;
+                engine.WithLock(() => engine.Config.ReadUntestedSensors = untestedToggle.Checked);
+                engine.Config.Save();
+            };
             sensorsToggle.CheckedChanged += (s, e) =>
             {
                 if (!isBuilding)
@@ -372,6 +381,7 @@ namespace NumaDeck
             gameStartToggle.Checked = engine.Config.NotifyGameStart;
             diskWatchToggle.Checked = engine.Config.WatchGameDisk;
             sensorsToggle.Checked = SensorsAreOn;
+            untestedToggle.Checked = engine.Config.ReadUntestedSensors;
             timingsToggle.Checked = engine.Config.AutoReadTimings;
             languageCombo.SelectedIndex = Math.Max(0, Array.IndexOf(Languages, engine.Config.Language));
             updatesToggle.Checked = engine.Config.CheckUpdates;

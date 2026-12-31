@@ -114,6 +114,7 @@ namespace NumaDeck
 
         private StepState CheckLastSession(StartupStep step)
         {
+            string sensorSteps = SensorTrace.Start(folder);
             string lastSign = RunningMarker.Start(folder);
             if (lastSign == null)
             {
@@ -122,8 +123,23 @@ namespace NumaDeck
             }
 
             log.Add(LogKind.Notice, T("Last time the program stopped without being closed. Last sign of life: {0}", lastSign));
+            if (RunningMarker.LastSeen != null && PowerLoss.HappenedAfter(RunningMarker.LastSeen.Value))
+                StopSensors(sensorSteps);
             step.Detail = T("Stopped without being closed");
             return StepState.Attention;
+        }
+
+        /// <summary>The whole PC stopped, which only a driver can cause. It may have been a power cut, but it is not worth the risk.</summary>
+        private void StopSensors(string steps)
+        {
+            log.Add(LogKind.Error, T("The PC stopped while NumaDeck was open. The temperatures by driver were turned off, to be safe.")
+                + (steps.Length > 0 ? "\r\n" + steps.TrimEnd() : ""));
+            if (!config.ReadSensors || !PawnIoDriver.IsInstalled)
+                return;
+            config.ReadSensors = false;
+            config.ReadUntestedSensors = false;
+            config.SensorsStopped = true;
+            config.Save();
         }
 
         private StepState CheckUpdate(StartupStep step)

@@ -50,7 +50,7 @@ namespace NumaDeck
         private List<PowerPlan> powerPlans = new List<PowerPlan>();
         private Label gpuInfoLabel, ramInfoLabel;
         private ToggleSwitch startupToggle, onlyGamingToggle, fullscreenToggle, librariesToggle, dwmToggle, autoMeasureToggle,
-            timingsToggle, diskWatchToggle, gameStartToggle, sensorsToggle;
+            timingsToggle, diskWatchToggle, gameStartToggle, sensorsToggle, untestedToggle;
         private ListBox gameList, folderList, ignoreList;
         private FlatButton findGamesButton;
         private List<GpuDevice> otherGpus = new List<GpuDevice>();
@@ -184,6 +184,8 @@ namespace NumaDeck
             {
                 if (bannerKind == BannerKind.Temperatures)
                     RememberSensorsOffer();
+                if (bannerKind == BannerKind.SensorsStopped)
+                    ForgetSensorsStop();
                 bannerDismissed = true;
                 banner.Visible = false;
             });
@@ -298,6 +300,7 @@ namespace NumaDeck
         {
             int games = GamesToConfirm().Count;
             bannerKind = bannerDismissed ? BannerKind.None
+                : engine.Config.SensorsStopped ? BannerKind.SensorsStopped
                 : foundUpdate != null ? BannerKind.Update
                 : games > 0 ? BannerKind.Games
                 : OffersSensors ? BannerKind.Temperatures
@@ -306,11 +309,13 @@ namespace NumaDeck
             if (bannerKind == BannerKind.None)
                 return;
             bannerText.Text = bannerKind == BannerKind.Update ? T("NumaDeck {0} is available", foundUpdate.Version)
+                : bannerKind == BannerKind.SensorsStopped ? T("The PC stopped while NumaDeck was open. The temperatures by driver were turned off, to be safe.")
                 : bannerKind == BannerKind.Temperatures ? T("The map can show the temperature of the processor. It needs PawnIO, a free driver.")
                 : bannerKind == BannerKind.StartWithWindows ? T("After the PC restarts, none of this comes back by itself.")
                 : games == 1 ? T("1 game found is waiting for you to confirm.") : T("{0} games found are waiting for you to confirm.", games);
             bannerAction.Text = bannerKind == BannerKind.Update ? T("See and update")
                 : bannerKind == BannerKind.Games ? T("See the games")
+                : bannerKind == BannerKind.SensorsStopped ? T("See the settings")
                 : bannerKind == BannerKind.Temperatures ? T("Install and turn on") : T("Start with Windows");
             bannerAction.Measure();
             LayoutBanner();
@@ -330,6 +335,12 @@ namespace NumaDeck
                 AskUpdate();
             else if (bannerKind == BannerKind.Games)
                 AskGames();
+            else if (bannerKind == BannerKind.SensorsStopped)
+            {
+                ForgetSensorsStop();
+                OpenSettings(SettingsTab.General);
+                ShowBanner();
+            }
             else if (bannerKind == BannerKind.Temperatures)
             {
                 RememberSensorsOffer();
@@ -450,6 +461,7 @@ namespace NumaDeck
                 if (detailed && !IsDisposed && IsHandleCreated)
                 {
                     hardware.ReadsSensors = engine.Config.ReadSensors;
+                    hardware.ReadsUntestedSensors = engine.Config.ReadUntestedSensors;
                     hardware.Step(engine.Gpus, machine.Storage, machine.MemoryKind);
                     machine.Step(engine.Gpus);
                     try

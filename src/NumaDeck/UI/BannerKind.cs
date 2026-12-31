@@ -9,6 +9,7 @@ namespace NumaDeck
         Update,
         Games,
         Temperatures,
+        SensorsStopped,
         StartWithWindows
     }
 }

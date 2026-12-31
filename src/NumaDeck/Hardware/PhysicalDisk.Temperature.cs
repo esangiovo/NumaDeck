@@ -27,9 +27,12 @@ namespace NumaDeck
         private int failures;
 
         /// <summary>Null if the disk does not say, as with most USB ones.</summary>
-        public Temperature ReadTemperature()
+        /// <param name="canAskDisk">False to only use what Windows already knows.</param>
+        public Temperature ReadTemperature(bool canAskDisk = true)
         {
             const int MostFailures = 3;
+            if (!canAskDisk)
+                return AskWindows(DeviceTemperature, 0);
             if (working != null)
                 return working();
             if (failures >= MostFailures)
@@ -37,6 +40,7 @@ namespace NumaDeck
             var notes = new List<string>();
             foreach (var way in Ways())
             {
+                SensorTrace.Note("disk " + Number + " " + way.Key);
                 var value = way.Value();
                 notes.Add(way.Key + (value != null ? " ok" : " " + lastError));
                 if (value == null)

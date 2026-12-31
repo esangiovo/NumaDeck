@@ -26,6 +26,7 @@ namespace NumaDeck
         private const int NameLength = 32;
 
         private readonly SafeFileHandle device;
+        private string name;
 
         /// <summary>What went wrong last, for the report.</summary>
         public static string Status = "";
@@ -46,12 +47,14 @@ namespace NumaDeck
                 return null;
             }
 
+            SensorTrace.Note("loading " + module);
             var content = ReadModule(module);
             int returned;
             if (DeviceIoControl(handle, LoadModule, content, content.Length, null, 0, out returned, IntPtr.Zero))
             {
                 Status = module + ": ok";
-                return new PawnIo(handle);
+                SensorTrace.Note("loaded " + module);
+                return new PawnIo(handle) { name = module };
             }
 
             Status = module + ": " + Marshal.GetLastWin32Error();
@@ -78,8 +81,15 @@ namespace NumaDeck
             Buffer.BlockCopy(arguments, 0, input, NameLength, arguments.Length * sizeof(long));
             var output = new byte[results * sizeof(long)];
             int returned;
+            string step = name + " " + function + " " + string.Join(" ", Array.ConvertAll(arguments, x => x.ToString("X")));
+            SensorTrace.Note("asking " + step);
             if (!DeviceIoControl(device, RunFunction, input, input.Length, output, output.Length, out returned, IntPtr.Zero))
+            {
+                SensorTrace.Note("refused " + step);
                 return null;
+            }
+
+            SensorTrace.Note("answered " + step);
             var values = new long[results];
             Buffer.BlockCopy(output, 0, values, 0, Math.Min(returned, output.Length));
             return values;

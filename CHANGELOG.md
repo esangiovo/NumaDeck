@@ -1,5 +1,27 @@
 # Changelog
 
+## 5.12.3
+
+### Fixed
+
+- **One PC froze completely with NumaDeck open.** The cause is still being investigated. The most likely one is reading the RAM temperature through the motherboard, so that reading is now off, and so are the ones of NVIDIA cards. You can turn them on in *Settings*, as readings in test.
+- **Protection:** if the PC stops while NumaDeck is open, the temperatures that use the driver are turned off the next time, and the map tells you.
+- The reading through the Nuvoton chip was removed.
+
+The temperatures of the processor, of the disks and of AMD cards stay as they were, and so does the RAM of the Xeon processors that uses CPU-Z.
+
+### Em português
+
+- **Um PC travou por completo com o NumaDeck aberto.** A causa ainda está sendo investigada. A mais provável é a leitura da temperatura da RAM pela placa-mãe, então ela agora vem desligada, assim como as das placas NVIDIA. Dá para ligar nos *Ajustes*, como leituras em teste.
+- **Proteção:** se o PC parar com o NumaDeck aberto, as temperaturas que usam o driver são desligadas na próxima vez, e o mapa avisa.
+- A leitura pelo chip Nuvoton foi removida.
+
+As temperaturas do processador, dos discos e das placas AMD continuam como estavam, e também a da RAM dos Xeons que usam o CPU-Z.
+
+### Which file to download
+
+`NumaDeck-Setup.exe` is the installer, the best choice for most people. `NumaDeck.exe` is the portable program. Neither is digitally signed yet, so Windows may show a warning.
+
 ## 5.12.2
 
 ### New

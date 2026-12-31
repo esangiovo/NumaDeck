@@ -128,7 +128,6 @@ namespace NumaDeck.Tests
         [Theory]
         [InlineData("AMDFamily10")]
         [InlineData("Nvidia")]
-        [InlineData("SmbusNCT6793")]
         [InlineData("IntelMSR")]
         [InlineData("AMDFamily17")]
         [InlineData("SmbusI801")]

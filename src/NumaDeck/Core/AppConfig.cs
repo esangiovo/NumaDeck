@@ -30,6 +30,12 @@ namespace NumaDeck
 
         /// <summary>The user already answered whether to install the driver of the temperatures.</summary>
         public bool SensorsOffered;
+
+        /// <summary>Also the readings that few PCs tried. Off until the user wants them.</summary>
+        public bool ReadUntestedSensors;
+
+        /// <summary>The PC stopped with the program open, and the user was not told yet that the readings were turned off.</summary>
+        public bool SensorsStopped;
         public bool DetectLibraries = true;
         public string Language = Localizer.Automatic;
         public bool CheckUpdates = true;
@@ -118,6 +124,10 @@ namespace NumaDeck
                         c.WatchGameDisk = yes;
                     if (k == "read_sensors")
                         c.ReadSensors = yes;
+                    if (k == "read_untested_sensors")
+                        c.ReadUntestedSensors = yes;
+                    if (k == "sensors_stopped")
+                        c.SensorsStopped = yes;
                     if (k == "sensors_offered")
                         c.SensorsOffered = yes;
                     if (k == "notify_game_start")
@@ -172,6 +182,8 @@ namespace NumaDeck
             sb.AppendLine("auto_measure=" + (AutoMeasure ? "yes" : "no"));
             sb.AppendLine("auto_read_timings=" + (AutoReadTimings ? "yes" : "no"));
             sb.AppendLine("read_sensors=" + (ReadSensors ? "yes" : "no"));
+            sb.AppendLine("read_untested_sensors=" + (ReadUntestedSensors ? "yes" : "no"));
+            sb.AppendLine("sensors_stopped=" + (SensorsStopped ? "yes" : "no"));
             sb.AppendLine("sensors_offered=" + (SensorsOffered ? "yes" : "no"));
             sb.AppendLine("watch_game_disk=" + (WatchGameDisk ? "yes" : "no"));
             sb.AppendLine("notify_game_start=" + (NotifyGameStart ? "yes" : "no"));
