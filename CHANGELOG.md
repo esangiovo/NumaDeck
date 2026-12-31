@@ -1,16 +1,20 @@
 # Changelog
 
-## 5.11.0
+## 5.12.0
 
 ### New
 
-- **Temperature of the graphics card and of the disks** on the map, in yellow when it reaches the limit of the device. Windows itself gives it, so nothing else needs to be installed.
-- **Video memory, hottest point and fan** of the card. The first two come from the AMD driver; on other brands only the temperature of the chip is shown.
+- **Temperatures on the map:** processors, RAM, graphics card and disks, in yellow when too hot.
+- **Processor and RAM** need PawnIO, a free and signed driver that other monitoring programs also use. The installer offers it, and you can leave it out. If you update from inside NumaDeck or use the portable program, click a processor on the map and choose *Turn on the temperature*. Everything else works without it.
+- **RAM** only appears when the modules have a sensor and the motherboard gives access to it.
+- **Graphics card:** video memory, hottest point and fan too, on AMD cards. On other brands only the temperature of the chip is shown.
 
 ### Em português
 
-- **Temperatura da placa de vídeo e dos discos** no mapa, em amarelo quando chega ao limite do aparelho. Quem informa é o próprio Windows, então não precisa instalar mais nada.
-- **Memória de vídeo, ponto mais quente e ventoinha** da placa. Os dois primeiros vêm do driver da AMD; em outras marcas aparece só a temperatura do chip.
+- **Temperaturas no mapa:** processadores, RAM, placa de vídeo e discos, em amarelo quando esquentam demais.
+- **Processador e RAM** precisam do PawnIO, um driver gratuito e assinado que outros programas de monitoramento também usam. O instalador oferece, e você pode deixar de fora. Se você atualiza por dentro do NumaDeck ou usa o programa portátil, clique em um processador no mapa e escolha *Ativar temperatura*. Todo o resto funciona sem ele.
+- **RAM** só aparece quando os pentes têm sensor e a placa-mãe dá acesso a ele.
+- **Placa de vídeo:** também memória de vídeo, ponto mais quente e ventoinha, nas placas AMD. Em outras marcas aparece só a temperatura do chip.
 
 ### Which file to download
 

@@ -83,7 +83,8 @@ namespace NumaDeck
             int lu = Theme.MeasureWidth(load, Theme.NumberFont) + Px(4);
             DrawLabel(g, v.Name, Theme.GpuFont, r.X + m, r.Y + Px(8), width - lu, Px(36), k, false);
             DrawLabel(g, load, Theme.NumberFont, r.X + m, r.Y + Px(8), width, Px(36), Theme.Text, true);
-            DrawLabel(g, v.Subtitle, Theme.SmallFont, r.X + m, r.Y + Px(42), width, Px(20), Theme.Muted, false);
+            int temperature = DrawTemperature(g, v.Temperature, r.X + m, r.Y + Px(42), width, Px(20));
+            DrawLabel(g, v.Subtitle, Theme.SmallFont, r.X + m, r.Y + Px(42), width - temperature, Px(20), Theme.Muted, false);
             int cb = Px(72);
             if (v.SubtitleExtra != null && r.Height > Px(230))
             {
@@ -171,6 +172,8 @@ namespace NumaDeck
             string used = v.Used.ToString("0");
             DrawLabel(g, v.Cpu < 0 || scene.Cpus.Count < 2 ? "RAM" : T("{0} RAM", scene.Cpus[v.Cpu].Name), Theme.MediumFont, r.X, r.Y,
                 r.Width, Px(26), Theme.Text, false);
+            if (view != null)
+                DrawTemperature(g, view.Temperature, r.X, r.Y, r.Width - Px(isShared ? 14 : 6), Px(26));
             int width = Theme.MeasureWidth(used, Theme.NumberFont);
             DrawLabel(g, used, Theme.NumberFont, r.X, r.Y + Px(26), width + Px(4), Px(36), Theme.Text, false);
             DrawLabel(g, T(" of {0} GB", v.Total.ToString("0")), Theme.NormalFont, r.X + width, r.Y + Px(32), r.Width - width, Px(28),

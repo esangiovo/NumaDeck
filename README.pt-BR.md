@@ -21,7 +21,7 @@ Depois ele confere: pergunta ao Windows onde cada processo pode rodar e mede ond
 
 - Acha os jogos instalados no PC antes de você jogar, de dez lojas, e pede sua confirmação. Os outros são reconhecidos pela tela cheia.
 - Avisa, perto do relógio, quando um jogo abre e em qual processador ele está.
-- Mostra um mapa ao vivo do PC: RAM, núcleos, lanes PCI Express, placas de vídeo e programas.
+- Mostra um mapa ao vivo do PC: RAM, núcleos, lanes PCI Express, placas de vídeo, discos e programas, com uso e temperatura.
 - Mostra qual programa está usando cada disco, e avisa quando um deles atrapalha o jogo.
 - Diz o que está rodando em cada núcleo, até o driver por trás das interrupções.
 - Cria regras por programa: processador, prioridades, limite de uso, número de cópias e o que fazer se ele pesar demais.
@@ -77,4 +77,4 @@ navegador, e você decide se publica.
 
 ## Licença
 
-[GPL-3.0](LICENSE). O NumaDeck não tem garantia.
+[GPL-3.0](LICENSE). O NumaDeck não tem garantia. Ele leva partes de [outros projetos](THIRD-PARTY.md).

@@ -78,6 +78,16 @@ namespace NumaDeck
 
         public List<MemoryModule> ModulesOf(int cpu) => Modules.FindAll(p => cpu < 0 || p.Cpu == cpu);
 
+        /// <summary>Such as "DDR4"; null if Windows does not say.</summary>
+        public string MemoryKind
+        {
+            get
+            {
+                var module = Modules.Find(p => p.IsPopulated);
+                return module == null ? null : module.Kind;
+            }
+        }
+
         // Populated channels and channels the board has.
         public static int CountChannels(List<MemoryModule> l, bool used)
         {

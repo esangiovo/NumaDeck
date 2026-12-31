@@ -120,7 +120,7 @@ namespace NumaDeck
             => u.Scheme == "https"
                 && (u.Host == "api.github.com" || u.Host == "github.com" || u.Host.EndsWith(".githubusercontent.com", StringComparison.Ordinal));
 
-        private static byte[] Download(string url, int timeoutMs, int maxSize, Action<int> progress)
+        internal static byte[] Download(string url, int timeoutMs, int maxSize, Action<int> progress)
         {
             var address = new Uri(url);
             if (!IsTrusted(address))

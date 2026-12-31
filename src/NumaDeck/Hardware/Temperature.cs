@@ -15,17 +15,21 @@ namespace NumaDeck
         /// <summary>Used when the device declares no limit.</summary>
         public double UsualLimit;
 
-        public bool IsHigh => Celsius >= (Limit > 0 ? Limit : UsualLimit);
+        /// <summary>How many degrees before the limit it already deserves attention.</summary>
+        public double Margin;
+
+        public bool IsHigh => Celsius >= (Limit > 0 ? Limit - Margin : UsualLimit);
 
         public string Text => Celsius.ToString("0") + " °C";
 
         /// <summary>Returns null for the values that devices without a sensor give.</summary>
-        public static Temperature Create(double celsius, double limit, double usualLimit)
+        public static Temperature Create(double celsius, double limit, double usualLimit, double margin = 0)
         {
             const double Coldest = 1, Hottest = 150, LowestLimit = 30;
             if (celsius < Coldest || celsius > Hottest)
                 return null;
-            return new Temperature { Celsius = celsius, Limit = limit >= LowestLimit && limit <= Hottest ? limit : 0, UsualLimit = usualLimit };
+            return new Temperature { Celsius = celsius, Limit = limit >= LowestLimit && limit <= Hottest ? limit : 0, UsualLimit = usualLimit,
+                Margin = margin };
         }
     }
 }

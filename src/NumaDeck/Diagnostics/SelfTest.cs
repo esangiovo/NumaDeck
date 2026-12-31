@@ -28,6 +28,13 @@ namespace NumaDeck
 
             foreach (var g in GpuDevice.FindAll(cpu))
                 output.AppendLine("card: " + g.Name + " | bus " + g.Bus + " | CPU" + g.Cpu + " (" + g.CpuSource + ")");
+            using (var sensors = new SensorReader(cpu))
+            {
+                sensors.Step(true, null);
+                output.AppendLine("sensors: " + (PawnIoDriver.IsInstalled ? "driver installed, " : "no driver, ") + PawnIo.Status
+                    + ", " + string.Join(", ", sensors.Cpus.ConvertAll(x => x == null ? "?" : x.Text).ToArray()));
+            }
+
             output.AppendLine(failures == 0 ? "ALL OK" : failures + " FAILED");
             File.WriteAllText(Path.Combine(folder, "selftest.txt"), output.ToString());
             return failures;

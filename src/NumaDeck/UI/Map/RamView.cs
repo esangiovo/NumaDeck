@@ -14,6 +14,9 @@ namespace NumaDeck
         public string Warning;
         public int Channels, MaxChannels;
 
+        /// <summary>Of the hottest module; null if unknown.</summary>
+        public Temperature Temperature;
+
         /// <summary>In millions of transfers per second; 0 if unknown.</summary>
         public int Speed;
 

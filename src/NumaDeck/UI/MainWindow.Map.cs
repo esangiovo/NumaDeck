@@ -159,7 +159,9 @@ namespace NumaDeck
                 Channels = uses,
                 MaxChannels = max,
                 Speed = speed,
-                HasEmptyChannels = uses < max
+                HasEmptyChannels = uses < max,
+                // The sensor does not say which processor the module belongs to.
+                Temperature = hardware.Last.Ram.Count == 1 ? hardware.Last.RamTemperature : null
             };
             v.Line1 = uses > 0 ? FormatChannels(uses, max) + ", " + kind : kind;
             v.Line2 = machine.CurrentTimings != null
@@ -172,7 +174,8 @@ namespace NumaDeck
                 v.ModulesByCpu.Add(machine.KnowsModuleCpu ? machine.ModulesOf(i).ConvertAll(p => p.IsPopulated)
                     : v.Modules.GetRange(v.Modules.Count * i / cpus, v.Modules.Count * (i + 1) / cpus - v.Modules.Count * i / cpus));
             v.Tip = T("{0}Speed in use: {1}\nModule's rated speed: {2}\nTimings in use: {3}\nRated timings: {4}\n\nClick to see each module",
-                uses > 0 ? T("Channels in use: {0} of {1}\n", uses, max) : "", speed > 0 ? speed + " MT/s" : T("not reported"),
+                TemperatureTip(T("Hottest module: {0}\n"), v.Temperature) + (uses > 0 ? T("Channels in use: {0} of {1}\n", uses, max) : ""),
+                speed > 0 ? speed + " MT/s" : T("not reported"),
                 ratedSpeed > 0 ? ratedSpeed + " MT/s" : T("not reported"),
                 machine.CurrentTimings ?? (machine.IsReading ? T("reading") : T("not read yet")),
                 MachineInfo.TimingsFromPartNumber(ch[0])
@@ -404,7 +407,9 @@ namespace NumaDeck
                     + (mode != "all" ? CpuTopology.ModeSuffix(mode) : "")
                     + (games && engine.GameClock.CurrentGhz > 0 ? ", " + engine.GameClock.CurrentGhz.ToString("0.0") + " GHz" : "");
                 v.SubtitleExtra = coreCells.Count + (coreCells.Count == 1 ? T(" core") : T(" cores")) + ", " + q + " threads";
-                v.Tip = LanesTip(i);
+                if (i < hardware.Last.CpuTemperatures.Count)
+                    v.Temperature = hardware.Last.CpuTemperatures[i];
+                v.Tip = TemperatureTip(T("\nTemperature: {0}"), v.Temperature) + LanesTip(i);
                 c.Cpus.Add(v);
             }
         }

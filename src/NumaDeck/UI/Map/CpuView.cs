@@ -9,6 +9,7 @@ namespace NumaDeck
     {
         public string Name, Subtitle, SubtitleExtra, Tip = "";
         public double Load;
+        public Temperature Temperature;
         public bool IsGameCpu;
         public List<double[]> Cores = new List<double[]>();
         public List<bool[]> FreeCores = new List<bool[]>();

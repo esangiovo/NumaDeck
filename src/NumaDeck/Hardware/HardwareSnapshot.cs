@@ -14,6 +14,8 @@ namespace NumaDeck
         public Dictionary<int, double> DiskBytesPerSecond = new Dictionary<int, double>(); // By number of the disk.
         public Dictionary<int, double> DiskBusy = new Dictionary<int, double>(); // Percent of the time working.
         public Dictionary<int, Temperature> DiskTemperatures = new Dictionary<int, Temperature>(); // By number of the disk.
+        public List<Temperature> CpuTemperatures = new List<Temperature>(); // By processor; empty without the driver.
+        public Temperature RamTemperature; // Of the hottest module.
         public string EngineSample = "";
     }
 }

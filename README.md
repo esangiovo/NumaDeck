@@ -21,7 +21,7 @@ It then checks the result: it asks Windows where each process is allowed to run 
 
 - Finds the games installed on the PC before you play, from ten stores, and asks you to confirm. Any other is recognized by its full-screen window.
 - Tells you, next to the clock, when a game opens and which processor it is on.
-- Shows a live map of the PC: RAM, cores, PCI Express lanes, graphics cards and programs.
+- Shows a live map of the PC: RAM, cores, PCI Express lanes, graphics cards, disks and programs, with load and temperature.
 - Shows which program is using each disk, and warns when one gets in the way of the game.
 - Tells what is running on each core, down to the driver behind the interrupts.
 - Sets rules per program: processor, priorities, usage limit, instances, and what to do if it uses too much.
@@ -76,4 +76,4 @@ decide whether to post it.
 
 ## License
 
-[GPL-3.0](LICENSE). NumaDeck comes with no warranty.
+[GPL-3.0](LICENSE). NumaDeck comes with no warranty. It carries parts of [other projects](THIRD-PARTY.md).

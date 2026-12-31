@@ -47,6 +47,12 @@ From left to right: the RAM of each processor, the processors with their cores, 
 gives the video memory and the hottest point of the chip. Most USB disks
 do not say, and a resting hard disk is not asked, so that it does not wake up.
 
+The processors and the RAM need [PawnIO](https://pawnio.eu), a free and signed driver, because Windows does not let programs read them. The
+installer of NumaDeck offers it. To install it later, click a processor on the map and choose *Turn on the temperature*. For the RAM, NumaDeck
+shows the hottest module, and only when the modules have a sensor (all DDR5 and part of the DDR4) and the motherboard gives access to it: many
+boards for Xeon do not. NumaDeck only reads the sensors. To stop, turn it off in *Settings*. PawnIO stays when you uninstall NumaDeck, since
+other programs may use it: remove it in the Windows settings, under Apps. Do the same if the anti-cheat of a game complains about the driver.
+
 **When another program disturbs the game:** if the disk of an open game stays busy and another program is behind a good part of it, the disk
 shows *Contended by* in yellow, and the log says who it is and how fast. It matters most on hard disks and SATA SSDs. You can turn it off in the
 settings.

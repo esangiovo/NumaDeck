@@ -87,6 +87,9 @@ namespace NumaDeck
             if (uses > 0)
                 o.Pair(T("Channels"), T("{0} of {1}", uses, max), uses < max ? Theme.Amber : Theme.Text);
             o.Pair(T("Speed|frequency"), speed > 0 ? T("{0}-{1} ({2} MT/s, {3} MHz clock)", kind, speed, speed, speed / 2) : null);
+            var temperature = hardware.Last.RamTemperature;
+            o.Pair(hardware.Last.Ram.Count > 1 ? T("Hottest module of the PC") : T("Hottest module"), SensorText(temperature),
+                temperature != null && temperature.IsHigh ? Theme.Amber : Theme.Text);
             o.Pair(T("Timings"), machine.CurrentTimings == null ? null : machine.CurrentTimings + " (CL-tRCD-tRP-tRAS)");
             o.Pair(T("Command rate"), machine.CommandLine);
             if (uses > 0 && speed > 0)
@@ -149,7 +152,7 @@ namespace NumaDeck
             bool games = engine.Cpu.SocketMasks.Count > 1 && c == engine.GameSocket;
             Color color = games ? Theme.GameColor : Theme.AppColor;
             if (isNew)
-                drawer.SetActions(new FlatButton(T("Show the memory"),
+                SetCpuActions(new FlatButton(T("Show the memory"),
                     (s, e) => ShowView(new DrawerView { Part = "ram" + (hardware.Last.Ram.Exists(x => x.Cpu == c) ? c : -1),
                         Name = T("Memory") },
                         true)),
@@ -162,7 +165,7 @@ namespace NumaDeck
                         ? T("For games")
                         : T("For Windows and apps")),
                 null);
-            var interrupts = AddCpuLoad(mk, o);
+            var interrupts = AddCpuLoad(c, mk, o);
             ProcessorInfo pr;
             if (!processorInfos.TryGetValue(c, out pr))
                 processorInfos[c] = pr = ProcessorInfo.Read(engine.Cpu, c);
@@ -175,8 +178,22 @@ namespace NumaDeck
             drawer.SetItems(o, isNew);
         }
 
+        /// <summary>Without the driver, there is also a button to install it.</summary>
+        private void SetCpuActions(params FlatButton[] usual)
+        {
+            var buttons = new List<FlatButton>(usual);
+            if (!SensorsAreOn && !isInstallingDriver)
+                buttons.Insert(0, new FlatButton(T("Turn on the temperature"), (s, e) =>
+                {
+                    SetSensors(true);
+                    if (SensorsAreOn)
+                        UpdateDrawer(true);
+                }));
+            drawer.SetActions(buttons.ToArray());
+        }
+
         /// <summary>Returns the time spent in interrupts, in percent of one core.</summary>
-        private double AddCpuLoad(ulong mk, DetailsList o)
+        private double AddCpuLoad(int cpu, ulong mk, DetailsList o)
         {
             int nf = engine.Cpu.Cores.FindAll(x => (x & mk) != 0).Count, laneCount = Engine.CountBits(mk);
             double load = 0, interrupts = 0;
@@ -193,6 +210,9 @@ namespace NumaDeck
             o.Pair(T("Load"), FormatPercent(load / Math.Max(1, laneCount)));
             o.Pair(T("Cores"), T("{0}{1} threads, {2} in Windows", nf > 0 ? T("{0} cores and ", nf) : "", laneCount,
                 CpuTopology.FormatRange(mk)));
+            var temperatures = hardware.Last.CpuTemperatures;
+            var temperature = cpu < temperatures.Count ? temperatures[cpu] : null;
+            o.Pair(T("Temperature"), SensorText(temperature), temperature != null && temperature.IsHigh ? Theme.Amber : Theme.Text);
 
             return interrupts;
         }

@@ -20,6 +20,7 @@
 
   <ItemGroup>
     <EmbeddedResource Include="Localization\*.json" LogicalName="NumaDeck.Localization.%(Filename)%(Extension)" WithCulture="false" />
+    <EmbeddedResource Include="Hardware\Sensors\Modules\*.bin" LogicalName="NumaDeck.Sensors.%(Filename)%(Extension)" />
     <AssemblyMetadata Include="Repository" Value="$(GitHubRepository)" />
   </ItemGroup>
 

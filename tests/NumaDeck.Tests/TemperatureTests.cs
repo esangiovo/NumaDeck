@@ -5,6 +5,52 @@ namespace NumaDeck.Tests
 {
     public class TemperatureTests
     {
+        [Theory]
+        [InlineData(0x88370000, 0x5A0000, 35, false)] // 90 is the limit and 55 degrees are left.
+        [InlineData(0x88050000, 0x5A0000, 85, true)]
+        [InlineData(0x88320000, 0, 50, false)] // Limit not declared: 100.
+        public void ReadsAnIntelProcessor(long status, long target, double celsius, bool isHigh)
+        {
+            var value = CpuTemperatures.DecodeIntel(status, target);
+            Assert.Equal(celsius, value.Celsius);
+            Assert.Equal(isHigh, value.IsHigh);
+        }
+
+        [Fact]
+        public void IgnoresAnIntelProcessorWithoutAReading() => Assert.Null(CpuTemperatures.DecodeIntel(0x370000, 0x5A0000));
+
+        [Theory]
+        [InlineData(0x2F000000, 0, 47)]
+        [InlineData(0x60080000, 0, 47)] // Wide range: starts at 49 below zero.
+        [InlineData(0x60030000, 0, 47)]
+        [InlineData(0x43000000, -20, 47)]
+        public void ReadsAnAmdProcessor(long value, double offset, double celsius)
+            => Assert.Equal(celsius, CpuTemperatures.DecodeAmd(value, offset).Celsius);
+
+        [Theory]
+        [InlineData("AMD Ryzen 7 1800X Eight-Core Processor", -20)]
+        [InlineData("AMD Ryzen 7 2700X Eight-Core Processor", -10)]
+        [InlineData("AMD Ryzen Threadripper 2950X 16-Core Processor", -27)]
+        [InlineData("AMD Ryzen 7 7800X3D 8-Core Processor", 0)]
+        public void KnowsTheOffsetOfTheFirstRyzen(string name, double offset) => Assert.Equal(offset, CpuTemperatures.OffsetOf(name));
+
+        [Theory]
+        [InlineData(0xA0C2, false, 42)] // DDR4 sends the high part first, with three flags above the number.
+        [InlineData(0x02B8, true, 43.5)]
+        public void ReadsAMemoryModule(int word, bool isDdr5, double celsius)
+            => Assert.Equal(celsius, RamTemperatures.Decode(word, isDdr5).Celsius);
+
+        [Fact]
+        public void IgnoresAModuleBelowZero() => Assert.Null(RamTemperatures.Decode(0x1F00, true));
+
+        [Theory]
+        [InlineData("IntelMSR")]
+        [InlineData("AMDFamily17")]
+        [InlineData("SmbusI801")]
+        [InlineData("SmbusPIIX4")]
+        [InlineData("SmbusIntelSkylakeIMC")]
+        public void CarriesTheModulesOfTheDriver(string name) => Assert.True(PawnIo.ReadModule(name).Length > 1000);
+
         private static byte[] Descriptor(short celsius, short warning, short sensors)
         {
             var answer = new byte[512];

@@ -118,7 +118,8 @@ namespace NumaDeck
                 gameStartToggle = AddToggle(T("With the window closed, tell when a game opens"), engine.Config.NotifyGameStart), dwmToggle,
                 autoMeasureToggle,
                 timingsToggle = AddToggle(T("Read the timings with CPU-Z when the PC starts"), engine.Config.AutoReadTimings),
-                diskWatchToggle = AddToggle(T("Warn when another program slows the game's disk"), engine.Config.WatchGameDisk) });
+                diskWatchToggle = AddToggle(T("Warn when another program slows the game's disk"), engine.Config.WatchGameDisk),
+                sensorsToggle = AddToggle(T("Read the temperature of the processor and RAM"), SensorsAreOn) });
         }
 
         private void BuildGameLists(Panel right, Func<string, Label> title)
@@ -294,6 +295,11 @@ namespace NumaDeck
                 engine.WithLock(() => engine.Config.WatchGameDisk = diskWatchToggle.Checked);
                 engine.Config.Save();
             };
+            sensorsToggle.CheckedChanged += (s, e) =>
+            {
+                if (!isBuilding)
+                    SetSensors(sensorsToggle.Checked);
+            };
             gameStartToggle.CheckedChanged += (s, e) =>
             {
                 if (isBuilding)
@@ -375,6 +381,7 @@ namespace NumaDeck
             autoMeasureToggle.Checked = engine.Config.AutoMeasure;
             gameStartToggle.Checked = engine.Config.NotifyGameStart;
             diskWatchToggle.Checked = engine.Config.WatchGameDisk;
+            sensorsToggle.Checked = SensorsAreOn;
             timingsToggle.Checked = engine.Config.AutoReadTimings;
             languageCombo.SelectedIndex = Math.Max(0, Array.IndexOf(Languages, engine.Config.Language));
             updatesToggle.Checked = engine.Config.CheckUpdates;

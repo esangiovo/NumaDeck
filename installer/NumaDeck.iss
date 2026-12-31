@@ -1,5 +1,5 @@
 ; Installer, made with Inno Setup 6 (https://jrsoftware.org/isinfo.php). Build it with build/installer.ps1.
-; Needs /DVersion=x.y.z and /DProgram=path to NumaDeck.exe.
+; Needs /DVersion=x.y.z, /DProgram=path to NumaDeck.exe and /DDriver=path to the official PawnIO_setup.exe.
 
 #define Name "NumaDeck"
 #define Url "https://github.com/esangiovo/NumaDeck"
@@ -44,19 +44,33 @@ en.Description=Keeps games on one processor and everything else on the other
 pt.Description=Deixa os jogos em um processador e o resto no outro
 en.KeepSettings=Keep your NumaDeck settings and logs, for a future installation?
 pt.KeepSettings=Manter os seus ajustes e registros do NumaDeck, para uma instalação futura?
+en.Temperature=Read the temperature of the processor and of the memory (installs the PawnIO driver)
+pt.Temperature=Ler a temperatura do processador e da memória (instala o driver PawnIO)
+en.Sensors=Sensors:
+pt.Sensors=Sensores:
+en.InstallingDriver=Installing the PawnIO driver...
+pt.InstallingDriver=Instalando o driver PawnIO...
+en.DriverStays=The PawnIO driver stays installed, because other programs may use it. If you no longer need it, remove PawnIO in the Windows settings, under Apps.
+pt.DriverStays=O driver PawnIO continua instalado, porque outros programas podem usá-lo. Se você não precisa mais dele, remova o PawnIO nas configurações do Windows, em Aplicativos.
 
 [Tasks]
+; Not offered to who already has the driver.
+Name: "sensors"; Description: "{cm:Temperature}"; GroupDescription: "{cm:Sensors}"; Check: not HasDriver
 Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:AdditionalIcons}"; Flags: unchecked
 
 [Files]
 Source: "{#Program}"; DestDir: "{app}"; DestName: "NumaDeck.exe"; Flags: ignoreversion
 Source: "..\LICENSE"; DestDir: "{app}"; DestName: "LICENSE.txt"; Flags: ignoreversion
+Source: "..\THIRD-PARTY.md"; DestDir: "{app}\licenses"; DestName: "THIRD-PARTY.txt"; Flags: ignoreversion
+Source: "..\src\NumaDeck\Hardware\Sensors\Modules\COPYING"; DestDir: "{app}\licenses"; DestName: "LGPL-2.1.txt"; Flags: ignoreversion
+Source: "{#Driver}"; DestDir: "{tmp}"; DestName: "PawnIO_setup.exe"; Flags: deleteafterinstall; Tasks: sensors
 
 [Icons]
 Name: "{autoprograms}\{#Name}"; Filename: "{app}\NumaDeck.exe"; Comment: "{cm:Description}"
 Name: "{autodesktop}\{#Name}"; Filename: "{app}\NumaDeck.exe"; Comment: "{cm:Description}"; Tasks: desktopicon
 
 [Run]
+Filename: "{tmp}\PawnIO_setup.exe"; Parameters: "-install -silent"; StatusMsg: "{cm:InstallingDriver}"; Flags: runhidden waituntilterminated; Tasks: sensors
 Filename: "{app}\NumaDeck.exe"; Description: "{cm:LaunchProgram,{#Name}}"; Flags: nowait postinstall skipifsilent runascurrentuser
 
 [UninstallRun]
@@ -69,6 +83,12 @@ Type: files; Name: "{app}\NumaDeck.exe.old"
 Type: files; Name: "{app}\NumaDeck.exe.new"
 
 [Code]
+function HasDriver: Boolean;
+begin
+  Result := RegKeyExists(HKLM64, 'SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\PawnIO')
+    or RegKeyExists(HKLM32, 'SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\PawnIO');
+end;
+
 procedure DeleteData;
 begin
   // Only what the program creates: the folder may have been chosen by the user and hold other files.
@@ -90,4 +110,6 @@ begin
   if (CurUninstallStep = usPostUninstall) and not UninstallSilent then
     if MsgBox(CustomMessage('KeepSettings'), mbConfirmation, MB_YESNO) = IDNO then
       DeleteData;
+  if (CurUninstallStep = usDone) and not UninstallSilent and HasDriver then
+    MsgBox(CustomMessage('DriverStays'), mbInformation, MB_OK);
 end;

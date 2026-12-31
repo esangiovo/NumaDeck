@@ -49,7 +49,7 @@ namespace NumaDeck
         private List<PowerPlan> powerPlans = new List<PowerPlan>();
         private Label gpuInfoLabel, ramInfoLabel;
         private ToggleSwitch startupToggle, onlyGamingToggle, fullscreenToggle, librariesToggle, dwmToggle, autoMeasureToggle,
-            timingsToggle, diskWatchToggle, gameStartToggle;
+            timingsToggle, diskWatchToggle, gameStartToggle, sensorsToggle;
         private ListBox gameList, folderList, ignoreList;
         private FlatButton findGamesButton;
         private List<GpuDevice> otherGpus = new List<GpuDevice>();
@@ -432,7 +432,8 @@ namespace NumaDeck
                 CheckGames();
                 if (detailed && !IsDisposed && IsHandleCreated)
                 {
-                    hardware.Step(engine.Gpus, machine.Storage);
+                    hardware.ReadsSensors = engine.Config.ReadSensors;
+                    hardware.Step(engine.Gpus, machine.Storage, machine.MemoryKind);
                     machine.Step(engine.Gpus);
                     try
                     {

@@ -31,13 +31,21 @@ namespace NumaDeck
         private Dictionary<string, int> luids;
         private bool pdhFailed;
         private readonly DiskTemperatures diskTemperatures = new DiskTemperatures();
+        private readonly SensorReader sensors;
         public HardwareSnapshot Last = new HardwareSnapshot();
 
         public HardwareMonitor(CpuTopology t)
         {
             numa = t.IsNumaEnabled;
             cpus = t.SocketMasks.Count;
+            sensors = new SensorReader(t);
         }
+
+        /// <summary>Whether to read the temperature of the processors and of the memory, if the driver is installed.</summary>
+        public bool ReadsSensors { get; set; } = true;
+
+        /// <summary>Looks for the driver again right away.</summary>
+        public void RetrySensors() => sensors.Retry();
 
         private void Open()
         {
@@ -275,7 +283,7 @@ namespace NumaDeck
             }
         }
 
-        public void Step(List<GpuDevice> gpus, List<StorageGroup> storage)
+        public void Step(List<GpuDevice> gpus, List<StorageGroup> storage, string memoryKind)
         {
             var r = new HardwareSnapshot();
             if (!pdhFailed)
@@ -363,6 +371,9 @@ namespace NumaDeck
             AmdSensors.ReadTemperatures(r.Gpus);
             diskTemperatures.Step(storage, r.DiskBytesPerSecond);
             r.DiskTemperatures = diskTemperatures.Copy();
+            sensors.Step(ReadsSensors, memoryKind);
+            r.CpuTemperatures = sensors.Cpus;
+            r.RamTemperature = sensors.Ram;
             Last = r;
         }
 

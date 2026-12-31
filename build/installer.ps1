@@ -10,6 +10,18 @@ if (-not $compiler -and $env:CI) {
 }
 if (-not $compiler) { throw "Inno Setup 6 is needed: https://jrsoftware.org/isdl.php" }
 
+# The official installer of the PawnIO driver goes inside ours. Its address and checksum are in PawnIoDriver.cs, which also installs it.
+$source = Get-Content (Join-Path $PSScriptRoot "..\src\NumaDeck\Hardware\Sensors\PawnIoDriver.cs") -Raw
+$url = [regex]::Match($source, 'Url = "([^"]+)"').Groups[1].Value
+$checksum = [regex]::Match($source, 'Sha256 = "([0-9a-f]{64})"').Groups[1].Value
+if (-not $url -or -not $checksum) { throw "The address or the checksum of the driver is missing" }
+$driver = Join-Path ([IO.Path]::GetTempPath()) "PawnIO_setup-$($checksum.Substring(0, 8)).exe"
+if (-not (Test-Path $driver)) { Invoke-WebRequest $url -OutFile $driver }
+if ((Get-FileHash $driver -Algorithm SHA256).Hash -ne $checksum) {
+    Remove-Item $driver
+    throw "The driver that came is not the expected one"
+}
+
 $script = Join-Path $PSScriptRoot "..\installer\NumaDeck.iss"
-& $compiler /Qp "/DVersion=$Version" "/DProgram=$((Resolve-Path $Program).Path)" $script
+& $compiler /Qp "/DVersion=$Version" "/DProgram=$((Resolve-Path $Program).Path)" "/DDriver=$driver" $script
 if ($LASTEXITCODE) { throw "The installer was not built" }
