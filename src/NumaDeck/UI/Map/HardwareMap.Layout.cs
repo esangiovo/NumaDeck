@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.Drawing;
 using System.Drawing.Drawing2D;
 using System.Windows.Forms;
@@ -20,6 +21,7 @@ namespace NumaDeck
                 frame = new PixelSurface(Width, Height);
             }
 
+            var clock = Stopwatch.StartNew();
             using (var g = Graphics.FromImage(frame.Image))
             {
                 g.Clear(Theme.Background);
@@ -27,7 +29,9 @@ namespace NumaDeck
                 Build(g);
             }
 
+            DrawingMs = clock.Elapsed.TotalMilliseconds;
             UpdateFlow();
+            FlowMs = clock.Elapsed.TotalMilliseconds - DrawingMs;
 
             Invalidate();
         }

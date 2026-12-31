@@ -55,6 +55,10 @@ namespace NumaDeck
         private readonly List<KeyValuePair<Rectangle, string>> tipZones = new List<KeyValuePair<Rectangle, string>>();
         private readonly Timer runningTimer = new Timer { Interval = 100 };
         private int hover = -1;
+
+        /// <summary>How long the last drawing took, and the preparation of the movement after it. They hold the window back.</summary>
+        public double DrawingMs { get; private set; }
+        public double FlowMs { get; private set; }
         private string focusedRow;
         private readonly DarkToolTip tip;
         public event Action<ProgramCard> ProgramClicked = delegate
