@@ -77,7 +77,7 @@ namespace NumaDeck.Tests
             thread.Start();
             thread.Join();
             Assert.Null(problem);
-            Assert.True(drawing + flow < 1, "drawing " + drawing.ToString("0.0") + " ms, movement " + flow.ToString("0.0") + " ms");
+            Assert.True(drawing + flow < 1, "drawing " + drawing.ToString("0.0") + " ms, movement " + flow.ToString("0.0") + " ms " + FlowRenderer.Debug);
         }
     }
 }

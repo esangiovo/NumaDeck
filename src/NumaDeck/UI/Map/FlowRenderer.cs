@@ -17,6 +17,7 @@ namespace NumaDeck
         private PixelSurface still, composed;
         private Point position;
         private IntPtr window;
+        public static string Debug = "";
 
         public FlowRenderer()
         {
@@ -50,9 +51,11 @@ namespace NumaDeck
         /// <param name="create">Makes the stream of each ribbon; receives a way to find its movement by key and speed.</param>
         public void Update(DrawingSurface drawing, Rectangle area, Func<Func<string, double, FlowStream.Motion>, List<FlowStream>> create)
         {
+            var w = System.Diagnostics.Stopwatch.StartNew();
             var used = new Dictionary<string, FlowStream.Motion>();
             // Only this thread changes the list of movements; the other one only moves them.
             var made = area.Width <= 0 || area.Height <= 0 ? new List<FlowStream>() : create((key, speed) => used[key] = MotionOf(key, speed));
+            double t1 = w.Elapsed.TotalMilliseconds;
             lock (sync)
             {
                 motions = used;
@@ -67,8 +70,12 @@ namespace NumaDeck
                     composed = new PixelSurface(area.Width, area.Height);
                 }
 
+                double t2 = w.Elapsed.TotalMilliseconds;
                 still.CopyFrom(drawing, position);
+                double t3 = w.Elapsed.TotalMilliseconds;
                 Compose();
+                double t4 = w.Elapsed.TotalMilliseconds; int px = 0; foreach (var q in streams) px += q.PixelCount;
+                Debug = string.Format("trace {0:0.0} alloc {1:0.0} copy {2:0.0} compose {3:0.0} area {4} pixels {5} streams {6}", t1, t2 - t1, t3 - t2, t4 - t3, area, px, streams.Count);
             }
         }
 
