@@ -47,6 +47,11 @@ namespace NumaDeck
         /// <summary>Looks for the driver again right away.</summary>
         public void RetrySensors() => sensors.Retry();
 
+        public bool RamNeedsCpuZ => sensors.NeedsCpuZ;
+
+        /// <summary>Temperature of the memory modules by processor, when it comes from CPU-Z.</summary>
+        public CpuZSensors CpuZ { get; set; }
+
         private void Open()
         {
             Release();
@@ -374,6 +379,8 @@ namespace NumaDeck
             sensors.Step(ReadsSensors, memoryKind);
             r.CpuTemperatures = sensors.Cpus;
             r.RamTemperature = sensors.Ram;
+            if (CpuZ != null && ReadsSensors && RamNeedsCpuZ)
+                r.ModuleTemperatures = CpuZ.Values;
             Last = r;
         }
 

@@ -25,6 +25,9 @@ namespace NumaDeck
         /// <summary>The hottest memory module, or null.</summary>
         public Temperature Ram;
 
+        /// <summary>True if the modules are attached to the processor and only CPU-Z reaches their sensors.</summary>
+        public bool NeedsCpuZ => MemoryControllers.AreIn(identifier);
+
         public SensorReader(CpuTopology cpuTopology)
         {
             topology = cpuTopology;
@@ -58,7 +61,7 @@ namespace NumaDeck
             }
 
             Cpus = cpu.Read();
-            if ((now - ramReadAt).TotalSeconds < SecondsBetweenRam)
+            if (NeedsCpuZ || (now - ramReadAt).TotalSeconds < SecondsBetweenRam)
                 return;
             ramReadAt = now;
             if (ram == null)

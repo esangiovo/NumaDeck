@@ -81,6 +81,8 @@ namespace NumaDeck
             hardware = new HardwareMonitor(this.engine.Cpu);
             folder = appFolder;
             machine = new MachineInfo(folder, this.engine.Cpu.SocketMasks.Count);
+            hardware.CpuZ = cpuZSensors = new CpuZSensors(folder);
+            machine.ReportRead += cpuZSensors.Take;
             diskWatch = new DiskWatch(engine.Log);
             startHidden = trayOnly;
             Text = "NumaDeck";
@@ -459,6 +461,7 @@ namespace NumaDeck
                         Suppressed.Note(ignored);
                     }
 
+                    ReadModuleTemperatures();
                     ReadDriveSpace();
                     if (windowsState == null)
                         windowsState = WindowsState.Read();

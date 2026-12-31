@@ -78,6 +78,8 @@ Filename: "{app}\NumaDeck.exe"; Description: "{cm:LaunchProgram,{#Name}}"; Flags
 Filename: "{sys}\schtasks.exe"; Parameters: "/Delete /F /TN NumaDeck"; Flags: runhidden; RunOnceId: "StartupTask"
 
 [UninstallDelete]
+; Copy of CPU-Z that reads the memory sensors.
+Type: filesandordirs; Name: "{app}\cpu-z"
 ; Left behind by automatic updates.
 Type: files; Name: "{app}\NumaDeck.exe.old"
 Type: files; Name: "{app}\NumaDeck.exe.new"

@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Windows.Forms;
 using static NumaDeck.Localizer;
 
@@ -10,6 +11,8 @@ namespace NumaDeck
     internal partial class MainWindow
     {
         private volatile bool isInstallingDriver;
+        private CpuZSensors cpuZSensors;
+        private string cpuZPath;
 
         private bool SensorsAreOn => engine.Config.ReadSensors && PawnIoDriver.IsInstalled;
 
@@ -29,6 +32,37 @@ namespace NumaDeck
         }
 
         private static string TemperatureTip(string format, Temperature value) => value == null ? "" : string.Format(format, value.Text);
+
+        /// <summary>On some processors only CPU-Z reaches the memory sensors. Not during games: some of them do not like its driver.</summary>
+        private void ReadModuleTemperatures()
+        {
+            if (hardware.RamNeedsCpuZ && engine.Config.ReadSensors && !machine.IsReading && last != null
+                && !last.Processes.Exists(x => x.Role == ProcessRole.Game))
+                cpuZSensors.Step(cpuZPath ?? (cpuZPath = MachineInfo.FindCpuZ()));
+        }
+
+        private void AddModuleTemperatures(DetailsList o, int cpu)
+        {
+            var now = hardware.Last;
+            var hottest = now.HottestModule(cpu);
+            // Without knowing which processor the module belongs to, it is still worth saying how hot the hottest one is.
+            bool isOfTheWholePc = hottest == null && now.RamTemperature != null;
+            hottest = hottest ?? now.RamTemperature;
+            string text = hottest == null && hardware.RamNeedsCpuZ && engine.Config.ReadSensors
+                ? cpuZPath == null ? T("Needs CPU-Z installed on this processor") : T("Read with CPU-Z while no game is open")
+                : SensorText(hottest);
+            o.Pair(isOfTheWholePc ? T("Hottest module of the PC") : T("Hottest module"), text,
+                hottest != null && hottest.IsHigh ? Theme.Amber : Theme.Text);
+            var all = new List<string>();
+            for (int i = 0; i < now.ModuleTemperatures.Count; i++)
+            {
+                if (cpu < 0 || i == cpu)
+                    all.AddRange(now.ModuleTemperatures[i].ConvertAll(x => x.Text));
+            }
+
+            if (all.Count > 0)
+                o.Pair(T("Each module"), T("{0}, read at {1}", string.Join(", ", all.ToArray()), cpuZSensors.ReadAt.ToString("HH:mm")));
+        }
 
         private void SetSensors(bool isOn)
         {

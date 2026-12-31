@@ -2,6 +2,10 @@
 
 ## 5.12.1
 
+### New
+
+- **Temperature of the RAM on Xeon E5 v3 and v4 and Core i7-5000 and 6000 for X99,** module by module and next to its processor. No signed driver reaches those sensors, so NumaDeck reads them with CPU-Z, if it is installed, every two minutes while the window is open and no game is running.
+
 ### Improved
 
 - **Much smoother map.** In a large window, each update of the map held the program for almost half a second. It now takes a small fraction of that, and moving the mouse over the map no longer gets stuck.
@@ -13,6 +17,7 @@
 
 ### Em português
 
+- **Temperatura da RAM em Xeon E5 v3 e v4 e Core i7-5000 e 6000 de X99,** pente por pente e ao lado do seu processador. Nenhum driver assinado alcança esses sensores, então o NumaDeck lê com o CPU-Z, se ele estiver instalado, a cada dois minutos com a janela aberta e nenhum jogo rodando.
 - **Mapa bem mais suave.** Em uma janela grande, cada atualização do mapa segurava o programa por quase meio segundo. Agora leva uma pequena fração disso, e passar o mouse pelo mapa não trava mais.
 - **Oferta para ativar as temperaturas** no mapa, para quem atualizou por dentro do programa: só o instalador traz o driver.
 - Os NVMe que não respondem à pergunta comum do Windows ficavam sem temperatura. Agora ela vem do relatório de saúde que todo NVMe guarda.

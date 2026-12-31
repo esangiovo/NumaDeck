@@ -57,7 +57,7 @@ program, turn off *Start with Windows* before exiting and delete the folder.
 ### Requirements
 
 - Windows 10 or 11, 64-bit. .NET Framework 4.8 is already part of Windows 11 and of current Windows 10 versions.
-- Optional: [CPU-Z](https://www.cpuid.com/softwares/cpu-z.html), only to show the memory timings in use.
+- Optional: [CPU-Z](https://www.cpuid.com/softwares/cpu-z.html), to show the memory timings in use and, on X99 boards, the temperature of the RAM.
 
 ## Online games
 

@@ -51,8 +51,9 @@ AMD, o driver informa também a memória de vídeo e o ponto mais quente do chip
 Os processadores e a RAM precisam do [PawnIO](https://pawnio.eu), um driver gratuito e assinado, porque o Windows não deixa os programas lerem a
 temperatura deles. O instalador do NumaDeck oferece. Se você atualizou por dentro do programa, o mapa oferece uma vez. Para instalar depois, clique em um
 processador no mapa e escolha *Ativar temperatura*. Na RAM,
-o NumaDeck mostra o pente mais quente, e só quando os pentes têm sensor (todos os DDR5 e parte dos DDR4) e a placa-mãe dá acesso a ele: muitas placas
-para Xeon não dão. O NumaDeck só lê os sensores. Para parar, desligue nos *Ajustes*. O PawnIO continua no PC quando você desinstala o NumaDeck, já que
+o NumaDeck mostra o pente mais quente, e só quando os pentes têm sensor (todos os DDR5 e parte dos DDR4) e a placa-mãe dá acesso a ele. Nos
+Xeon E5 v3 e v4 e nos Core i7 de X99, os sensores ficam atrás do processador: o NumaDeck lê com o CPU-Z, se ele estiver instalado, a cada dois
+minutos com a janela aberta e nenhum jogo rodando. O NumaDeck só lê os sensores. Para parar, desligue nos *Ajustes*. O PawnIO continua no PC quando você desinstala o NumaDeck, já que
 outros programas podem usá-lo: remova nas configurações do Windows, em Aplicativos. Faça o mesmo se o anti-cheat de um jogo reclamar do driver.
 
 **Quando outro programa atrapalha o jogo:** se o disco de um jogo aberto fica ocupado e outro programa responde por boa parte disso, o disco mostra
@@ -291,5 +292,6 @@ instalado, copie o `settings.ini` com o NumaDeck fechado.
 | `original-power-plan.txt`, `original-gpu-preferences.txt` | O que devolver depois. Só existem enquanto algo está alterado |
 | `process-lasso-backup.ini` | Cópia das configurações do Process Lasso, feita por versões antes da 5.9.1 |
 | `cpu-z.txt` | Último relatório do CPU-Z |
+| `cpu-z` | Cópia do CPU-Z que você instalou, com ajustes próprios, para ler os sensores da memória |
 
 `NumaDeck.exe /selftest` grava o `selftest.txt` com o que o programa leu dos seus processadores e placas.
