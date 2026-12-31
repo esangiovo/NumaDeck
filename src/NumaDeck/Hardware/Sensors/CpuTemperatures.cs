@@ -31,24 +31,32 @@ namespace NumaDeck
         /// <summary>It is already too hot this many degrees before the processor slows down.</summary>
         private const double Margin = 8;
 
-        private const double UsualAmdLimit = 95;
+        /// <summary>The same reading on the processors before Ryzen, which are families 10h to 16h.</summary>
+        private const long OldAmdSensor = 0xA4, OldAmdPowerUnit = 0xD8200CA4;
+        private const int FirstRyzen = 0x17;
+
+        private const double UsualAmdLimit = 95, UsualOldAmdLimit = 70;
 
         private readonly CpuTopology cpu;
         private readonly bool isAmd;
         private readonly double amdOffset;
+        private readonly int family, model;
         private PawnIo module;
 
-        public CpuTemperatures(CpuTopology topology, string vendor, string name)
+        public CpuTemperatures(CpuTopology topology, string vendor, string name, string identifier)
         {
             cpu = topology;
             isAmd = vendor == "AuthenticAMD";
             amdOffset = OffsetOf(name);
+            var m = Regex.Match(identifier ?? "", @"Family (\d+) Model (\d+)");
+            family = m.Success ? int.Parse(m.Groups[1].Value) : 0;
+            model = m.Success ? int.Parse(m.Groups[2].Value) : 0;
         }
 
         public bool Open()
         {
             if (module == null)
-                module = PawnIo.Load(isAmd ? "AMDFamily17" : "IntelMSR");
+                module = PawnIo.Load(!isAmd ? "IntelMSR" : family < FirstRyzen ? "AMDFamily10" : "AMDFamily17");
             return module != null;
         }
 
@@ -57,7 +65,7 @@ namespace NumaDeck
         {
             var r = new List<Temperature>();
             for (int i = 0; i < cpu.SocketMasks.Count; i++)
-                r.Add(module == null ? null : !isAmd ? ReadIntel(i) : i == 0 ? ReadAmd() : null); // The driver only reaches the first AMD.
+                r.Add(module == null ? null : !isAmd ? ReadIntel(i) : family < FirstRyzen ? ReadOldAmd(i) : i == 0 ? ReadAmd() : null); // The driver only reaches the first AMD.
             return r;
         }
 
@@ -66,6 +74,30 @@ namespace NumaDeck
             long[] value = null;
             HardwareLock.Run(HardwareLock.Pci, () => value = module.Run("ioctl_read_smn", 1, AmdSensor));
             return value == null ? null : DecodeAmd(value[0], amdOffset);
+        }
+
+        private Temperature ReadOldAmd(int socket)
+        {
+            bool isInPowerUnit = IsInPowerUnit(family, model);
+            long[] value = null;
+            HardwareLock.Run(HardwareLock.Pci, () => value = !isInPowerUnit ? module.Run("ioctl_read_miscctl", 1, socket, OldAmdSensor)
+                : socket == 0 ? module.Run("ioctl_read_smu", 1, OldAmdPowerUnit) : null);
+            return value == null ? null : DecodeOldAmd(value[0], family, model);
+        }
+
+        private static bool IsInPowerUnit(int family, int model) => family == 0x15 && model >= 0x60 && model <= 0x7F;
+
+        /// <summary>In eighths of a degree. Some use a second scale, which starts at 49 below zero.</summary>
+        internal static Temperature DecodeOldAmd(long value, int family, int model)
+        {
+            const long Selection = 0x30000;
+            bool isSecondScale = family >= 0x15 && (value & Selection) == Selection;
+            if (IsInPowerUnit(family, model) && (value & Selection) != 0)
+                return null;
+            long eighths = value >> 21 & 0x7FF;
+            if (isSecondScale && family == 0x15 && model < 0x10)
+                eighths &= 0x7FC;
+            return Temperature.Create(eighths / 8.0 - (isSecondScale ? 49 : 0), 0, UsualOldAmdLimit);
         }
 
         /// <summary>The registers belong to the core that asks, so the question has to be made from the right processor.</summary>

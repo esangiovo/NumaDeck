@@ -50,10 +50,17 @@ do not say, and a resting hard disk is not asked, so that it does not wake up.
 The processors and the RAM need [PawnIO](https://pawnio.eu), a free and signed driver, because Windows does not let programs read them. The
 installer of NumaDeck offers it. If you updated from inside the program, the map offers it once. To install it later, click a processor on the map and choose
 *Turn on the temperature*. For the RAM, NumaDeck
-shows the hottest module, and only when the modules have a sensor (all DDR5 and part of the DDR4) and the motherboard gives access to it.
-On Xeon E5 v3 and v4 and on Core i7 for X99, the sensors are behind the processor: NumaDeck reads them with CPU-Z, if it is installed, every two
-minutes while its window is open and no game is running. NumaDeck only reads the sensors. To stop, turn it off in *Settings*. PawnIO stays when you uninstall NumaDeck, since
+shows the hottest module, and only when the modules have a sensor (all DDR5 and part of the DDR4) and the motherboard gives access to it: many
+boards for Xeon do not. NumaDeck only reads the sensors. To stop, turn it off in *Settings*. PawnIO stays when you uninstall NumaDeck, since
 other programs may use it: remove it in the Windows settings, under Apps. Do the same if the anti-cheat of a game complains about the driver.
+
+| Part | Where the temperature appears |
+| --- | --- |
+| Processor | Intel since 2008 and AMD since Phenom. With two AMD EPYC, only the first one |
+| Graphics card | All, from Windows. Video memory and hottest point: AMD from its driver, NVIDIA from PawnIO on the models that measure them |
+| Disks | NVMe and SATA. Most USB ones do not say |
+| RAM | All DDR5, and DDR4 and DDR3 with a sensor. Common DDR4 for games has none, so no program can show it |
+| RAM of Xeon E5, Xeon Scalable from the 3rd generation and Core i7 for X99 | Not yet: it is behind the processor, and PawnIO still has no module for it |
 
 **When another program disturbs the game:** if the disk of an open game stays busy and another program is behind a good part of it, the disk
 shows *Contended by* in yellow, and the log says who it is and how fast. It matters most on hard disks and SATA SSDs. You can turn it off in the
@@ -287,6 +294,5 @@ program to the installed one, copy `settings.ini` with NumaDeck closed.
 | `original-power-plan.txt`, `original-gpu-preferences.txt` | What to restore. Exist only while something is changed |
 | `process-lasso-backup.ini` | Copy of the Process Lasso settings, made by versions before 5.9.1 |
 | `cpu-z.txt` | Last CPU-Z report |
-| `cpu-z` | Copy of the CPU-Z you installed, with settings of its own, to read the memory sensors |
 
 `NumaDeck.exe /selftest` writes `selftest.txt` with how the program reads your processors and cards.

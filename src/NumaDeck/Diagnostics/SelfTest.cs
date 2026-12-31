@@ -30,7 +30,8 @@ namespace NumaDeck
                 output.AppendLine("card: " + g.Name + " | bus " + g.Bus + " | CPU" + g.Cpu + " (" + g.CpuSource + ")");
             using (var sensors = new SensorReader(cpu))
             {
-                sensors.Step(true, null);
+                sensors.Step(true, null, new System.Collections.Generic.List<GpuDevice>(),
+                    new System.Collections.Generic.Dictionary<int, GpuUsage>());
                 output.AppendLine("sensors: " + (PawnIoDriver.IsInstalled ? "driver installed, " : "no driver, ") + PawnIo.Status
                     + ", " + string.Join(", ", sensors.Cpus.ConvertAll(x => x == null ? "?" : x.Text).ToArray()));
             }

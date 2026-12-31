@@ -77,8 +77,11 @@ Filename: "{app}\NumaDeck.exe"; Description: "{cm:LaunchProgram,{#Name}}"; Flags
 ; The task that opens the program with Windows, if the user turned it on.
 Filename: "{sys}\schtasks.exe"; Parameters: "/Delete /F /TN NumaDeck"; Flags: runhidden; RunOnceId: "StartupTask"
 
+[InstallDelete]
+; Copy of CPU-Z that version 5.12.1 used.
+Type: filesandordirs; Name: "{app}\cpu-z"
+
 [UninstallDelete]
-; Copy of CPU-Z that reads the memory sensors.
 Type: filesandordirs; Name: "{app}\cpu-z"
 ; Left behind by automatic updates.
 Type: files; Name: "{app}\NumaDeck.exe.old"

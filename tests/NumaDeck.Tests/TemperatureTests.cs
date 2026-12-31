@@ -1,5 +1,4 @@
 using System;
-using System.Text;
 using Xunit;
 
 namespace NumaDeck.Tests
@@ -41,38 +40,6 @@ namespace NumaDeck.Tests
         public void ReadsAMemoryModule(int word, bool isDdr5, double celsius)
             => Assert.Equal(celsius, RamTemperatures.Decode(word, isDdr5).Celsius);
 
-        /// <summary>A device in the format of a CPU-Z report, with some registers filled.</summary>
-        private static string Device(int bus, int id, params int[] offsetsAndValues)
-        {
-            var registers = new byte[512];
-            registers[0] = 0x86;
-            registers[1] = 0x80;
-            registers[2] = (byte)id;
-            registers[3] = 0x6F;
-            for (int i = 0; i < offsetsAndValues.Length; i += 2)
-                registers[offsetsAndValues[i]] = (byte)offsetsAndValues[i + 1];
-            var text = new StringBuilder("Description\t\t\tSystem Device\r\nLocation\t\t\tbus " + bus + " (0x7F), device 20 (0x14), function 0 (0x00)\r\n"
-                + "PCI registers\t\r\n\t\t00 01 02 03 04 05 06 07 08 09 0A 0B 0C 0D 0E 0F \r\n");
-            for (int row = 0; row < 512; row += 16)
-                text.Append("\t").Append(row.ToString("X2")).Append("\t").Append(BitConverter.ToString(registers, row, 16).Replace('-', ' ')).Append(" \r\n");
-            return text.Append("\r\n").ToString();
-        }
-
-        [Fact]
-        public void ReadsTheModulesOfEachProcessorFromCpuZ()
-        {
-            // Two processors; the second slot of each channel is empty and keeps the 85 degrees it starts with.
-            string report = Device(255, 0xB0, 0x150, 43, 0x154, 85) + Device(255, 0xAA, 0x81, 0x50) + Device(127, 0xAA, 0x81, 0x50)
-                + Device(127, 0xB0, 0x150, 41, 0x154, 85) + Device(127, 0xD1, 0x150, 39) + Device(127, 0x6B, 0x81, 0x50);
-            var found = MemoryControllers.Parse(report);
-            Assert.Equal(2, found.Count);
-            Assert.Equal("41 °C, 39 °C", string.Join(", ", found[0].ConvertAll(x => x.Text).ToArray()));
-            Assert.Equal("43 °C", string.Join(", ", found[1].ConvertAll(x => x.Text).ToArray()));
-            Assert.Empty(MemoryControllers.Parse("CPU-Z TXT Report"));
-            Assert.True(MemoryControllers.AreIn("Intel64 Family 6 Model 79 Stepping 1"));
-            Assert.False(MemoryControllers.AreIn("Intel64 Family 6 Model 158 Stepping 10"));
-        }
-
         [Fact]
         public void IgnoresAModuleBelowZero() => Assert.Null(RamTemperatures.Decode(0x1F00, true));
 
@@ -87,6 +54,35 @@ namespace NumaDeck.Tests
         }
 
         [Theory]
+        [InlineData(0x2F000000, 0x10, 4, 47)] // Phenom II.
+        [InlineData(0x60030000, 0x15, 2, 47)] // FX, in the scale that starts at 49 below zero.
+        [InlineData(0x2F000000, 0x15, 0x60, 47)]
+        public void ReadsAnAmdProcessorFromBeforeRyzen(long value, int family, int model, double celsius)
+            => Assert.Equal(celsius, CpuTemperatures.DecodeOldAmd(value, family, model).Celsius);
+
+        [Fact]
+        public void ReadsAnNvidiaCard()
+        {
+            var memory = new long[50];
+            for (int i = 2; i < memory.Length; i++)
+                memory[i] = 0x80000000; // No sensor here.
+            memory[1] = 48;
+            Assert.Null(NvidiaSensors.DecodeMemory(memory));
+            memory[5] = 72;
+            memory[9] = 78;
+            Assert.Equal(78, NvidiaSensors.DecodeMemory(memory).Celsius);
+            Assert.Null(NvidiaSensors.DecodeMemory(null));
+
+            Assert.Equal(66.5, NvidiaSensors.DecodeHotspot(new long[] { 0x40004000, 0x40004280, 0x7000, 0, 0, 0 }).Celsius);
+            Assert.Null(NvidiaSensors.DecodeHotspot(new long[6]));
+            Assert.True(NvidiaSensors.IsNvidia(@"PCI\VEN_10DE&DEV_2684"));
+            Assert.False(NvidiaSensors.IsNvidia(@"PCI\VEN_1002&DEV_744C"));
+        }
+
+        [Theory]
+        [InlineData("AMDFamily10")]
+        [InlineData("Nvidia")]
+        [InlineData("SmbusNCT6793")]
         [InlineData("IntelMSR")]
         [InlineData("AMDFamily17")]
         [InlineData("SmbusI801")]

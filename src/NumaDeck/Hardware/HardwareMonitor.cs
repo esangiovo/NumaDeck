@@ -44,13 +44,10 @@ namespace NumaDeck
         /// <summary>Whether to read the temperature of the processors and of the memory, if the driver is installed.</summary>
         public bool ReadsSensors { get; set; } = true;
 
+        public bool HasHiddenRam => sensors.HasHiddenRam;
+
         /// <summary>Looks for the driver again right away.</summary>
         public void RetrySensors() => sensors.Retry();
-
-        public bool RamNeedsCpuZ => sensors.NeedsCpuZ;
-
-        /// <summary>Temperature of the memory modules by processor, when it comes from CPU-Z.</summary>
-        public CpuZSensors CpuZ { get; set; }
 
         private void Open()
         {
@@ -376,11 +373,9 @@ namespace NumaDeck
             AmdSensors.ReadTemperatures(r.Gpus);
             diskTemperatures.Step(storage, r.DiskBytesPerSecond);
             r.DiskTemperatures = diskTemperatures.Copy();
-            sensors.Step(ReadsSensors, memoryKind);
+            sensors.Step(ReadsSensors, memoryKind, gpus, r.Gpus);
             r.CpuTemperatures = sensors.Cpus;
             r.RamTemperature = sensors.Ram;
-            if (CpuZ != null && ReadsSensors && RamNeedsCpuZ)
-                r.ModuleTemperatures = CpuZ.Values;
             Last = r;
         }
 

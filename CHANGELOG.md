@@ -1,5 +1,30 @@
 # Changelog
 
+## 5.12.2
+
+### New
+
+- **Temperatures on more PCs,** always through the same driver:
+  - Video memory and hottest point of the NVIDIA cards that measure them.
+  - AMD processors from before Ryzen, such as FX and Phenom II.
+  - RAM on motherboards that use a Nuvoton chip to reach the modules.
+
+### Changed
+
+- The temperature of the RAM no longer depends on CPU-Z. On Xeon E5 and Core i7 for X99 it goes away for now, until the PawnIO driver reaches those sensors.
+
+### Em português
+
+- **Temperaturas em mais PCs,** sempre pelo mesmo driver:
+  - Memória de vídeo e ponto mais quente das placas NVIDIA que medem isso.
+  - Processadores AMD anteriores ao Ryzen, como FX e Phenom II.
+  - RAM em placas-mãe que usam um chip Nuvoton para chegar aos pentes.
+- A temperatura da RAM não depende mais do CPU-Z. Em Xeon E5 e Core i7 de X99 ela some por enquanto, até o driver PawnIO alcançar esses sensores.
+
+### Which file to download
+
+`NumaDeck-Setup.exe` is the installer, the best choice for most people. `NumaDeck.exe` is the portable program. Neither is digitally signed yet, so Windows may show a warning.
+
 ## 5.12.1
 
 ### New

@@ -15,18 +15,17 @@ namespace NumaDeck
 
         private readonly CpuTopology topology;
         private readonly string vendor, name, identifier;
+        private bool hasDriver;
         private CpuTemperatures cpu;
         private RamTemperatures ram;
-        private DateTime triedAt = DateTime.MinValue, ramReadAt = DateTime.MinValue;
+        private readonly NvidiaSensors nvidia = new NvidiaSensors();
+        private DateTime triedAt = DateTime.MinValue, cpuTriedAt = DateTime.MinValue, ramReadAt = DateTime.MinValue;
 
         /// <summary>One for each processor, or empty.</summary>
         public List<Temperature> Cpus = new List<Temperature>();
 
         /// <summary>The hottest memory module, or null.</summary>
         public Temperature Ram;
-
-        /// <summary>True if the modules are attached to the processor and only CPU-Z reaches their sensors.</summary>
-        public bool NeedsCpuZ => MemoryControllers.AreIn(identifier);
 
         public SensorReader(CpuTopology cpuTopology)
         {
@@ -36,9 +35,12 @@ namespace NumaDeck
             identifier = Registry.GetValue(CpuKey, "Identifier", null) as string ?? "";
         }
 
+        /// <summary>On these Xeon and Core X processors the memory sensors are behind the processor, and no signed module reaches them yet.</summary>
+        public bool HasHiddenRam => Regex.IsMatch(identifier, @"Family 6 Model (45|62|63|79|106|143|207)\b");
+
         /// <param name="isEnabled">False if the user turned the reading off.</param>
         /// <param name="memoryKind">Such as "DDR4"; null if unknown.</param>
-        public void Step(bool isEnabled, string memoryKind)
+        public void Step(bool isEnabled, string memoryKind, List<GpuDevice> cards, Dictionary<int, GpuUsage> usage)
         {
             if (!isEnabled)
             {
@@ -47,12 +49,24 @@ namespace NumaDeck
             }
 
             var now = DateTime.Now;
-            if (cpu == null)
+            if (!hasDriver)
             {
-                if ((now - triedAt).TotalSeconds < SecondsBetweenTries || !PawnIoDriver.IsInstalled)
+                if ((now - triedAt).TotalSeconds < SecondsBetweenTries)
                     return;
                 triedAt = now;
-                cpu = new CpuTemperatures(topology, vendor, name);
+                hasDriver = PawnIoDriver.IsInstalled;
+            }
+
+            if (!hasDriver)
+                return;
+            nvidia.Read(cards, usage);
+            ReadRam(now, memoryKind);
+            if (cpu == null)
+            {
+                if ((now - cpuTriedAt).TotalSeconds < SecondsBetweenTries)
+                    return;
+                cpuTriedAt = now;
+                cpu = new CpuTemperatures(topology, vendor, name, identifier);
                 if (!cpu.Open())
                 {
                     cpu = null;
@@ -61,7 +75,11 @@ namespace NumaDeck
             }
 
             Cpus = cpu.Read();
-            if (NeedsCpuZ || (now - ramReadAt).TotalSeconds < SecondsBetweenRam)
+        }
+
+        private void ReadRam(DateTime now, string memoryKind)
+        {
+            if ((now - ramReadAt).TotalSeconds < SecondsBetweenRam)
                 return;
             ramReadAt = now;
             if (ram == null)
@@ -70,7 +88,7 @@ namespace NumaDeck
         }
 
         /// <summary>Tries again right away, after the driver was installed.</summary>
-        public void Retry() => triedAt = ramReadAt = DateTime.MinValue;
+        public void Retry() => triedAt = cpuTriedAt = ramReadAt = DateTime.MinValue;
 
         public void Dispose()
         {
@@ -81,6 +99,8 @@ namespace NumaDeck
             cpu = null;
             ram = null;
             Cpus = new List<Temperature>();
+            nvidia.Dispose();
+            hasDriver = false;
             Ram = null;
         }
     }

@@ -57,7 +57,7 @@ portátil, desligue *Iniciar com o Windows* antes de sair e apague a pasta.
 ### Requisitos
 
 - Windows 10 ou 11, de 64 bits. O .NET Framework 4.8 já vem no Windows 11 e nas versões atuais do Windows 10.
-- Opcional: [CPU-Z](https://www.cpuid.com/softwares/cpu-z.html), para mostrar os timings da memória em uso e, em placas X99, a temperatura da RAM.
+- Opcional: [CPU-Z](https://www.cpuid.com/softwares/cpu-z.html), só para mostrar os timings da memória em uso.
 
 ## Jogos online
 

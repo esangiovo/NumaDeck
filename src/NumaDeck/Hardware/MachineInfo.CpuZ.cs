@@ -11,9 +11,6 @@ namespace NumaDeck
 {
     internal partial class MachineInfo
     {
-        /// <summary>Text of a CPU-Z report and when it was made.</summary>
-        public event Action<string, DateTime> ReportRead;
-
         private void ParseSlots(string t)
         {
             var d = new Dictionary<int, int[]>();
@@ -273,8 +270,6 @@ namespace NumaDeck
             string t = File.ReadAllText(ReportPath, Encoding.Default);
             CpuZReadAt = File.GetLastWriteTime(ReportPath);
             ParseSlots(t);
-            if (ReportRead != null)
-                ReportRead(t, CpuZReadAt);
             string cl = ReadField(t, "CAS# latency (CL)"), rcd = ReadField(t, "RAS# to CAS# delay (tRCD)"),
                 rp = ReadField(t, "RAS# Precharge (tRP)"), ras = ReadField(t, "Cycle Time (tRAS)");
             if (cl != null && rcd != null && rp != null)

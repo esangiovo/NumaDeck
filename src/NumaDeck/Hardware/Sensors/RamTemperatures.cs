@@ -62,8 +62,8 @@ namespace NumaDeck
         /// <summary>Looks for modules on the buses of this PC and keeps the first bus where one answers.</summary>
         private bool Find()
         {
-            foreach (string name in isAmd ? new[] { "SmbusPIIX4" } : isSkylakeServer ? new[] { "SmbusIntelSkylakeIMC", "SmbusI801" }
-                : new[] { "SmbusI801" })
+            foreach (string name in isAmd ? new[] { "SmbusPIIX4", "SmbusNCT6793" } : isSkylakeServer ? new[] { "SmbusIntelSkylakeIMC", "SmbusI801" }
+                : new[] { "SmbusI801", "SmbusNCT6793" })
             {
                 module = PawnIo.Load(name);
                 if (module == null)
