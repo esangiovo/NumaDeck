@@ -35,6 +35,13 @@ namespace NumaDeck
                     + ", " + string.Join(", ", sensors.Cpus.ConvertAll(x => x == null ? "?" : x.Text).ToArray()));
             }
 
+            foreach (var disk in PhysicalDisk.FindAll())
+            {
+                var temperature = disk.ReadTemperature();
+                output.AppendLine("disk " + disk.Number + ": " + disk.Model + ", " + disk.Kind + ", "
+                    + (temperature == null ? "?" : temperature.Text) + " (" + disk.TemperatureNote + ")");
+            }
+
             output.AppendLine(failures == 0 ? "ALL OK" : failures + " FAILED");
             File.WriteAllText(Path.Combine(folder, "selftest.txt"), output.ToString());
             return failures;

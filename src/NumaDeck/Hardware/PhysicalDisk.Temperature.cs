@@ -1,39 +1,120 @@
 using System;
+using System.Collections.Generic;
+using System.Runtime.InteropServices;
 
 namespace NumaDeck
 {
-    // Temperature: first asks Windows, which knows how to talk to NVMe; the rest answer through SMART.
+    // Temperature: first asks Windows. For the disks that do not answer it, the health report of NVMe or SMART.
     internal partial class PhysicalDisk
     {
-        private const int TemperatureProperty = 52;
-        private const uint ReadSmart = 0x7C088, ReadWriteAccess = 0xC0000000;
+        // Kinds of question of IOCTL_STORAGE_QUERY_PROPERTY.
+        private const int AdapterProtocol = 49, DeviceProtocol = 50, AdapterTemperature = 51, DeviceTemperature = 52;
+        private const uint ReadSmart = 0x7C088, ReadAccess = 0x80000000, ReadWriteAccess = 0xC0000000;
+        private const int ProtocolDataSize = 40, HealthStart = 8 + ProtocolDataSize, HealthSize = 512;
+
+        private string lastError = "";
 
         /// <summary>Where a disk starts to be too hot, when it does not say: makers rate hard disks for less than SSDs.</summary>
         private const double UsualHardDiskLimit = 55, UsualSsdLimit = 70;
 
         private double UsualLimit => IsHardDisk ? UsualHardDiskLimit : UsualSsdLimit;
 
+        /// <summary>What each way of asking answered, for the report. Empty until the first reading.</summary>
+        public string TemperatureNote { get; private set; } = "";
+
+        /// <summary>The question that worked, so that the others are not asked again.</summary>
+        private Func<Temperature> working;
+        private int failures;
+
         /// <summary>Null if the disk does not say, as with most USB ones.</summary>
         public Temperature ReadTemperature()
         {
-            string path = @"\\.\PhysicalDrive" + Number;
-            using (var device = Open(path))
+            const int MostFailures = 3;
+            if (working != null)
+                return working();
+            if (failures >= MostFailures)
+                return null;
+            var notes = new List<string>();
+            foreach (var way in Ways())
             {
-                if (device.IsInvalid)
-                    return null;
-                var query = new byte[12];
-                query[0] = TemperatureProperty;
-                var answer = Query(device, QueryProperty, query, 512);
-                var value = answer == null ? null : ParseTemperature(answer, UsualLimit);
-                if (value != null || !Kind.StartsWith("SATA", StringComparison.Ordinal) && !Kind.StartsWith("ATA", StringComparison.Ordinal))
-                    return value;
+                var value = way.Value();
+                notes.Add(way.Key + (value != null ? " ok" : " " + lastError));
+                if (value == null)
+                    continue;
+                working = way.Value;
+                break;
             }
 
-            using (var device = CreateFile(path, ReadWriteAccess, ShareReadWrite, IntPtr.Zero, OpenExisting, 0, IntPtr.Zero))
+            failures++;
+            TemperatureNote = string.Join(", ", notes.ToArray());
+            return working == null ? null : working();
+        }
+
+        /// <summary>From the one that needs the least access to the disk to the one that needs the most. None of them changes anything.</summary>
+        private Dictionary<string, Func<Temperature>> Ways()
+        {
+            bool isNvme = Kind.StartsWith("NVMe", StringComparison.Ordinal);
+            var ways = new Dictionary<string, Func<Temperature>> { { "windows", () => AskWindows(DeviceTemperature, 0) } };
+            if (isNvme)
             {
-                var answer = device.IsInvalid ? null : Query(device, ReadSmart, SmartRequest(), 16 + 512);
-                return answer == null ? null : ParseSmart(answer, UsualLimit);
+                ways.Add("adapter", () => AskWindows(AdapterTemperature, 0));
+                ways.Add("health", () => AskNvme(DeviceProtocol, 0));
+                ways.Add("health-read", () => AskNvme(DeviceProtocol, ReadAccess));
+                ways.Add("health-full", () => AskNvme(DeviceProtocol, ReadWriteAccess));
+                ways.Add("health-adapter", () => AskNvme(AdapterProtocol, ReadWriteAccess));
             }
+            else if (Kind.StartsWith("SATA", StringComparison.Ordinal) || Kind.StartsWith("ATA", StringComparison.Ordinal))
+                ways.Add("smart", AskSmart);
+            return ways;
+        }
+
+        private byte[] Ask(uint access, uint code, byte[] input, int size)
+        {
+            using (var device = CreateFile(@"\\.\PhysicalDrive" + Number, access, ShareReadWrite, IntPtr.Zero, OpenExisting, 0, IntPtr.Zero))
+            {
+                var answer = device.IsInvalid ? null : Query(device, code, input, size);
+                lastError = answer == null ? "error " + Marshal.GetLastWin32Error() : "empty";
+                return answer;
+            }
+        }
+
+        private Temperature AskWindows(int property, uint access)
+        {
+            var query = new byte[12];
+            query[0] = (byte)property;
+            var answer = Ask(access, QueryProperty, query, 512);
+            return answer == null ? null : ParseTemperature(answer, UsualLimit);
+        }
+
+        /// <summary>The health report that every NVMe disk has to keep (log page 2).</summary>
+        private Temperature AskNvme(int property, uint access)
+        {
+            var query = NvmeHealthRequest(property);
+            var answer = Ask(access, QueryProperty, query, query.Length);
+            return answer == null ? null : ParseNvmeHealth(answer, UsualLimit);
+        }
+
+        private Temperature AskSmart()
+        {
+            var answer = Ask(ReadWriteAccess, ReadSmart, SmartRequest(), 16 + 512);
+            return answer == null ? null : ParseSmart(answer, UsualLimit);
+        }
+
+        /// <summary>STORAGE_PROPERTY_QUERY followed by STORAGE_PROTOCOL_SPECIFIC_DATA, with room for the answer.</summary>
+        internal static byte[] NvmeHealthRequest(int property)
+        {
+            const int Nvme = 3, LogPage = 2, Health = 2;
+            var r = new byte[HealthStart + HealthSize];
+            int[] fields = { property, 0, Nvme, LogPage, Health, 0, ProtocolDataSize, HealthSize };
+            Buffer.BlockCopy(fields, 0, r, 0, fields.Length * sizeof(int));
+            return r;
+        }
+
+        /// <summary>The temperature of the whole disk, in kelvins, is right after the first byte.</summary>
+        internal static Temperature ParseNvmeHealth(byte[] answer, double usualLimit)
+        {
+            int kelvin = BitConverter.ToUInt16(answer, HealthStart + 1);
+            return kelvin == 0 ? null : Temperature.Create(kelvin - 273, 0, usualLimit);
         }
 
         /// <summary>SENDCMDINPARAMS with the ATA command SMART READ DATA, which changes nothing on the disk.</summary>

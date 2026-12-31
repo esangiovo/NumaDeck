@@ -43,6 +43,16 @@ namespace NumaDeck.Tests
         [Fact]
         public void IgnoresAModuleBelowZero() => Assert.Null(RamTemperatures.Decode(0x1F00, true));
 
+        [Fact]
+        public void ReadsTheHealthReportOfAnNvmeDisk()
+        {
+            var answer = PhysicalDisk.NvmeHealthRequest(50);
+            Assert.Equal(8 + 40 + 512, answer.Length);
+            Assert.Null(PhysicalDisk.ParseNvmeHealth(answer, 70));
+            BitConverter.GetBytes((ushort)(273 + 49)).CopyTo(answer, 49);
+            Assert.Equal(49, PhysicalDisk.ParseNvmeHealth(answer, 70).Celsius);
+        }
+
         [Theory]
         [InlineData("IntelMSR")]
         [InlineData("AMDFamily17")]

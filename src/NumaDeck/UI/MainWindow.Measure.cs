@@ -114,6 +114,7 @@ namespace NumaDeck
                 {
                     Temperature value;
                     sb.Append(T("\r\n  disk {0}: {1}", disk.Number, hardware.Last.DiskTemperatures.TryGetValue(disk.Number, out value) ? TextOf(value) : "?"));
+                    sb.Append(" (" + disk.TemperatureNote + ")");
                 }
             }
 
