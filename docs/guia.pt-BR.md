@@ -49,7 +49,8 @@ Da esquerda para a direita: a RAM de cada processador, os processadores com seus
 AMD, o driver informa também a memória de vídeo e o ponto mais quente do chip. A maioria dos discos USB não informa, e um HD em repouso não é consultado, para não ser acordado.
 
 Os processadores e a RAM precisam do [PawnIO](https://pawnio.eu), um driver gratuito e assinado, porque o Windows não deixa os programas lerem a
-temperatura deles. O instalador do NumaDeck oferece. Para instalar depois, clique em um processador no mapa e escolha *Ativar temperatura*. Na RAM,
+temperatura deles. O instalador do NumaDeck oferece. Se você atualizou por dentro do programa, o mapa oferece uma vez. Para instalar depois, clique em um
+processador no mapa e escolha *Ativar temperatura*. Na RAM,
 o NumaDeck mostra o pente mais quente, e só quando os pentes têm sensor (todos os DDR5 e parte dos DDR4) e a placa-mãe dá acesso a ele: muitas placas
 para Xeon não dão. O NumaDeck só lê os sensores. Para parar, desligue nos *Ajustes*. O PawnIO continua no PC quando você desinstala o NumaDeck, já que
 outros programas podem usá-lo: remova nas configurações do Windows, em Aplicativos. Faça o mesmo se o anti-cheat de um jogo reclamar do driver.

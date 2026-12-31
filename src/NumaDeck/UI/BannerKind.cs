@@ -8,6 +8,7 @@ namespace NumaDeck
         None,
         Update,
         Games,
+        Temperatures,
         StartWithWindows
     }
 }

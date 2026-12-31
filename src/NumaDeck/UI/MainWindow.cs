@@ -180,6 +180,8 @@ namespace NumaDeck
             };
             bannerDismiss = new FlatButton(T("Not now"), (s, e) =>
             {
+                if (bannerKind == BannerKind.Temperatures)
+                    RememberSensorsOffer();
                 bannerDismissed = true;
                 banner.Visible = false;
             });
@@ -296,15 +298,18 @@ namespace NumaDeck
             bannerKind = bannerDismissed ? BannerKind.None
                 : foundUpdate != null ? BannerKind.Update
                 : games > 0 ? BannerKind.Games
+                : OffersSensors ? BannerKind.Temperatures
                 : engine.CanSplit && !startupEnabled ? BannerKind.StartWithWindows : BannerKind.None;
             banner.Visible = bannerKind != BannerKind.None;
             if (bannerKind == BannerKind.None)
                 return;
             bannerText.Text = bannerKind == BannerKind.Update ? T("NumaDeck {0} is available", foundUpdate.Version)
+                : bannerKind == BannerKind.Temperatures ? T("The map can show the temperature of the processor. It needs PawnIO, a free driver.")
                 : bannerKind == BannerKind.StartWithWindows ? T("After the PC restarts, none of this comes back by itself.")
                 : games == 1 ? T("1 game found is waiting for you to confirm.") : T("{0} games found are waiting for you to confirm.", games);
             bannerAction.Text = bannerKind == BannerKind.Update ? T("See and update")
-                : bannerKind == BannerKind.Games ? T("See the games") : T("Start with Windows");
+                : bannerKind == BannerKind.Games ? T("See the games")
+                : bannerKind == BannerKind.Temperatures ? T("Install and turn on") : T("Start with Windows");
             bannerAction.Measure();
             LayoutBanner();
         }
@@ -323,6 +328,12 @@ namespace NumaDeck
                 AskUpdate();
             else if (bannerKind == BannerKind.Games)
                 AskGames();
+            else if (bannerKind == BannerKind.Temperatures)
+            {
+                RememberSensorsOffer();
+                InstallDriver();
+                ShowBanner();
+            }
             else
                 ToggleStartup(true);
         }

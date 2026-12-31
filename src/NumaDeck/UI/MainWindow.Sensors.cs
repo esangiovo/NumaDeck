@@ -19,13 +19,22 @@ namespace NumaDeck
             : !engine.Config.ReadSensors ? T("Turned off in the settings")
             : !PawnIoDriver.IsInstalled ? T("Needs the PawnIO driver") : T("No sensor answered on this PC");
 
+        /// <summary>For who updated from inside the program: only the installer brings the driver.</summary>
+        private bool OffersSensors => engine.Config.ReadSensors && !engine.Config.SensorsOffered && !isInstallingDriver && !PawnIoDriver.IsInstalled;
+
+        private void RememberSensorsOffer()
+        {
+            engine.WithLock(() => engine.Config.SensorsOffered = true);
+            engine.Config.Save();
+        }
+
         private static string TemperatureTip(string format, Temperature value) => value == null ? "" : string.Format(format, value.Text);
 
         private void SetSensors(bool isOn)
         {
             if (isOn && !PawnIoDriver.IsInstalled)
             {
-                InstallDriver();
+                AskForDriver();
                 return;
             }
 
@@ -34,19 +43,23 @@ namespace NumaDeck
             hardware.RetrySensors();
         }
 
-        private void InstallDriver()
+        private void AskForDriver()
         {
             if (isInstallingDriver)
                 return;
             bool agreed = MessageBox.Show(this,
                 T("Windows does not let programs read the temperature of the processor and of the memory. PawnIO, a free and signed driver that other monitoring programs also use, makes it possible.\n\nDownload it from its official page on GitHub and install it now?\n\nIt stays in the list of apps of Windows, where you can remove it at any time."),
                 Text, MessageBoxButtons.YesNo, MessageBoxIcon.Question) == DialogResult.Yes;
-            if (!agreed)
-            {
+            if (agreed)
+                InstallDriver();
+            else
                 ShowSensorsToggle();
-                return;
-            }
+        }
 
+        private void InstallDriver()
+        {
+            if (isInstallingDriver)
+                return;
             isInstallingDriver = true;
             UpdateDrawer(true);
             RunInBackground(() =>
