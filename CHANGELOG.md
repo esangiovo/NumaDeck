@@ -13,6 +13,7 @@
 
 ### Improved
 
+- **Clicking a disk on the map opens its details,** like the other parts: activity, temperature, space, connection and who is using it. NVMe disks also show the life left, how much was written and the hours of use. The analysis of the space is one click away.
 - With CPU-Z, the temperature of the RAM is read every five minutes instead of two, to use less of the processor.
 
 ### Em português
@@ -23,6 +24,7 @@
   - RAM em placas-mãe que usam um chip Nuvoton para chegar aos pentes.
   - RAM de mais processadores Xeon: E5 desde a primeira geração, e Scalable da 3ª à 5ª. Só em Xeon e Core i7 de X79 e X99, onde o driver ainda não alcança os sensores, isso usa o CPU-Z.
 - **CPU-Z pelo instalador:** uma opção baixa e instala o oficial. Também está no painel da memória, para quem já tem o NumaDeck. Ele continua opcional.
+- **Clicar em um disco no mapa abre os detalhes dele,** como nas outras peças: atividade, temperatura, espaço, ligação e quem está usando. Os NVMe mostram também a vida útil restante, quanto já foi gravado e as horas de uso. A análise do espaço fica a um clique.
 - Com o CPU-Z, a temperatura da RAM é lida a cada cinco minutos em vez de dois, para usar menos o processador.
 
 ### Which file to download

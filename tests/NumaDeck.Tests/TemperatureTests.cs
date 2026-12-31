@@ -87,6 +87,16 @@ namespace NumaDeck.Tests
             Assert.Null(PhysicalDisk.ParseNvmeHealth(answer, 70));
             BitConverter.GetBytes((ushort)(273 + 49)).CopyTo(answer, 49);
             Assert.Equal(49, PhysicalDisk.ParseNvmeHealth(answer, 70).Celsius);
+
+            Assert.Null(DiskHealth.Parse(new byte[512], 0));
+            answer[48 + 5] = 14; // Part of the life already used.
+            BitConverter.GetBytes(28348000ul).CopyTo(answer, 48 + 48); // Thousands of blocks written.
+            BitConverter.GetBytes(9000ul).CopyTo(answer, 48 + 128);
+            var health = DiskHealth.Parse(answer, 48);
+            Assert.Equal(86, health.LifeLeft);
+            Assert.Equal(14514176000000, health.Written);
+            Assert.Equal(9000, health.HoursOn);
+            Assert.False(health.HasWarning);
         }
 
         [Theory]

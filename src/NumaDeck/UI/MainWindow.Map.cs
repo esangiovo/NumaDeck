@@ -38,15 +38,9 @@ namespace NumaDeck
             };
             map.PartClicked += p =>
             {
-                if (p.StartsWith("disk"))
-                {
-                    GoToPage((int)Page.Storage);
-                    storagePage.SelectDrive(p.Substring(4));
-                    return;
-                }
-
                 ShowView(new DrawerView { Part = p,
-                    Name = p.StartsWith("ram") ? T("Memory") : p.StartsWith("cpu") ? "CPU" + p.Substring(3) : T("Graphics card") },
+                    Name = p.StartsWith("ram") ? T("Memory") : p.StartsWith("cpu") ? "CPU" + p.Substring(3)
+                        : p.StartsWith("disk") ? T("Disk") : T("Graphics card") },
                     false);
             };
             map.CoreClicked += (i, j) =>
@@ -312,7 +306,7 @@ namespace NumaDeck
                     }
                 }
 
-                tip.Append("\n\n").Append(T("Click a disk to see what takes up its space."));
+                tip.Append("\n\n").Append(T("Click a disk to see its details."));
                 card.Tip = tip.ToString();
                 c.Storage.Add(card);
             }

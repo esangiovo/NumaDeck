@@ -87,6 +87,7 @@ como jogo, dizer que não é, ou criar uma regra.
 | O nome de um processador | Uso, velocidade real, lanes PCI Express, modelo, cache e quem mais usa |
 | RAM | Canais, frequência, timings e cada pente |
 | Uma placa de vídeo | Driver, lanes e geração em uso, e o que a placa e o slot aceitam |
+| Um disco | Atividade, temperatura, espaço, ligação e quem está usando. Os NVMe mostram também a vida útil restante, quanto já foi gravado e as horas de uso |
 | Um programa | O disco onde está instalado, quanto ele usa e quem mais usa, memória, rede, tarefas, serviços, linha de comando, e botões para criar regra ou encerrar |
 | *Interrupções* | Os drivers que mais gastam CPU |
 | Um driver | Para que serve, os aparelhos que ele atende, e um atalho para desativar ou trocar no Windows |

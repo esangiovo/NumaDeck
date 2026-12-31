@@ -223,7 +223,7 @@ namespace NumaDeck
                     lx += Px(36);
                 }
 
-                int cv = Px(64);
+                int cv = Math.Max(Px(64), Theme.MeasureWidth(p.C ?? "", Theme.SmallNumberFont) + Px(8));
                 Theme.DrawText(g, p.A, Theme.StrongFont, new Rectangle(lx, y + Px(4), x + w - cv - lx, Px(19)), Theme.Text,
                     Theme.LeftAlign | TextFormatFlags.NoPadding);
                 Theme.DrawText(g, p.B, Theme.SmallFont, new Rectangle(lx, y + Px(22), x + w - cv - lx, Px(17)), Theme.Muted,

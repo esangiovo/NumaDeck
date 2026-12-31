@@ -121,6 +121,8 @@ namespace NumaDeck
                     ShowMemory(v, isNew);
                 else if (v.Part.StartsWith("cpu"))
                     ShowCpu(v, isNew);
+                else if (v.Part.StartsWith("disk"))
+                    ShowDisk(v, isNew);
                 else
                     ShowGpu(v, isNew);
             }

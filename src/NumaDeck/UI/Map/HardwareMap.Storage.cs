@@ -210,7 +210,7 @@ namespace NumaDeck
             int noteWidth = note == null ? 0 : Theme.MeasureWidth(note, Theme.SmallFont) + Px(6);
             DrawLabel(g, card.Title ?? card.Disks[0].Name, Theme.StrongFont, r.X, r.Y, r.Width - noteWidth, r.Height, Theme.DiskColor, false);
             DrawLabel(g, note, Theme.SmallFont, r.X, r.Y, r.Width, r.Height, Theme.Muted, true);
-            hotspots.Add(new KeyValuePair<Rectangle, string>(r, "disk" + card.Disks[0].Drive));
+            hotspots.Add(new KeyValuePair<Rectangle, string>(r, "disk" + card.Disks[0].Number));
         }
 
         private void PaintDisk(Graphics g, DiskRow disk, Rectangle r, bool isAlone)
@@ -231,7 +231,7 @@ namespace NumaDeck
                     Theme.FillRounded(g, bar, Px(1), disk.UsedPercent >= 90 ? Theme.Red : Theme.DiskColor);
             }
 
-            hotspots.Add(new KeyValuePair<Rectangle, string>(r, "disk" + disk.Drive));
+            hotspots.Add(new KeyValuePair<Rectangle, string>(r, "disk" + disk.Number));
         }
     }
 }

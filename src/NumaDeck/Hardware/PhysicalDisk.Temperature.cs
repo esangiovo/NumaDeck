@@ -50,12 +50,13 @@ namespace NumaDeck
             return working == null ? null : working();
         }
 
+        private bool IsNvme => Kind.StartsWith("NVMe", StringComparison.Ordinal);
+
         /// <summary>From the one that needs the least access to the disk to the one that needs the most. None of them changes anything.</summary>
         private Dictionary<string, Func<Temperature>> Ways()
         {
-            bool isNvme = Kind.StartsWith("NVMe", StringComparison.Ordinal);
             var ways = new Dictionary<string, Func<Temperature>> { { "windows", () => AskWindows(DeviceTemperature, 0) } };
-            if (isNvme)
+            if (IsNvme)
             {
                 ways.Add("adapter", () => AskWindows(AdapterTemperature, 0));
                 ways.Add("health", () => AskNvme(DeviceProtocol, 0));
@@ -92,6 +93,24 @@ namespace NumaDeck
             var query = NvmeHealthRequest(property);
             var answer = Ask(access, QueryProperty, query, query.Length);
             return answer == null ? null : ParseNvmeHealth(answer, UsualLimit);
+        }
+
+        /// <summary>Null if it is not NVMe or does not say.</summary>
+        public DiskHealth ReadHealth()
+        {
+            if (!IsNvme)
+                return null;
+            foreach (var way in new[] { new KeyValuePair<int, uint>(DeviceProtocol, 0), new KeyValuePair<int, uint>(DeviceProtocol, ReadWriteAccess),
+                new KeyValuePair<int, uint>(AdapterProtocol, ReadWriteAccess) })
+            {
+                var query = NvmeHealthRequest(way.Key);
+                var answer = Ask(way.Value, QueryProperty, query, query.Length);
+                var health = answer == null ? null : DiskHealth.Parse(answer, HealthStart);
+                if (health != null)
+                    return health;
+            }
+
+            return null;
         }
 
         private Temperature AskSmart()

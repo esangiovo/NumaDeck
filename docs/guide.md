@@ -87,6 +87,7 @@ one, or create a rule.
 | The name of a processor | Load, real speed, PCI Express lanes, model, cache and top users |
 | RAM | Channels, speed, timings and each module |
 | A graphics card | Driver, lanes and generation in use, and what the card and the slot support |
+| A disk | Activity, temperature, space, connection and who is using it. NVMe also shows the life left, how much was written and the hours of use |
 | A program | The disk where it is installed, how much it uses it and who else does, memory, network, threads, services, command line, and buttons to create a rule or end it |
 | *Interrupts* | The drivers that use the most CPU |
 | A driver | What it does, the devices it serves, and a shortcut to disable or change it in Windows |
