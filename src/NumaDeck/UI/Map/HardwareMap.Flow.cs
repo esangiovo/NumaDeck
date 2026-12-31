@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Drawing;
+using System.Threading.Tasks;
 using System.Windows.Forms;
 
 namespace NumaDeck
@@ -62,17 +63,23 @@ namespace NumaDeck
             }
 
             box.Intersect(new Rectangle(0, 0, frame.Width, frame.Height));
-            flow.Update(frame, box, motionOf => moving.ConvertAll(x => CreateStream(x, box, motionOf)));
+            flow.Update(frame, box, motionOf =>
+            {
+                var motions = moving.ConvertAll(x => motionOf(x.Key, 70 + x.Load * 1.6));
+                var inside = covers.FindAll(c => c.IntersectsWith(box)).ConvertAll(c => new Rectangle(c.X - box.X, c.Y - box.Y, c.Width, c.Height));
+                var streams = new FlowStream[moving.Count];
+                // The window waits for this, and one ribbon does not depend on the others.
+                Parallel.For(0, streams.Length, i => streams[i] = CreateStream(moving[i], box, motions[i], inside));
+                return new List<FlowStream>(streams);
+            });
         }
 
-        private FlowStream CreateStream(Ribbon x, Rectangle box, Func<string, double, FlowStream.Motion> motionOf)
+        private FlowStream CreateStream(Ribbon x, Rectangle box, FlowStream.Motion motion, List<Rectangle> inside)
         {
-            var stream = new FlowStream(Mix(x.C, Color.White, 0.38), x.Load, motionOf(x.Key, 70 + x.Load * 1.6));
-            var inside = covers.FindAll(c => c.IntersectsWith(box)).ConvertAll(c => new Rectangle(c.X - box.X, c.Y - box.Y, c.Width, c.Height));
+            var stream = new FlowStream(Mix(x.C, Color.White, 0.38), x.Load, motion);
             Func<PointF, PointF> local = p => new PointF(p.X - box.X, p.Y - box.Y);
-            stream.Trace(local(x.A), local(x.BendX), local(x.B), x.StartThickness, x.EndThickness, box.Size, Theme.Scale,
-                (px, py) => inside.Exists(c => c.Contains(px, py)));
-            return stream.Close();
+            stream.Trace(local(x.A), local(x.BendX), local(x.B), x.StartThickness, x.EndThickness, box.Size, Theme.Scale, inside);
+            return stream;
         }
     }
 }

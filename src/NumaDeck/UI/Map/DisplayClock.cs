@@ -23,6 +23,10 @@ namespace NumaDeck
         private readonly Action<double> draw;
         private readonly ManualResetEvent running = new ManualResetEvent(false);
         private volatile bool isDisposed;
+        private double cost;
+
+        /// <summary>Average time to draw a frame.</summary>
+        public double FrameMs => cost * 1000;
 
         /// <param name="drawFrame">Receives the seconds since the last frame.</param>
         public DisplayClock(Action<double> drawFrame)
@@ -44,7 +48,7 @@ namespace NumaDeck
         private void Run()
         {
             var clock = Stopwatch.StartNew();
-            double last = 0, period = 1 / 60.0, cost = 0;
+            double last = 0, period = 1 / 60.0;
             while (true)
             {
                 if (!running.WaitOne(0))

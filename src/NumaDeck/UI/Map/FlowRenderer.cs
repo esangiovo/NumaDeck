@@ -23,6 +23,8 @@ namespace NumaDeck
             clock = new DisplayClock(DrawFrame);
         }
 
+        public double FrameMs => clock.FrameMs;
+
         /// <summary>Where to draw; zero while the window does not exist.</summary>
         public void SetWindow(IntPtr handle)
         {

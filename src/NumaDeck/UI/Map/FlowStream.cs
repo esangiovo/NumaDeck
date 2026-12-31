@@ -32,9 +32,12 @@ namespace NumaDeck
         /// <summary>Up to this thickness a single streak fills it, and from the other on all lanes are shown.</summary>
         private const double ThinRibbon = 9, WholeRibbon = 36;
 
-        private readonly List<int> offsets = new List<int>();
-        private readonly List<short> positions = new List<short>();
-        private readonly List<byte> lanes = new List<byte>(), coverage = new List<byte>();
+        // One item for each pixel of the ribbon. Plain arrays, because there are hundreds of thousands.
+        private int[] offsets = new int[4096];
+        private short[] positions = new short[4096];
+        private byte[] lanes = new byte[4096], coverage = new byte[4096];
+        private int count;
+
         private readonly int[] strength = new int[256];
         private readonly int lightRedBlue, lightGreen;
         private readonly Motion motion;
@@ -51,16 +54,17 @@ namespace NumaDeck
                 strength[i] = (int)(256 * most * Math.Max(0, (i / 255.0 - least) / (1 - least)));
         }
 
-        public int PixelCount => offsets.Count;
+        public int PixelCount => count;
 
         /// <summary>
         /// Straight from start to bend and then curved until the end, like the ribbon. The thickness is vertical, also like it.
         /// </summary>
         /// <param name="size">Size of the picture; the points are relative to it.</param>
-        /// <param name="isCovered">True where something else is drawn over the ribbon.</param>
+        /// <param name="covers">What is drawn over the ribbon.</param>
         public void Trace(PointF start, PointF bend, PointF end, float startThickness, float endThickness, Size size, double scale,
-            Func<int, int, bool> isCovered)
+            List<Rectangle> covers)
         {
+            var here = new List<Rectangle>();
             double distance = 0, curve = Math.Max(1, end.X - bend.X), whole = Math.Max(1, end.X - start.X), last = start.Y;
             double fade = 14 * scale;
             pattern = Math.Max(startThickness, endThickness) < ThinRibbon * scale ? FlowPattern.Thin : FlowPattern.Wide;
@@ -74,7 +78,14 @@ namespace NumaDeck
                 if (x < 0 || x >= size.Width)
                     continue;
                 double visible = Math.Min(1, Math.Min(x - start.X, end.X - x) / fade) * (1 - 0.35 * (x - start.X) / whole);
-                AddColumn(x, middle, thickness, Math.Max(1, slope), distance / scale, visible, size, scale, isCovered);
+                here.Clear();
+                foreach (var cover in covers)
+                {
+                    if (x >= cover.X && x < cover.Right)
+                        here.Add(cover);
+                }
+
+                AddColumn(x, middle, thickness, Math.Max(1, slope), distance / scale, visible, size, scale, here);
             }
         }
 
@@ -96,7 +107,7 @@ namespace NumaDeck
 
         /// <param name="climb">How much the ribbon goes up or down inside this column; it spreads a thin one over more pixels.</param>
         private void AddColumn(int x, double middle, double thickness, double climb, double distance, double visible, Size size,
-            double scale, Func<int, int, bool> isCovered)
+            double scale, List<Rectangle> covers)
         {
             const int CenterLane = FlowPattern.Lanes / 2;
             double half = (thickness + climb) / 2, narrow = Math.Min(thickness, climb);
@@ -105,50 +116,49 @@ namespace NumaDeck
             // A narrow ribbon only shows the lanes of the middle, so the streaks keep their width.
             double spread = Math.Min(1, thickness / (WholeRibbon * scale)) * (CenterLane - 0.5);
             var position = (short)((long)(distance * FlowPattern.SamplesPerPixel) % FlowPattern.Length);
-            for (int y = Math.Max(0, (int)(middle - half)); y <= Math.Min(size.Height - 1, middle + half); y++)
+            int first = Math.Max(0, (int)(middle - half)), last = (int)Math.Min(size.Height - 1, middle + half);
+            MakeRoom(last - first + 1);
+            for (int y = first; y <= last; y++)
             {
                 double away = y + 0.5 - middle, covered = Math.Min(1, (half - Math.Abs(away)) / narrow) * narrow / climb * visible;
-                if (covered < 0.02 || isCovered(x, y))
+                if (covered < 0.02 || covers.Count > 0 && covers.Exists(c => y >= c.Y && y < c.Bottom))
                     continue;
-                offsets.Add(y * size.Width + x);
-                positions.Add(position);
-                lanes.Add((byte)Math.Max(0, Math.Min(FlowPattern.Lanes - 1, CenterLane + away / half * spread)));
-                coverage.Add((byte)(covered * 255));
+                offsets[count] = y * size.Width + x;
+                positions[count] = position;
+                lanes[count] = (byte)Math.Max(0, Math.Min(FlowPattern.Lanes - 1, CenterLane + away / half * spread));
+                coverage[count++] = (byte)(covered * 255);
             }
         }
 
-        public void Advance(double seconds) => motion.Advance(seconds);
-
-        private int[] offsetList;
-        private short[] positionList;
-        private byte[] laneList, coverageList;
-
-        /// <summary>Call after the last ribbon is traced: plain arrays are faster to go through.</summary>
-        public FlowStream Close()
+        private void MakeRoom(int pixels)
         {
-            offsetList = offsets.ToArray();
-            positionList = positions.ToArray();
-            laneList = lanes.ToArray();
-            coverageList = coverage.ToArray();
-            return this;
+            if (count + pixels <= offsets.Length)
+                return;
+            int size = Math.Max(count + pixels, offsets.Length * 2);
+            Array.Resize(ref offsets, size);
+            Array.Resize(ref positions, size);
+            Array.Resize(ref lanes, size);
+            Array.Resize(ref coverage, size);
         }
+
+        public void Advance(double seconds) => motion.Advance(seconds);
 
         public void AddLight(int[] pixels)
         {
             const int Wrap = FlowPattern.Length - 1;
             var values = pattern;
             int first = (int)motion.Distance, second = (int)(motion.Distance * SecondLayer) + FlowPattern.Length / 3;
-            for (int i = 0; i < offsetList.Length; i++)
+            for (int i = 0; i < count; i++)
             {
-                int lane = laneList[i], position = positionList[i];
+                int lane = lanes[i], position = positions[i];
                 // The second layer goes through the lanes the other way around.
                 int light = values[lane * FlowPattern.Length + (position - first & Wrap)]
                     + values[(FlowPattern.Lanes - 1 - lane) * FlowPattern.Length + (position - second & Wrap)] * 5 / 8;
-                int amount = strength[light > 255 ? 255 : light] * coverageList[i] >> 8;
+                int amount = strength[light > 255 ? 255 : light] * coverage[i] >> 8;
                 if (amount == 0)
                     continue;
-                int under = pixels[offsetList[i]], rest = 256 - amount;
-                pixels[offsetList[i]] = (int)((uint)((under & 0xff00ff) * rest + lightRedBlue * amount) >> 8 & 0xff00ff
+                int under = pixels[offsets[i]], rest = 256 - amount;
+                pixels[offsets[i]] = (int)((uint)((under & 0xff00ff) * rest + lightRedBlue * amount) >> 8 & 0xff00ff
                     | (uint)((under & 0xff00) * rest + lightGreen * amount) >> 8 & 0xff00
                     | 0xff000000);
             }

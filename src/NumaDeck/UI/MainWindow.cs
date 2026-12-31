@@ -376,6 +376,9 @@ namespace NumaDeck
                 : T("{0} and {1}", string.Join(", ", Array.ConvertAll(l, x => x.ToString()), 0, l.Length - 1), l[l.Length - 1]);
 
         private readonly ClockMeter cpuClock = new ClockMeter();
+        /// <summary>How long the last update of the screen held the window.</summary>
+        private double refreshMs;
+
         private volatile int openCpu = -1;
         private readonly Dictionary<int, ProcessorInfo> processorInfos = new Dictionary<int, ProcessorInfo>();
         private DriverDetails driverDetails;
@@ -457,9 +460,11 @@ namespace NumaDeck
                     {
                         last = r;
                         RememberHistory(r);
+                        var clock = System.Diagnostics.Stopwatch.StartNew();
                         RefreshView();
                         if (drawer.Visible)
                             UpdateDrawer(false);
+                        refreshMs = clock.Elapsed.TotalMilliseconds;
                         AutoMeasure();
                     }));
                 }

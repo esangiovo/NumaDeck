@@ -59,6 +59,10 @@ namespace NumaDeck
         /// <summary>How long the last drawing took, and the preparation of the movement after it. They hold the window back.</summary>
         public double DrawingMs { get; private set; }
         public double FlowMs { get; private set; }
+
+        /// <summary>Speed of the drawing, for the report.</summary>
+        public string SpeedReport => Width + "x" + Height + ", drawing " + DrawingMs.ToString("0.0") + " ms, movement " + FlowMs.ToString("0.0")
+            + " ms, each frame " + (flow == null ? 0 : flow.FrameMs).ToString("0.0") + " ms";
         private string focusedRow;
         private readonly DarkToolTip tip;
         public event Action<ProgramCard> ProgramClicked = delegate

@@ -104,6 +104,7 @@ namespace NumaDeck
             var sb = new System.Text.StringBuilder(T("\r\nTEMPERATURES:"));
             for (int i = 0; i < engine.Cpu.SocketMasks.Count; i++)
                 sb.Append("\r\n  CPU" + i + ": " + (i < hardware.Last.CpuTemperatures.Count ? TextOf(hardware.Last.CpuTemperatures[i]) : "?"));
+            sb.Insert(0, "\r\nMAP: " + map.SpeedReport + ", window update " + refreshMs.ToString("0.0") + " ms");
             sb.Append("\r\n  RAM: " + TextOf(hardware.Last.RamTemperature) + " (" + PawnIo.Status + ")");
             foreach (var x in hardware.Last.Gpus)
                 sb.Append(T("\r\n  card on bus {0}: chip {1}, hottest point {2}, memory {3}", x.Key, TextOf(x.Value.Temperature),

@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Drawing;
 using System.Drawing.Imaging;
 using System.Threading;
@@ -20,18 +21,18 @@ namespace NumaDeck.Tests
             return pixels;
         }
 
-        private static FlowStream CreateStream(Size size, FlowStream.Motion motion, Func<int, int, bool> isCovered)
+        private static FlowStream CreateStream(Size size, FlowStream.Motion motion, params Rectangle[] covers)
         {
             var stream = new FlowStream(Color.White, 80, motion);
-            stream.Trace(new PointF(10, 50), new PointF(100, 50), new PointF(290, 150), 30, 20, size, 1, isCovered);
-            return stream.Close();
+            stream.Trace(new PointF(10, 50), new PointF(100, 50), new PointF(290, 150), 30, 20, size, 1, new List<Rectangle>(covers));
+            return stream;
         }
 
         [Fact]
         public void LightStaysInsideTheRibbon()
         {
             var size = new Size(300, 200);
-            var pixels = Draw(CreateStream(size, new FlowStream.Motion(), (x, y) => x >= 60 && x < 80), size);
+            var pixels = Draw(CreateStream(size, new FlowStream.Motion(), new Rectangle(60, 0, 20, 200)), size);
             int lit = 0;
             for (int i = 0; i < pixels.Length; i++)
             {
@@ -55,7 +56,7 @@ namespace NumaDeck.Tests
         {
             var size = new Size(300, 200);
             var motion = new FlowStream.Motion { Speed = 400, TargetSpeed = 400 };
-            var stream = CreateStream(size, motion, (x, y) => false);
+            var stream = CreateStream(size, motion);
             var before = Draw(stream, size);
             stream.Advance(1 / 60.0);
             Assert.Equal(400 / 60.0, motion.Distance, 6);
