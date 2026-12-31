@@ -33,9 +33,9 @@ namespace NumaDeck
         private const double ThinRibbon = 9, WholeRibbon = 36;
 
         // One item for each pixel of the ribbon. Plain arrays, because there are hundreds of thousands.
-        private int[] offsets = new int[4096];
-        private short[] positions = new short[4096];
-        private byte[] lanes = new byte[4096], coverage = new byte[4096];
+        private int[] offsets = new int[0];
+        private short[] positions = new short[0];
+        private byte[] lanes = new byte[0], coverage = new byte[0];
         private int count;
 
         private readonly int[] strength = new int[256];
@@ -65,6 +65,7 @@ namespace NumaDeck
             List<Rectangle> covers)
         {
             var here = new List<Rectangle>();
+            MakeRoom((int)(Math.Max(0, Math.Min(size.Width, end.X) - Math.Max(0, start.X)) * (Math.Max(startThickness, endThickness) + 3)));
             double distance = 0, curve = Math.Max(1, end.X - bend.X), whole = Math.Max(1, end.X - start.X), last = start.Y;
             double fade = 14 * scale;
             pattern = Math.Max(startThickness, endThickness) < ThinRibbon * scale ? FlowPattern.Thin : FlowPattern.Wide;
