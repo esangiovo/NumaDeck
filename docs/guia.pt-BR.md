@@ -58,10 +58,13 @@ outros programas podem usá-lo: remova nas configurações do Windows, em Aplica
 | Peça | Onde a temperatura aparece |
 | --- | --- |
 | Processador | Intel desde 2008 e AMD desde o Phenom. Com dois AMD EPYC, só o primeiro |
-| Placa de vídeo | Todas, pelo Windows. Memória de vídeo e ponto mais quente: AMD pelo driver dela, NVIDIA pelo PawnIO nos modelos que medem |
+| Placa de vídeo | Todas, pelo Windows. Memória de vídeo e ponto mais quente: AMD pelo driver dela; NVIDIA em teste, desligada por padrão |
 | Discos | NVMe e SATA. A maioria dos USB não informa |
-| RAM | Todos os DDR5, e DDR4 e DDR3 com sensor. O DDR4 comum de jogos não tem, então nenhum programa consegue mostrar |
+| RAM | Em teste, desligada por padrão: todos os DDR5, e DDR4 e DDR3 com sensor. O DDR4 comum de jogos não tem, então nenhum programa consegue mostrar |
 | RAM de Xeon E5, Xeon Scalable a partir da 3ª geração e Core i7 de X79 e X99 | Com o CPU-Z instalado, a cada cinco minutos com a janela aberta e nenhum jogo rodando. O PawnIO ainda não tem um módulo para eles |
+
+**As leituras em teste** podem travar alguns PCs, e só ligam pelos *Ajustes*. Se o PC parar com o NumaDeck aberto, mesmo por falta de luz, as
+temperaturas que usam o driver são desligadas na próxima vez. O arquivo `logs\sensors.txt` diz o que estava sendo lido.
 
 **Quando outro programa atrapalha o jogo:** se o disco de um jogo aberto fica ocupado e outro programa responde por boa parte disso, o disco mostra
 *Disputa com* em amarelo, e o registro diz quem é e a que velocidade. Pesa mais em HDs e SSDs SATA. Dá para desligar nos ajustes.
@@ -212,7 +215,8 @@ Até você responder, os das lojas já são tratados como jogos. Nenhum arquivo 
 
 - **Iniciar com o Windows** e **procurar versão nova ao abrir.**
 - **Idioma:** igual ao Windows, português ou inglês. Muda na próxima vez que o programa abrir.
-- **Ler a temperatura do processador e da RAM:** precisa do driver PawnIO, veja [Mapa](#mapa).
+- **Ler a temperatura do processador:** precisa do driver PawnIO, veja [Mapa](#mapa). Vale também para os discos que só respondem direto.
+- **Leituras em teste:** veja [Mapa](#mapa).
 - **Medir sozinho, 1 s a cada 10, com esta janela na frente:** mantém o mapa mostrando onde cada programa roda de verdade.
 - **Ler os timings com o CPU-Z quando o PC liga:** só se o CPU-Z estiver no PC.
 

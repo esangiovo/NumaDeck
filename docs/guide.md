@@ -57,10 +57,13 @@ other programs may use it: remove it in the Windows settings, under Apps. Do the
 | Part | Where the temperature appears |
 | --- | --- |
 | Processor | Intel since 2008 and AMD since Phenom. With two AMD EPYC, only the first one |
-| Graphics card | All, from Windows. Video memory and hottest point: AMD from its driver, NVIDIA from PawnIO on the models that measure them |
+| Graphics card | All, from Windows. Video memory and hottest point: AMD from its driver; NVIDIA in test, off by default |
 | Disks | NVMe and SATA. Most USB ones do not say |
-| RAM | All DDR5, and DDR4 and DDR3 with a sensor. Common DDR4 for games has none, so no program can show it |
+| RAM | In test, off by default: all DDR5, and DDR4 and DDR3 with a sensor. Common DDR4 for games has none, so no program can show it |
 | RAM of Xeon E5, Xeon Scalable from the 3rd generation and Core i7 for X79 and X99 | With CPU-Z installed, every five minutes while the window is open and no game is running. PawnIO has no module for these yet |
+
+**Readings in test** may freeze some PCs, and only turn on in *Settings*. If the PC stops while NumaDeck is open, even in a power cut, the
+temperatures that use the driver are turned off the next time. The file `logs\sensors.txt` says what was being read.
 
 **When another program disturbs the game:** if the disk of an open game stays busy and another program is behind a good part of it, the disk
 shows *Contended by* in yellow, and the log says who it is and how fast. It matters most on hard disks and SATA SSDs. You can turn it off in the
@@ -210,7 +213,8 @@ Until you answer, the ones from the stores are already treated as games. No file
 
 - **Start with Windows** and **look for a new version when opening.**
 - **Language:** same as Windows, Portuguese or English. It changes the next time the program opens.
-- **Read the temperature of the processor and RAM:** needs the PawnIO driver, see [Map](#map).
+- **Read the temperature of the processor:** needs the PawnIO driver, see [Map](#map). It also covers the disks that only answer directly.
+- **Readings in test:** see [Map](#map).
 - **Measure 1 s in every 10 while this window is in front:** keeps the map showing where each program really runs.
 - **Read the timings with CPU-Z when the PC starts:** only if CPU-Z is on the PC.
 
