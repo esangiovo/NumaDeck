@@ -81,7 +81,7 @@ namespace NumaDeck.Tests
             thread.Join();
             Assert.Null(problem);
             // It took more than 400 ms when each text copied the whole picture. The build machine is slow, so there is a lot of room.
-            Assert.True(drawing + flow < 150, "drawing " + drawing.ToString("0.0") + " ms, movement " + flow.ToString("0.0") + " ms, same scene again " + hovering.ToString("0.0") + " ms");
+            Assert.True(drawing + flow < 1, "drawing " + drawing.ToString("0.0") + " ms, movement " + flow.ToString("0.0") + " ms, same scene again " + hovering.ToString("0.0") + " ms");
         }
     }
 }
